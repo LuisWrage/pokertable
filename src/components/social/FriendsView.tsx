@@ -5,7 +5,7 @@ import { watchFriend } from '../../hooks/useSocialLink';
 import type { OpenPlayer } from '../../social/openPlayer';
 import { social, useSocial, type Social, type SocialProblem } from '../../social/socialStore';
 import type { Friend, FriendRequest, PartyInvite, PlayerRef } from '../../../shared/social/types';
-import { inviteText, sortFriends, stateWord } from '../../social/socialWords';
+import { inviteText, presenceLight, sortFriends, stateWord } from '../../social/socialWords';
 import { fmtInt } from '../../../shared/utils/format';
 import { Emblem } from '../competitive/CompIcon';
 import Qty from '../lobby/Qty';
@@ -67,7 +67,7 @@ function FriendRow({ friend: f, state, navigate, onOpen }: { friend: Friend; sta
   const free = f.presence !== 'table' && !f.busy && !f.inParty;
   const sub = (
     <>
-      <span className={`presence is-${f.presence}`} aria-hidden />
+      <span className={presenceLight(f)} aria-hidden />
       {stateWord(f)}
     </>
   );
@@ -169,7 +169,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
         <div className="friends-list">
           {alone && (
             <div className="friends-empty">
-              <p>Tippe am Tisch oder in der Rangliste auf einen Namen. Dort siehst du die Zahlen und kannst dich anfreunden.</p>
+              <p>Tippe am Tisch oder in der Rangliste auf einen Namen, um dich anzufreunden.</p>
               <button type="button" className="lc-ghost" onClick={onRanking}>
                 Zur Rangliste
               </button>

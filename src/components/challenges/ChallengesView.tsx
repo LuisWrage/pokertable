@@ -21,8 +21,9 @@ interface Props {
 
 const NO_WINS: Partial<Record<LineId, number>> = {};
 
-/** "3/5" */
+/** "3/5". Something to do once has no count and no bar: the sentence says it all. */
 function Count({ of, goal }: { of: number; goal: number }) {
+  if (goal === 1) return null;
   return (
     <span className="lc-num lc-goal-count">
       {fmtInt(of)}
@@ -32,11 +33,12 @@ function Count({ of, goal }: { of: number; goal: number }) {
 }
 
 /** A thin line that fills up. It shows the same count and goal as the numbers beside it. */
-const Bar = ({ of, goal }: { of: number; goal: number }) => (
-  <div className="lc-goal-bar" aria-hidden>
-    <i style={{ width: `${Math.min(1, of / goal) * 100}%` }} />
-  </div>
-);
+const Bar = ({ of, goal }: { of: number; goal: number }) =>
+  of < goal && goal > 1 ? (
+    <div className="lc-goal-bar" aria-hidden>
+      <i style={{ width: `${(of / goal) * 100}%` }} />
+    </div>
+  ) : null;
 
 const Reward = ({ rp, got }: { rp: number; got: boolean }) => <Qty className={`lc-goal-rp${got ? ' is-got' : ''}`} value={`+${fmtInt(rp)}`} unit="RP" />;
 
@@ -90,7 +92,7 @@ function LineRow({ line, wins }: { line: Line; wins: number }) {
         <p className="lc-goal-meta">
           {line.task ?? (
             <>
-              etwa alle <span className="lc-num">{fmtInt(line.oneIn ?? 0)}</span> Hände
+              Etwa alle <span className="lc-num">{fmtInt(line.oneIn ?? 0)}</span> Hände
             </>
           )}
         </p>
@@ -117,7 +119,7 @@ export default function ChallengesView({ progress, rp, position, onSignIn }: Pro
   const miles = rpOf(MILESTONES, wins);
   const sum = (s: { earned: number; total: number }) => (
     <>
-      <span className="lc-num">{fmtInt(s.earned)}</span> von <Qty value={fmtInt(s.total)} unit="RP" />
+      <span className="lc-num">{fmtInt(s.earned)}</span> von <span className="lc-num">{fmtInt(s.total)}</span> RP
     </>
   );
   return (
@@ -125,11 +127,11 @@ export default function ChallengesView({ progress, rp, position, onSignIn }: Pro
       <header className="lc-sheet-head">
         <div className="lc-sheet-heading">
           <h2 className="lc-sheet-title">Challenges</h2>
-          <p className="lc-sheet-sub">Siege zählen an allen öffentlichen Tischen</p>
+          <p className="lc-sheet-sub">Hier zählt jeder Sieg an einem öffentlichen Tisch.</p>
         </div>
         {onSignIn ? (
           <div className="lc-challenges-guest">
-            <p className="lc-sheet-sub">Mit Konto zählen deine Siege und bringen RP</p>
+            <p className="lc-sheet-sub">Mit einem Konto bekommst du dafür RP.</p>
             <button type="button" className="lc-ghost" data-qa="challenges-signin" onClick={onSignIn}>
               Anmelden
             </button>
@@ -157,12 +159,12 @@ export default function ChallengesView({ progress, rp, position, onSignIn }: Pro
             </Group>
           </div>
         )}
-        <Group className="lc-challenges-book" title="Handbuch" note={<>{season} · {sum(book)}</>}>
+        <Group className="lc-challenges-book" title="Handbuch" note={<>{season}, {sum(book)}</>}>
           {HANDBOOK.map((l) => (
             <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} />
           ))}
         </Group>
-        <Group className="lc-challenges-miles" title="Meilensteine" note={<>{season} · {sum(miles)}</>}>
+        <Group className="lc-challenges-miles" title="Meilensteine" note={sum(miles)}>
           {MILESTONES.map((l) => (
             <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} />
           ))}

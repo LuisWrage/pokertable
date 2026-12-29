@@ -232,19 +232,22 @@ export default function Lobby({ navigate }: Props) {
         {view === 'konto' && <AccountSheet />}
       </main>
 
-      {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. */}
-      <div className="lc-dock-wrap" ref={dockRef} hidden={!isTableView(view)}>
-        <div className={gated ? 'lc-dock-locked' : undefined} hidden={view !== 'competitive'} inert={gated}>
-          <CompetitiveLobby
-            navigate={navigate}
-            active={view === 'competitive' && !gated}
-            profile={profile}
-            name={name}
-            onNeedName={() => setNameEditRequest((n) => n + 1)}
-            onPreview={onCompetitivePreview}
-            leftTable={leftTable}
-          />
-        </div>
+      {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. A guest
+          has no Competitive console. */}
+      <div className="lc-dock-wrap" ref={dockRef} hidden={!isTableView(view) || gated}>
+        {!guest && (
+          <div hidden={view !== 'competitive'}>
+            <CompetitiveLobby
+              navigate={navigate}
+              active={view === 'competitive'}
+              profile={profile}
+              name={name}
+              onNeedName={() => setNameEditRequest((n) => n + 1)}
+              onPreview={onCompetitivePreview}
+              leftTable={leftTable}
+            />
+          </div>
+        )}
         <div hidden={view !== 'casual'}>
           <CasualDock navigate={navigate} active={view === 'casual'} name={name} onName={onCommitName} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView, onNumbers: openOwn }} />
         </div>

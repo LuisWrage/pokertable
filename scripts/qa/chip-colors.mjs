@@ -47,7 +47,7 @@ async function run(browser, w, h, heroSet, watch) {
   await page.clock.install({ time: Date.now() });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForFunction(() => !!document.querySelector('.kyoto-stage'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !!document.querySelector('.kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   if (watch) await room.fill(-1, 6);
   else {
     await room.fill(0);

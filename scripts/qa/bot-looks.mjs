@@ -39,7 +39,7 @@ for (const [w, h] of sizes) {
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   await settle(page, 1200);
   const looks = room.state().seats.filter((s) => s?.isBot).map((s) => ({ seat: s.seatIndex, name: s.name, look: Object.fromEntries(worn(s).map((k) => [k, s[k]])) }));
   for (const l of looks) console.log(`     seat ${l.seat} ${l.name.padEnd(14)} ${Object.keys(l.look).length ? JSON.stringify(l.look) : '(nichts)'}`);

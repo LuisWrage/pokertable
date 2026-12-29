@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { sliderAmount, sliderFraction, snapBetAmountUp, stepBetAmount } from '../../utils/betRounding';
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 
 interface Props {
   min: number;
@@ -64,10 +65,11 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
       if (v !== valueRef.current) {
         valueRef.current = v;
         soundEngine.play('sliderTick');
+        feel(v === min || v === hi ? 'place' : 'step');
         onChange(v);
       }
     },
-    [onChange],
+    [onChange, min, hi],
   );
 
   const apply = useCallback(

@@ -5,6 +5,7 @@ import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode } from '../../../shared/types/protocol';
 import { BOARD_GLIDE_S, BOARD_SIDEWAYS, BOARD_STAGGER_S, BOARD_TURN_AT_S, BOARD_TURN_S, CARD_FADE_S, CARD_GLIDE_EASE, CLEAR_S } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 import PtCard, { type CardLook } from './PtCard';
 import { COMMUNITY, getDealOffsetFromDeck, TABLETOP_EASE } from './layout';
 
@@ -68,6 +69,7 @@ export default function BoardSlots({ board, handId, lookOf, rabbitCards = [], ca
   const huntCount = 5 - rabbitStart;
   const reveal = () => {
     if (!onReveal || revealedIn === handId) return;
+    feel('place');
     setRevealedIn(handId);
     onReveal();
   };

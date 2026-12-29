@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import type { PasswordPrompt } from '../../hooks/useRoomConnection';
 
 interface Props {
-  roomCode: string;
   prompt: PasswordPrompt;
   onSubmit: (password: string) => void;
   onLobby: () => void;
@@ -17,7 +16,7 @@ const NOTES: Record<PasswordPrompt, string | null> = {
 };
 
 /** Shown instead of the table while a password-protected room withholds its state. */
-export default function PasswordGate({ roomCode, prompt, onSubmit, onLobby }: Props) {
+export default function PasswordGate({ prompt, onSubmit, onLobby }: Props) {
   const [password, setPassword] = useState('');
   const note = NOTES[prompt];
   const checking = prompt === 'checking';
@@ -37,17 +36,14 @@ export default function PasswordGate({ roomCode, prompt, onSubmit, onLobby }: Pr
       transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
     >
       <h2 className="hud-modal-title">Privater Tisch</h2>
-      <p className="hud-note">
-        <span className="tabular-nums">{roomCode}</span> ist mit einem Passwort geschützt.
-      </p>
       <label className="hud-label">
-        <span>Tisch-Passwort</span>
+        <span>Passwort</span>
         <input className="hud-field" type="password" autoComplete="off" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
       {note && <p className="hud-error" role="alert">{note}</p>}
       <div className="hud-btn-row">
         <button type="submit" className="hud-btn hud-btn--call" disabled={checking || password.length === 0}>
-          {checking ? 'Wird geprüft …' : 'Tisch öffnen'}
+          {checking ? 'Wird geprüft …' : 'Beitreten'}
         </button>
         <button type="button" className="hud-btn hud-btn--quiet" onClick={onLobby}>
           Zur Lobby

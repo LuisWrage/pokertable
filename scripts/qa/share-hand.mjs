@@ -68,7 +68,7 @@ async function playHand(browser, w, h, hidden) {
   await noServer(page);
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage');
+  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])');
   await room.fill(0);
   await room.seatHero(0, 'Luis');
   await room.start();

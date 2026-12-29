@@ -114,8 +114,8 @@ await settle(mina, 1000);
 await mina.locator('[data-qa="mode-challenges"]').click();
 await settle(mina, 1000);
 const shown = await progress(mina);
-const pair = await mina.locator('[data-qa="line-pair"] .lc-goal-count').textContent();
-check(pair.startsWith(String((shown.season.pair ?? 0) >= 1 ? (shown.season.pair - 1) % 5 : 0)), `the Handbuch shows the pairs won (${pair}, ${shown.season.pair ?? 0} wins)`);
+const pair = await mina.locator('[data-qa="line-pair"]').innerText();
+check((shown.season.pair ?? 0) >= 1 ? pair.includes(`${(shown.season.pair - 1) % 5}/`) : !pair.includes('/'), `the Handbuch shows the pairs won (${pair}, ${shown.season.pair ?? 0} wins)`);
 check(JSON.parse(await mina.evaluate(() => localStorage.getItem('kyoto_competitive_profile_v1'))).rp === shown.rp, `the lobby shows ${shown.rp} RP`);
 await shot(mina, `${tag}/lobby`);
 

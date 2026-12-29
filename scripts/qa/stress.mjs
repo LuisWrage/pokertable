@@ -51,7 +51,7 @@ for (const [w, h] of sizes) {
   const page = await openPage(browser, { w, h, dpr: 2 });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForFunction(() => !!document.querySelector('[data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !!document.querySelector('[data-qa="portrait-table"], .kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   await room.fill(0);
   await room.seatHero(0);
   await room.start();
@@ -84,7 +84,7 @@ for (const [w, h] of sizes) {
   const table = await openPage(browser, { w, h, dpr: 2 });
   await shown.attach(table);
   await table.goto(`${BASE}/room/CLUB-QA234`);
-  await table.waitForFunction(() => !!document.querySelector('[data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
+  await table.waitForFunction(() => !!document.querySelector('[data-qa="portrait-table"], .kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   await shown.fill(0);
   await shown.seatHero(0);
   shown.table.debugServerState().seats.forEach((s, i) => { s.stack = 1000 - i * 90; });

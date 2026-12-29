@@ -24,10 +24,10 @@ export default class ErrorBoundary extends Component<Props, { failed: boolean }>
     return (
       <div className="hud-center-note">
         <div className="hud-gate" role="alert" data-qa="error-gate">
-          <p className="hud-note hud-note--lg">Da ist etwas schiefgegangen. Lade die Seite neu, dann geht es weiter.</p>
+          <p className="hud-note hud-note--lg">Da ist etwas schiefgegangen.</p>
           <div className="hud-btn-row">
             <button type="button" className="hud-btn hud-btn--call" onClick={() => window.location.reload()}>
-              Neu laden
+              Noch einmal versuchen
             </button>
             <button type="button" className="hud-btn hud-btn--quiet" onClick={() => window.location.assign('/')}>
               Zur Lobby

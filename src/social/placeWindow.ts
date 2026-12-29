@@ -9,6 +9,10 @@ export interface Zone extends Box {
   weight: number;
 }
 
+/** Room at each edge of the screen that stays free: notch, round corners, home bar. */
+export interface Edges { top: number; right: number; bottom: number; left: number }
+
+const NO_EDGES: Edges = { top: 0, right: 0, bottom: 0, left: 0 };
 const GAP = 12;
 const MARGIN = 10;
 /** What was tapped stays in sight: the price of hiding all of it. */
@@ -20,9 +24,9 @@ const overlap = (a: Box, b: Box): number =>
   Math.max(0, Math.min(a.left + a.width, b.left + b.width) - Math.max(a.left, b.left)) *
   Math.max(0, Math.min(a.top + a.height, b.top + b.height) - Math.max(a.top, b.top));
 
-export function placeWindow(anchor: Box, size: { width: number; height: number }, view: { width: number; height: number }, zones: readonly Zone[]): { left: number; top: number } {
+export function placeWindow(anchor: Box, size: { width: number; height: number }, view: { width: number; height: number }, zones: readonly Zone[], edges: Edges = NO_EDGES): { left: number; top: number } {
   const { width, height } = size;
-  const inside = (at: number, length: number, room: number) => Math.round(Math.max(MARGIN, Math.min(at, room - length - MARGIN)));
+  const inside = (at: number, length: number, room: number, before: number, after: number) => Math.round(Math.max(MARGIN, before, Math.min(at, room - length - Math.max(MARGIN, after))));
   const middle = { left: anchor.left + anchor.width / 2 - width / 2, top: anchor.top + anchor.height / 2 - height / 2 };
   // Beside, below or above what was tapped, or up against the edge of something that has to stay free.
   const lefts = [anchor.left + anchor.width + GAP, anchor.left - GAP - width, middle.left, (view.width - width) / 2, ...zones.flatMap((z) => [z.left + z.width + MARGIN, z.left - width - MARGIN])];
@@ -31,7 +35,7 @@ export function placeWindow(anchor: Box, size: { width: number; height: number }
     (HIDES_ANCHOR * overlap(box, anchor)) / Math.max(1, anchor.width * anchor.height) +
     zones.reduce((sum, z) => sum + overlap(box, z) * z.weight, 0) +
     NEARNESS * Math.hypot(box.left - middle.left, box.top - middle.top);
-  const spots = lefts.flatMap((l) => tops.map((t) => ({ left: inside(l, width, view.width), top: inside(t, height, view.height), width, height })));
+  const spots = lefts.flatMap((l) => tops.map((t) => ({ left: inside(l, width, view.width, edges.left, edges.right), top: inside(t, height, view.height, edges.top, edges.bottom), width, height })));
   const { left, top } = spots.reduce((best, spot) => (cost(spot) < cost(best) ? spot : best));
   return { left, top };
 }

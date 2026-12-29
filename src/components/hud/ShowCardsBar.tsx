@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { CardCode, ClientMessage } from '../../../shared/types/protocol';
+import { feel } from '../../utils/feel';
 import CardFace from '../common/CardFace';
 
 interface Props {
@@ -39,10 +40,12 @@ export default function ShowCardsBar({ handId, cards, shown, send, onDone }: Pro
 
   const showOne = (cardIndex: 0 | 1) => {
     if (isShown(cardIndex)) return;
+    feel('place');
     setPicked((p) => [...p, cardIndex]);
     send({ type: 'game:showCards', handId, mode: 'one', cardIndex });
   };
   const showBoth = () => {
+    feel('deal');
     setPicked([0, 1]);
     send({ type: 'game:showCards', handId, mode: 'both' });
   };

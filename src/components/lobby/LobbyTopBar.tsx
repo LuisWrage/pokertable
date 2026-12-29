@@ -1,3 +1,4 @@
+import { feel } from '../../utils/feel';
 import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
 import { EMBLEM_SRC } from '../../../shared/config/assets';
 import type { SeasonRank } from '../../../shared/competitive/tiers';
@@ -24,7 +25,7 @@ interface Props {
   initialEditing?: boolean;
   /** Account word beside the name: 'Anmelden' for a guest, 'Konto' when signed in, absent while accounts are off. */
   accountLabel?: string | null;
-  /** Friends who are around, and whether somebody waits for an answer. Absent while accounts are off. */
+  /** Friends who are around, and whether somebody waits for an answer: that mark goes first. Absent while accounts are off. */
   friends?: { online: number; waiting: boolean } | null;
   /** Destinations that need an account first: greyed out with a lock, they still open and say so. */
   lockedView?: LobbyView | null;
@@ -91,7 +92,10 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, rank, rp, name
             className={`lc-nav-item${v.id === view ? ' is-active' : ''}${v.id === lockedView ? ' is-locked' : ''}`}
             aria-current={v.id === view ? 'page' : undefined}
             data-qa={`mode-${v.id}`}
-            onClick={() => onNavigate(v.id)}
+            onClick={() => {
+              if (v.id !== view) feel('step');
+              onNavigate(v.id);
+            }}
           >
             <span className="lc-nav-word">{v.label}</span>
             {v.id === lockedView && (
@@ -114,7 +118,7 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, rank, rp, name
             data-qa="friends-open"
             onClick={() => onNavigate('freunde')}
           >
-            <span className={`lc-friends-icon${friends.waiting ? ' is-waiting' : ''}${friends.online ? ' has-online' : ''}`}>
+            <span className={`lc-friends-icon${friends.waiting ? ' is-waiting' : friends.online ? ' has-online' : ''}`}>
               <HudIcon name="friends" size={19} stroke={1.5} />
             </span>
             <span className="lc-friends-word">Freunde</span>

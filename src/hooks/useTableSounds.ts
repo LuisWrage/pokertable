@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
-import { tableStateCues } from '../audio/tableCues';
+import { feel } from '../utils/feel';
+import { tableStateCues, tableStateFeel } from '../audio/tableCues';
 import { emoteSound } from '../audio/emoteSound';
 import type { EmojiEvent } from './useRoomConnection';
 import type { PublicTableState } from '../../shared/types/protocol';
 
 /**
- * Deal, flip and show sounds from the difference between two states, in one place for every layout.
+ * Deal, flip and show sounds, and what the player feels with them, from the difference between two states, in one place for every layout.
  * Seat actions (check to all-in, fold) and the pot win play from useSeatActionEvents, timed to the motion on the table.
+ * `felt`: off where a hand is only shown.
  */
-export function useTableSounds(state: PublicTableState | null, mySeatIndex: number | null, emojiEvents: EmojiEvent[], emojiOn: boolean) {
+export function useTableSounds(state: PublicTableState | null, mySeatIndex: number | null, emojiEvents: EmojiEvent[], emojiOn: boolean, felt = true) {
   const [soundOn, setSoundOn] = useState(() => !soundEngine.isMuted());
   const prev = useRef<PublicTableState | null>(null);
   const cueTimers = useRef<number[]>([]);
@@ -20,10 +22,16 @@ export function useTableSounds(state: PublicTableState | null, mySeatIndex: numb
     prev.current = state;
     if (!p) return;
     for (const cue of tableStateCues(p, state, mySeatIndex)) {
-      if (cue.at <= 0) soundEngine.play(cue.name, { gain: cue.gain });
-      else cueTimers.current.push(window.setTimeout(() => soundEngine.play(cue.name, { gain: cue.gain }), cue.at));
+      const play = () => {
+        soundEngine.play(cue.name, { gain: cue.gain });
+        if (felt && cue.feel) feel(cue.feel);
+      };
+      if (cue.at <= 0) play();
+      else cueTimers.current.push(window.setTimeout(play, cue.at));
     }
-  }, [state, mySeatIndex]);
+    const alone = felt && tableStateFeel(p, state, mySeatIndex);
+    if (alone) feel(alone);
+  }, [state, mySeatIndex, felt]);
 
   const lastEmojiKey = useRef('');
   useEffect(() => {

@@ -78,14 +78,8 @@
   .hud-waiting-ways .hud-btn { min-height: 44px; }
 }
 .hud-waiting-ways .hud-btn--quiet { background: var(--plate); color: var(--washi-ivory); }
-/* Upright, the side stools leave a narrow piece of cloth: one below the other. */
-/* The line starts where a single one would stand, clear of the board. */
-.kyoto-stage.is-portrait .m-overlay:has(.is-invite) { translate: -50% -20px; }
-.is-portrait .hud-waiting-ways { flex-direction: column; min-width: 164px; }
-/* Low and wide there is room for one line between the board and the own chips. */
-@media (max-height: 520px) and (orientation: landscape) {
-  .hud-waiting.is-invite > p, .hud-waiting-ways .hud-btn--quiet { display: none; }
-}
+/* Upright, both stand side by side between the side stools, above the own chips. */
+.kyoto-stage.is-portrait .m-overlay .hud-waiting-ways .hud-btn { padding: 0 12px; }
 .qr-window { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 320px; text-align: center; }
 .qr-code { display: block; width: min(240px, 60vh); border-radius: var(--radius-ui); background: var(--washi-bright); fill: var(--vignette); }
 .qr-words { display: flex; flex-direction: column; align-items: center; gap: 8px; }

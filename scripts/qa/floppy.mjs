@@ -54,7 +54,7 @@ async function scene(browser, { w, h, seats, options = {}, stored = {} }) {
   }, stored);
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.locator('.kyoto-stage').first().waitFor();
+  await page.locator('.kyoto-stage:not([data-bare])').first().waitFor();
   await room.fill(0);
   await room.seatHero(0, 'Pia');
   const qa = (k) => page.locator(`[data-qa="${k}"]`);

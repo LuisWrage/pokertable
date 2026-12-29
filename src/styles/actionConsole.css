@@ -50,7 +50,7 @@
 /* A quick size on every layout: the share of the pot small, the amount that is bet below it. */
 .quick-size { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1; white-space: nowrap; }
 .quick-size-share { color: var(--ink-secondary); font-size: var(--text-10); font-weight: 500; letter-spacing: -0.01em; }
-.quick-size-amount { color: var(--washi-ivory); font-size: var(--text-14); font-weight: 600; }
+.quick-size-amount { color: var(--washi-ivory); font-family: var(--font-mono); font-size: var(--text-13); font-weight: 600; }
 .quick-size-amount.is-long { font-size: var(--text-11); letter-spacing: -0.03em; }
 .quick-size.is-active > * { color: inherit; }
 .kyoto-preset-btn:hover { background: var(--wash-3); color: var(--washi-ivory); }

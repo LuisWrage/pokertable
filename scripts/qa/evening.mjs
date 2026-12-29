@@ -30,7 +30,7 @@ for (const [w, h] of sizes) {
   await page.route(/\/api\/(account|challenges|social|friends)/, (r) => r.fulfill({ status: 404, json: { error: 'ACCOUNTS_OFF' } }));
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForSelector('[data-qa="portrait-table"], .kyoto-stage');
+  await page.waitForSelector('[data-qa="portrait-table"], .kyoto-stage:not([data-bare])');
   await room.seatHero(0, 'Luis');
   await page.waitForSelector('[data-qa="waiting-share"]');
   await settle(page, 600);

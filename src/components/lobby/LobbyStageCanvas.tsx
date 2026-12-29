@@ -28,7 +28,7 @@ type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
 
 /**
  * The whole lobby is this room: basalt floor, the real hinoki table, stools, two washi cards and a clay chip pile in
- * front of the player's place. It is not decoration. The felt signet, the cards and the chips follow the selection in
+ * front of the player's place. It is not decoration. The blinds on the felt, the cards and the chips follow the selection in
  * the dock below (tier, buy-in, blinds), and the room steps back when Rangliste or Shop are in front.
  */
 export default function LobbyStageCanvas({ scene, dockHeight, topHeight, parallax, cramped = false }: Props) {
@@ -74,7 +74,6 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
   }, [signature, scene.focus]);
 
   const slots = useMemo(() => stoolSlots(scene.seats), [scene.seats]);
-  const signet = `${scene.signetName} · ${scene.signetBlinds}`;
   const rootStyle: VarStyle = {
     '--dock-h': `${Math.max(0, Math.round(dockHeight))}px`,
     '--top-h': `${Math.max(0, Math.round(topHeight))}px`,
@@ -87,7 +86,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
       style={rootStyle}
       data-qa="lobby-stage"
       data-stage-mode={scene.mode}
-      data-stage-signet={signet}
+      data-stage-blinds={scene.blinds}
       data-stage-cards={scene.cards}
       data-stage-chips={signature}
       aria-hidden
@@ -104,13 +103,9 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
               return <img key={i} className={`lc-stool${slot ? '' : ' is-away'}`} src={STOOL_SRC} alt="" draggable={false} style={style} />;
             })}
 
-            <div className="lc-signet" aria-hidden="true">
-              <span className="lc-signet-text" key={signet}>
-                {scene.signetName}
-                <span className="lc-signet-dot"> · </span>
-                <span className="lc-num">{scene.signetBlinds}</span>
-              </span>
-            </div>
+            <span className="lc-felt-blinds" key={scene.blinds}>
+              {scene.blinds}
+            </span>
 
             <div className="lc-felt-cards">
               {(['AS', 'KD'] as const).map((card, i) => (

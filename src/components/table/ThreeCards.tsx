@@ -18,6 +18,8 @@ interface Props {
   width: number;
   step: number;
   pairStep: number;
+  /** Way of the three aside (cqw), where something stands beside them. The pair lies on its own place again. */
+  shift?: number;
   /** Way from the own place to the deck (cqw) and the size of a card there. */
   dealFrom: Pt;
   deckScale: number;
@@ -29,7 +31,7 @@ const pose = (x: number, y: number, scale: number, rotate: number, turn = 0): st
   `translate(${x}cqw, ${y}cqw) scale(${scale}) rotate(${rotate}deg) rotateY(${turn}deg)`;
 
 /** The own hand while it has three cards: a tap lays one down, the other two close up to the pair. */
-export default function ThreeCards({ hand, seat, handId, width, step, pairStep, dealFrom, deckScale, order, dealLead }: Props) {
+export default function ThreeCards({ hand, seat, handId, width, step, pairStep, shift = 0, dealFrom, deckScale, order, dealLead }: Props) {
   const { cards, gone, open, layDown } = hand;
   const reduce = useReducedMotion();
   const isFreshDeal = useDealLedger();
@@ -50,9 +52,9 @@ export default function ThreeCards({ hand, seat, handId, width, step, pairStep, 
           const place = gone === null ? 0 : i < gone ? -0.5 : 0.5;
           const target =
             gone === null
-              ? pose((i - 1) * step, i === 1 ? -0.02 * width : 0, 1, (i - 1) * 4)
+              ? pose(shift + (i - 1) * step, i === 1 ? -0.02 * width : 0, 1, (i - 1) * 4)
               : i === gone
-                ? pose((i - 1) * step * 0.6, -width * 1.1, 0.6, 10, reduce ? 0 : 180)
+                ? pose(shift + (i - 1) * step * 0.6, -width * 1.1, 0.6, 10, reduce ? 0 : 180)
                 : pose(place * pairStep, 0, 1, place * 5);
           const delay = dealLead + dealDelayS(order, i);
           const deals = fresh[i] && !reduce && gone === null;

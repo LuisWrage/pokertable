@@ -33,7 +33,7 @@ async function play([w, h]) {
   const page = await openPage(browser, { w, h });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForSelector('.kyoto-stage', { timeout: 15000 });
+  await page.waitForSelector('.kyoto-stage:not([data-bare])', { timeout: 15000 });
   await room.fill(0);
   await room.seatHero(0);
   await settle(page, 300);

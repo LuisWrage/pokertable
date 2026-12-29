@@ -4,7 +4,7 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef
 import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
 import { soundEngine } from '../../audio/soundEngine';
-import { setTurnVibration, useTurnVibration } from '../../hooks/useTurnVibration';
+import { feel, setFeelsOn, useFeelsOn } from '../../utils/feel';
 import { requestRebuy } from '../../room/rebuy';
 import { useTimeReserve } from '../../hooks/useTimeReserve';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
@@ -35,6 +35,7 @@ import { LiveHandReadout } from './HandReadout';
 import { dealOrder, useDealLead } from '../../config/cardMotion';
 import { preloadTables, preloadTableSprites } from '../../utils/assetPreloader';
 import HeroMicroBar from './HeroMicroBar';
+import HudIcon from './HudIcon';
 import JoinDialog from './JoinDialog';
 import ShowCardsBar from './ShowCardsBar';
 import StagingBar from './StagingBar';
@@ -108,6 +109,10 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const threeCards = useThreeCardHand(state, me, send);
   const [showBB, setShowBB] = useState(false);
+  const toggleBB = () => {
+    feel('step');
+    setShowBB((v) => !v);
+  };
   useWornFloor();
   const stickers = useStickers(me !== null, send);
   const { soundOn, toggleSound } = useTableSounds(state, mySeatIndex, emojiEvents, stickers.on);
@@ -207,6 +212,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           onToggle={() => {
             soundEngine.unlock();
             stickers.setOpen(false);
+            feel('step');
             tomato.setAiming((v) => !v);
           }}
           onExpire={tomato.expire}
@@ -243,8 +249,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
   const offersTime = useTimeReserve(state, me);
-  useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn);
-  const vibrates = useTurnVibration(heroTurn && state ? `${state.handId}:${state.actionSeq}` : null);
+  useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn && !betDraft.decided);
+  const vibrates = useFeelsOn();
 
   // ---- back to the lobby (ledger drawer): remember the room, close the socket, client-side route to "/" ----
   const exitToLobby = useCallback(() => {
@@ -362,7 +368,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   );
   const croupierSwitch = me && <KyotoSwitchRow checked={croupierOn} onChange={progress.switchOn} label={CROUPIER_NAME} note="Der kleine Croupier erklärt dir das Spiel" />;
   const cardColors = (
-    <div className="kd-card" data-qa="card-colors">
+    <div className="kd-colors" data-qa="card-colors">
       <p className="kd-card-title">Kartenfarben</p>
       <SuitColorChoice />
     </div>
@@ -411,27 +417,30 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   // Table settings inside the menu (phone layouts: the top line stays free for the table).
   const menuSettings = (
-    <section className="hud-section m-menu-settings">
+    <section className="hud-section">
       <h3>Einstellungen</h3>
-      <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
-      {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setTurnVibration} label="Vibrieren" note="Kurz, wenn du dran bist" />}
-      <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Würfe" />
-      {croupierSwitch}
-      {cardColors}
-      {mobile.canRequestFullscreen && <KyotoSwitchRow checked={mobile.isFullscreen} onChange={toggleFullscreen} label="Vollbild" />}
-      {me?.isHost && (
-        <button
-          type="button"
-          className="m-menu-link"
-          data-qa="mobile-host"
-          onClick={() => {
-            setLedgerOpen(false);
-            setAdminOpen(true);
-          }}
-        >
-          Host-Steuerung
-        </button>
-      )}
+      <div className="kd-card kd-rows">
+        <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
+        {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setFeelsOn} label="Vibrieren" note="Wenn du dran bist, spielst oder gewinnst" />}
+        <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Würfe" />
+        {croupierSwitch}
+        {cardColors}
+        {mobile.canRequestFullscreen && <KyotoSwitchRow checked={mobile.isFullscreen} onChange={toggleFullscreen} label="Vollbild" />}
+        {me?.isHost && (
+          <button
+            type="button"
+            className="kd-row-link"
+            data-qa="mobile-host"
+            onClick={() => {
+              setLedgerOpen(false);
+              setAdminOpen(true);
+            }}
+          >
+            Host-Steuerung
+            <HudIcon name="more" size={18} stroke={1.5} />
+          </button>
+        )}
+      </div>
     </section>
   );
 
@@ -452,11 +461,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   if (!state && nextTableOnItsWay) return null;
   if (!state) {
     return conn.passwordPrompt ? (
-      <RoomGate>
-        <PasswordGate roomCode={roomCode} prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} onLobby={() => navigate('/')} />
-      </RoomGate>
+      <RoomGate dialog={<PasswordGate prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} onLobby={() => navigate('/')} />} />
     ) : (
-      <TableGate roomCode={roomCode} fatal={conn.fatal} onRetry={conn.retry} onLobby={() => navigate('/')} />
+      <TableGate fatal={conn.fatal} onRetry={conn.retry} onLobby={() => navigate('/')} />
     );
   }
 
@@ -509,7 +516,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           lost={lost}
           blindsLabel={blinds}
           showBB={showBB}
-          onToggleBB={() => setShowBB((v) => !v)}
+          onToggleBB={toggleBB}
           copied={inviteCopied}
           onInvite={invite}
           onRanking={() => setRankingOpen(true)}
@@ -645,7 +652,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         showBB={showBB}
         copied={inviteCopied}
         onInvite={invite}
-        onToggleBB={() => setShowBB((v) => !v)}
+        onToggleBB={toggleBB}
         status={cornerStatus}
         hideInvite={hideInvite}
       />
@@ -696,7 +703,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         note={flat ? undefined : (
           <section className="hud-section">
             <h3>Einstellungen</h3>
-            <div className="kd-stack">
+            <div className="kd-card kd-rows">
               {croupierSwitch}
               {cardColors}
             </div>

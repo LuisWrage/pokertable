@@ -49,7 +49,6 @@
   pointer-events: none;
 }
 .kyoto-stage .kyoto-seat.is-active .kyoto-seat-contact { opacity: 1; }
-.kyoto-stage .kyoto-seat.is-away { opacity: 0.4; filter: grayscale(0.8); }
 /* Folded: solid and dimmed, never see-through (the hinoki rail must not shine through the stool). */
 .kyoto-stage .kyoto-seat.is-folded { transform: scale(0.96); opacity: 1; filter: none; }
 .kyoto-stage .kyoto-seat.is-folded .kyoto-stool-img { filter: brightness(0.56) saturate(0.35); }
@@ -177,9 +176,8 @@
 /* The widest words of the state line ("Kurz abwesend", "Str. Flush") step down like a long stack. */
 .kyoto-stage .kyoto-player-action-tag:is(.is-muted, .is-hand, .kc-afk-line) { font-size: var(--seat-state-wide); }
 .kyoto-stage .kyoto-flag-short { display: none; }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-host { color: var(--ink-muted); }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-name { color: var(--ink-muted); }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-stack { color: var(--ink-muted); }
+/* Folded or not there: the words go down to the darkest ink that still reads, the stool stays solid. */
+.kyoto-stage .kyoto-seat:is(.is-folded, .is-away) :is(.kyoto-host, .kyoto-player-name, .kyoto-player-stack) { color: var(--ink-muted); }
 .kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag,
 .kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag.is-fold { color: var(--ink-muted); }
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-player-name { color: var(--ink-mid); }
@@ -634,7 +632,7 @@
   left: 0;
   top: 0;
   translate: -50% -50%;
-  width: 6cqw;
+  width: var(--seat-d);
   aspect-ratio: 1 / 1;
   display: grid;
   place-items: center;
@@ -645,15 +643,16 @@
   color: var(--hinoki-72);
   pointer-events: none;
 }
-/* Solid, so neither rail nor floor shows through. */
-.kyoto-stage .kyoto-empty-ring {
+/* The stool of the players, standing in the shade: darker than a folded one, whose name can still be read. */
+.kyoto-stage .kyoto-empty-stool {
   position: absolute;
-  inset: 9%;
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: var(--surface-0);
-  box-shadow: var(--shadow-low);
-  transition: border-color var(--dur-fast) ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5);
+  filter: brightness(0.4) saturate(0.4);
+  transition: filter var(--dur-base) var(--ease-glide);
 }
 .kyoto-stage .kyoto-empty-word {
   position: relative;
@@ -664,7 +663,7 @@
 }
 .kyoto-stage .kyoto-empty-plus { position: relative; width: clamp(18px, 1.4cqw, 34px); aspect-ratio: 1 / 1; color: var(--hinoki-72); }
 .kyoto-stage .kyoto-empty:not(:disabled) { pointer-events: auto; cursor: pointer; }
-.kyoto-stage .kyoto-empty:not(:disabled):is(:hover, :active) .kyoto-empty-ring { border-color: var(--wood-hinoki); }
+.kyoto-stage .kyoto-empty:not(:disabled):is(:hover, :active) .kyoto-empty-stool { filter: brightness(0.62) saturate(0.6); }
 
 /* ---------- Dealer puck ---------- */
 .kyoto-stage .kyoto-dealer-puck {

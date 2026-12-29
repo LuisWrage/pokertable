@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { soundEngine } from '../audio/soundEngine';
+import { feel } from '../utils/feel';
 import type { ClientMessage } from '../../shared/types/protocol';
 import type { TomatoCharge } from './useRoomConnection';
 
@@ -17,6 +18,7 @@ export function useTomatoThrow(charge: TomatoCharge | null, seated: boolean, sen
   const throwAt = useCallback(
     (targetSeatIndex: number) => {
       soundEngine.unlock();
+      feel('done');
       send({ type: 'table:throwTomato', targetSeatIndex });
       setSpent(chargeKey);
       setAiming(false);

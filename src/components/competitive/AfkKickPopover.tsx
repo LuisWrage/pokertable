@@ -49,7 +49,7 @@ export default function AfkKickPopover({ seat, rect, myPlayerId, onVote, onClose
       </p>
       {comp.pendingAfkKick || left !== null ? (
         <button type="button" className="kc-popover-btn" disabled>
-          Platz freigeben{left !== null ? <span className="kc-num"> · {left}s</span> : null}
+          {left === null ? 'Platz wird gleich frei' : <>Platz frei in <span className="kc-num">{left}</span> s</>}
         </button>
       ) : (
         <button type="button" className="kc-popover-btn" data-qa="afk-kick" disabled={voted} onClick={onVote}>
@@ -59,7 +59,7 @@ export default function AfkKickPopover({ seat, rect, myPlayerId, onVote, onClose
           </span>
         </button>
       )}
-      <p className="kc-popover-hint">{voted ? 'Stimme abgegeben · Mehrheit nötig' : 'Mehrheit nötig'}</p>
+      <p className="kc-popover-hint">{voted ? 'Du hast abgestimmt. Die Mehrheit entscheidet.' : 'Die Mehrheit am Tisch entscheidet.'}</p>
     </div>
   );
 }

@@ -87,21 +87,21 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  transition: --tint 320ms ease;
+  transition: --tint var(--dur-card) var(--lc-ease);
 }
 .lc-room {
   position: absolute;
   inset: 0;
   transform-origin: 50% 46%;
-  transition: filter 460ms ease, transform 460ms var(--lc-ease);
+  transition: filter var(--dur-lift) var(--lc-ease), transform var(--dur-lift) var(--lc-ease);
 }
-.lc-stage.is-dimmed .lc-room { filter: brightness(0.28); transform: scale(0.985); }
+.lc-stage.is-dimmed .lc-room { filter: brightness(0.46); transform: scale(0.985); }
 /* Behind Rangliste / Shop / the post-match screen the bright pieces on the felt leave, so no white card shines
    through a line of type. The room itself stays. */
-.lc-signet,
+.lc-felt-blinds,
 .lc-felt-cards,
-.lc-felt-chips { transition: opacity 320ms ease; }
-.lc-stage.is-dimmed .lc-signet,
+.lc-felt-chips { transition: opacity var(--dur-card) var(--lc-ease); }
+.lc-stage.is-dimmed .lc-felt-blinds,
 .lc-stage.is-dimmed .lc-felt-cards,
 .lc-stage.is-dimmed .lc-felt-chips { opacity: 0; }
 .lc-floor {
@@ -124,7 +124,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   aspect-ratio: 1920 / 924;
   translate: -50% -50%;
   container-type: inline-size;
-  transition: top 460ms var(--lc-ease), width 460ms var(--lc-ease);
+  transition: top var(--dur-lift) var(--lc-ease), width var(--dur-lift) var(--lc-ease);
 }
 .lc-table-img {
   position: absolute;
@@ -141,36 +141,28 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   aspect-ratio: 1;
   translate: -50% -50%;
   filter: drop-shadow(0 1.2cqw 1.4cqw rgba(0, 0, 0, 0.6));
-  transition: left 460ms var(--lc-ease), top 460ms var(--lc-ease), opacity var(--dur-card) ease;
+  transition: left var(--dur-lift) var(--lc-ease), top var(--dur-lift) var(--lc-ease), opacity var(--dur-card) ease;
 }
 .lc-stool.is-away { opacity: 0; }
 
-/* Woven into the linen: tier name and blinds, no box, barely there. */
-.lc-signet {
+/* The blinds, where the pot stands during a game and as readable as it. */
+.lc-felt-blinds {
   position: absolute;
   left: 50%;
-  top: 37%;
+  top: 42%;
   translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  opacity: 0.14;
-  white-space: nowrap;
-}
-.lc-signet-text {
-  grid-area: 1 / 1;
-  font-size: 4.6cqw;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: max(12px, 2.5cqw);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.03em;
-  color: color-mix(in srgb, var(--tint) 30%, var(--ink-soft));
-  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.55);
-  animation: lc-signet-in 320ms ease-out;
+  white-space: nowrap;
+  color: var(--hinoki-72);
+  animation: lc-blinds-in var(--dur-card) var(--lc-ease);
 }
-@keyframes lc-signet-in {
+@keyframes lc-blinds-in {
   from { opacity: 0; }
 }
-.lc-signet-text .lc-num { font-weight: 600; letter-spacing: -0.04em; }
-.lc-signet-dot { opacity: 0.7; }
 
 /* Two washi cards in front of the player's place. */
 .lc-felt-cards { position: absolute; left: 44%; top: 69%; width: 0; height: 0; }
@@ -182,7 +174,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   aspect-ratio: 140 / 196;
   translate: -50% -50%;
   perspective: 70cqw;
-  transition: transform 480ms var(--lc-ease);
+  transition: transform var(--dur-lift) var(--lc-ease);
 }
 .lc-stage.is-casual .lc-card--a { transform: translate(-2.7cqw, 0) rotate(-10deg); }
 .lc-stage.is-casual .lc-card--b { transform: translate(2.3cqw, 0.5cqw) rotate(7deg); }
@@ -194,7 +186,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 520ms var(--lc-ease);
+  transition: transform var(--dur-lift) var(--lc-ease);
 }
 .lc-stage.is-locked .lc-card-flip { transform: rotateY(180deg); }
 .lc-card-face,
@@ -259,7 +251,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
     0 calc(2.9 * var(--s)) 0 var(--edge-shadow),
     0 calc(3 * var(--s)) calc(4 * var(--s)) rgba(0, 0, 0, 0.45);
 }
-.lc-felt-chips .kyoto-chip-disc { animation: kyoto-chip-in 180ms ease-out; }
+.lc-felt-chips .kyoto-chip-disc { animation: kyoto-chip-in var(--dur-base) var(--lc-ease); }
 @keyframes kyoto-chip-in { from { opacity: 0; } }
 .lc-felt-chips .kyoto-chip-disc img,
 .lc-exhibit-chips .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
@@ -287,7 +279,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--vignette) 90%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 120px)),
     linear-gradient(0deg, color-mix(in srgb, var(--vignette) 72%, transparent) 0, transparent 160px),
-    linear-gradient(color-mix(in srgb, var(--vignette) 40%, transparent), color-mix(in srgb, var(--vignette) 40%, transparent));
+    linear-gradient(color-mix(in srgb, var(--vignette) 25%, transparent), color-mix(in srgb, var(--vignette) 25%, transparent));
 }
 
 @media (max-width: 767px) and (orientation: portrait) {
@@ -299,9 +291,8 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
     --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-h)) / 2);
   }
   .lc-table { --s: 0.135cqw; }
-  .lc-signet-text { font-size: 4.4cqw; }
 }
 /* No room for the picture: it steps out, the lit floor stays. */
 .lc-stage.is-cramped .lc-plane { opacity: 0; }
 /* Rangliste and Shop in front: the table falls back to a faint outline, so rows and numbers read first. */
-.lc-stage.is-dimmed .lc-plane { opacity: 0.3; }
+.lc-stage.is-dimmed .lc-plane { opacity: 0.16; }

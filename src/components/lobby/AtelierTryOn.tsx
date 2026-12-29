@@ -12,6 +12,7 @@ import {
   type CosmeticLoadout,
 } from '../../../shared/cosmetics/loadout';
 import { useDialog } from '../../hooks/useDialog';
+import { feel } from '../../utils/feel';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
@@ -22,7 +23,7 @@ const TRY_STACK = buildStackPile(1625, tableChips(5, 10), 2);
 interface TryOnPiece {
   id: string;
   name: string;
-  /** Picture of the piece (null: no picture of its own, e.g. a title, or art still to come). */
+  /** Picture of the piece (null: art still to come). */
   thumb: ReactNode;
   /** Empty when the piece can be worn today, else why not ("Ab April", "Grafik folgt", ...). */
   status: string;
@@ -38,6 +39,7 @@ export interface TryOnSpec {
   /** Play the win moment / the throw on open (the piece is one, or the set holds one). */
   playWin: boolean;
   playThrow: boolean;
+  /** Empty for what costs nothing today. */
   price: ReactNode;
   /** One quiet line under the price (what is shown, what follows). */
   note?: string;
@@ -82,10 +84,8 @@ export default function AtelierTryOn({ spec, onClose }: { spec: TryOnSpec | null
             play={play}
             onReplay={() => setPlay((n) => n + 1)}
           />
-          <p className="lc-try-hint">
-            {spec.playWin || spec.playThrow ? 'So sieht es an deinem Platz aus. Tippen spielt es noch einmal.' : 'So sieht es an deinem Platz aus.'}
-          </p>
-          <div className="lc-try-price">{spec.price}</div>
+          {(spec.playWin || spec.playThrow) && <p className="lc-try-hint">Tipp auf das Bild, dann siehst du es noch einmal.</p>}
+          {spec.price && <div className="lc-try-price">{spec.price}</div>}
           {spec.note && <p className="lc-try-note">{spec.note}</p>}
           {spec.pieces && (
             <ul className="lc-try-pieces" data-qa="tryon-pieces">
@@ -104,7 +104,10 @@ export default function AtelierTryOn({ spec, onClose }: { spec: TryOnSpec | null
             type="button"
             className="lc-try-wear"
             disabled={!spec.action.enabled}
-            onClick={spec.action.run}
+            onClick={() => {
+              feel('done');
+              spec.action.run();
+            }}
             data-qa="tryon-wear"
           >
             {spec.action.label}

@@ -3,6 +3,7 @@ import { soundEngine } from '../audio/soundEngine';
 import { LAY_DOWN_S } from '../config/cardMotion';
 import type { CardCode, ClientMessage, PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 import { markDealPlayed } from '../utils/dealLedger';
+import { feel } from '../utils/feel';
 
 /** The server has not answered: the card comes back, so it can be laid down again. */
 const ANSWER_MS = 2500;
@@ -56,6 +57,7 @@ export function useThreeCardHand(state: PublicTableState | null, me: PublicSeatS
   const layDown = useCallback(
     (index: 0 | 1 | 2) => {
       soundEngine.play('cardFold');
+      feel('place');
       setPick({ handId, index });
       send({ type: 'game:discard', handId, cardIndex: index });
     },

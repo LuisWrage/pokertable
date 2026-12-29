@@ -3,6 +3,7 @@ import { soundEngine } from '../audio/soundEngine';
 import { useEmoteBar } from '../cosmetics/loadoutStore';
 import type { ClientMessage } from '../../shared/types/protocol';
 import { deviceStore } from '../utils/browserStorage';
+import { feel } from '../utils/feel';
 import { isModalOpen } from '../utils/modalOpen';
 import { isTypingTarget } from '../utils/typingTarget';
 import type { SentSticker } from '../utils/stickerRow';
@@ -19,6 +20,10 @@ export function useStickers(seated: boolean, send: (msg: ClientMessage) => void)
   /** The sticker just sent from the phone's row: it flies to the table while the others fade. */
   const [sent, setSent] = useState<SentSticker | null>(null);
 
+  useEffect(() => {
+    if (open) feel('step');
+  }, [open]);
+
   const lastSentAt = useRef(0);
   const sendSticker = useCallback(
     (emojiId: string) => {
@@ -29,6 +34,7 @@ export function useStickers(seated: boolean, send: (msg: ClientMessage) => void)
       setCooling(true);
       window.setTimeout(() => setCooling(false), EMOJI_COOLDOWN_MS);
       soundEngine.unlock();
+      feel('place');
       send({ type: 'emoji:send', emojiId });
       setOpen(false);
     },

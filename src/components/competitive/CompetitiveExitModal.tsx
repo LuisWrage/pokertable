@@ -25,9 +25,9 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
   useDialog(panel, true, stay);
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
   const next = strikeConsequence(tier, strikesInLast24h + 1);
-  const escrow = Math.max(0, terms.rp);
-  const z = fmtInt(next.rpDeduction);
-  const lostEscrow = escrow > 0 ? `verfallen deine +${fmtInt(escrow)} RP aus dieser Runde und ` : '';
+  // An early leave forfeits what the round has won, and what it has lost comes on top of the penalty.
+  const round = terms.waitsForHand ? 0 : terms.rp;
+  const cost = next.rpDeduction + Math.max(0, -round);
 
   return (
     <div className="kc-modal-scrim" role="presentation" onClick={stay}>
@@ -38,8 +38,8 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
         {terms.penaltyFree ? (
           <>
             <p className="kc-modal-text">
-              {comp.commitmentFulfilled ? 'Deine Pflicht-Hände sind gespielt.' : terms.payout <= 0 && !terms.waitsForHand ? 'Dein Stack ist aufgebraucht.' : 'Der Tisch hat weniger als drei aktive Spieler.'} Du kannst
-              straffrei gehen.
+              {comp.commitmentFulfilled ? 'Deine Pflicht-Hände sind gespielt.' : terms.payout <= 0 && !terms.waitsForHand ? 'Dein Stack ist aufgebraucht.' : 'Am Tisch sind weniger als drei aktive Spieler.'} Du kannst ohne
+              Strafe gehen.
             </p>
             <dl className="kc-summary-grid is-two">
               <div>
@@ -56,28 +56,32 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
           </>
         ) : (
           <p className="kc-modal-text" data-qa="exit-penalty-text">
-            Noch <span className="kc-num">{missing}</span> aktive Hände bis zum straffreien Ausstieg. Wenn du jetzt gehst, {lostEscrow}
-            {next.severity === 'warning_first' && (
+            {missing === 1 ? 'Dir fehlt' : 'Dir fehlen'} noch <span className="kc-num">{missing}</span> Pflicht-{missing === 1 ? 'Hand' : 'Hände'}. Gehst du jetzt, verlierst du{' '}
+            <span className="kc-num is-neg">{fmtInt(cost)}</span> RP
+            {round < 0 && (
               <>
-                dir werden <span className="kc-num is-neg">−{z} RP</span> abgezogen. Beim nächsten Abbruch folgt eine 5-Minuten-Pause.
+                , <span className="kc-num">{fmtInt(next.rpDeduction)}</span> davon als Strafe
               </>
             )}
-            {next.severity === 'lock_5m' && (
+            .
+            {round > 0 && (
               <>
-                dir werden <span className="kc-num is-neg">−{z} RP</span> abgezogen und Competitive wird für 5 Minuten pausiert.
+                {' '}
+                Deine <span className="kc-num">{fmtInt(round)}</span> RP aus dieser Runde verfallen.
               </>
-            )}
-            {next.severity === 'ranking_warning' && (
-              <>
-                dir werden <span className="kc-num is-neg">−{z} RP</span> (1,5×) abgezogen. Wiederholte Abbrüche wirken sich direkt auf deinen
-                Platz in der Rangliste aus.
-              </>
-            )}
+            )}{' '}
+            {
+              {
+                warning_first: 'Beim nächsten Mal in 24 Stunden bist du danach 5 Minuten für Competitive gesperrt.',
+                lock_5m: 'Danach bist du 5 Minuten für Competitive gesperrt.',
+                ranking_warning: 'Du bist in 24 Stunden schon öfter zu früh gegangen, deshalb ist die Strafe höher.',
+              }[next.severity]
+            }
           </p>
         )}
         {terms.leftInPot > 0 && (
           <p className="kc-modal-note is-warn" data-qa="exit-left-in-pot">
-            Deine laufende Hand wird gefoldet: <span className="kc-num">{fmtInt(terms.leftInPot)}</span> Chips bleiben im Pot.
+            Deine laufende Hand wird gefoldet. <span className="kc-num">{fmtInt(terms.leftInPot)}</span> Chips bleiben im Pot.
           </p>
         )}
         {terms.waitsForHand && <p className="kc-modal-note">Deine Hand läuft noch. Abgerechnet wird, sobald sie zu Ende ist.</p>}

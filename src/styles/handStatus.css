@@ -48,10 +48,10 @@
 /* What the won hand counted for, one quiet line under the result. */
 .kyoto-challenge-note {
   position: absolute;
-  top: calc(100% + 4px);
+  top: 100%;
   left: 50%;
   display: flex;
-  gap: 16px;
+  align-items: center;
   margin: 0;
   padding: 0;
   translate: -50% 0;
@@ -62,6 +62,7 @@
   color: var(--washi-dim);
   text-shadow: var(--text-shadow-strong);
 }
+.kyoto-challenge-note li + li { margin-left: 12px; padding-left: 12px; border-left: 1px solid var(--ivory-36); line-height: 1; }
 /* Low window, phone on its side: the top stool starts right under the line. One part stands beside the result. */
 @media (max-height: 800px) {
   .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: 14px; translate: none; }
@@ -284,6 +285,8 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 }
 .hud-waiting.is-bare { padding: 0; background: none; border: 0; }
 .hud-waiting p { margin: 0; color: var(--ink-secondary); font-size: clamp(12px, 1cqw, max(14px, 0.73cqw)); }
+/* Straight on the cloth, without a plate behind it. */
+.hud-waiting.is-bare p { color: var(--ink-soft); }
 .hud-spectator {
   position: fixed;
   right: var(--hud-edge-x);

@@ -3,7 +3,7 @@ import { useDialog } from '../../hooks/useDialog';
 import { social, useSocial } from '../../social/socialStore';
 import type { Friend } from '../../../shared/social/types';
 import type { Box } from '../../social/placeWindow';
-import { PRESENCE, sortFriends } from '../../social/socialWords';
+import { presenceLight, sortFriends, stateWord } from '../../social/socialWords';
 import HudIcon from '../hud/HudIcon';
 import { useAsk } from './FriendActions';
 import { useWindowPlace, type KeepClear } from './useWindowPlace';
@@ -28,8 +28,8 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
       <span className="friend-who">
         <span className="friend-name">{f.name}</span>
         <span className={`friend-sub${problem ? ' is-problem' : ''}`}>
-          {!problem && <span className={`presence is-${f.presence}`} aria-hidden />}
-          {problem ?? (f.busy ? 'Hat gerade keine Zeit' : PRESENCE[f.presence])}
+          {!problem && <span className={presenceLight(f)} aria-hidden />}
+          {problem ?? stateWord(f)}
         </span>
       </span>
       {f.inParty ? (

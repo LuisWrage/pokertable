@@ -48,7 +48,7 @@ for (const [w, h, dpr = 1] of runs) {
   const page = await openPage(browser, { w, h, dpr, floppy: 'off' });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForSelector('.kyoto-stage', { timeout: 15000 });
+  await page.waitForSelector('.kyoto-stage:not([data-bare])', { timeout: 15000 });
   await room.fill(0);
   await room.seatHero(0);
   await room.start();

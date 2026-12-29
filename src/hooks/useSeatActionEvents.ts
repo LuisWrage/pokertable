@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { soundEngine, type PokerSoundName } from '../audio/soundEngine';
+import { feel } from '../utils/feel';
 import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
 /**
@@ -306,9 +307,10 @@ const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayout
  */
 export function useSeatActionEvents(
   state: PublicTableState,
-  opts: { sound?: boolean; heroPlayerId?: string | null } = {},
+  opts: { sound?: boolean; heroPlayerId?: string | null; /** Somebody plays here, a hand is not only shown. */ felt?: boolean } = {},
 ): SeatActionEvent[] {
   const sound = opts.sound ?? true;
+  const felt = opts.felt ?? false;
   const heroRef = useRef<string | null>(null);
   heroRef.current = opts.heroPlayerId ?? null;
   const prevRef = useRef<PublicTableState | null>(null);
@@ -354,7 +356,10 @@ export function useSeatActionEvents(
         const at = (ev.delay + (ev.kind === 'check' ? CHECK_SOUND_LEAD_S : ev.kind === 'win' || ev.kind === 'return' ? MOTION.toWinner * 0.6 : 0)) * 1000;
         later(at, () => soundEngine.play(cue.name, { gain: cue.gain }));
         if (ev.kind === 'win' && heroRef.current !== null && fresh.some((w) => w.kind === 'win' && w.playerId === heroRef.current)) {
-          later(at + WIN_HERO_LAG_MS, () => soundEngine.play('winHero'));
+          later(at + WIN_HERO_LAG_MS, () => {
+            soundEngine.play('winHero');
+            if (felt) feel('win');
+          });
         }
       }
       const ttl = ev.delay * 1000 + EVENT_TTL_MS;

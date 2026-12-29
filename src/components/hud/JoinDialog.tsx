@@ -42,7 +42,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       >
-        <h2 className="hud-modal-title" id={titleId}>Platz {seatIndex + 1} einnehmen</h2>
+        <h2 className="hud-modal-title" id={titleId}>Platz {seatIndex + 1}</h2>
         <p className="hud-note">
           Startstack: <span className="tabular-nums">{fmtInt(startingStack)}</span>
         </p>

@@ -12,7 +12,7 @@
 .lc-paths .lc-pane:first-child { padding-right: clamp(20px, 3.4vw, 48px); }
 .lc-paths .lc-pane + .lc-pane { padding-left: clamp(20px, 3.4vw, 48px); border-left: 1px solid var(--lc-hair); }
 .lc-pane-title { margin: 0; font-size: var(--text-16); font-weight: 700; letter-spacing: -0.01em; color: var(--lc-text); }
-.lc-pane-note { margin: 0; max-width: 46ch; font-size: var(--text-13); line-height: 1.45; color: var(--lc-dim); }
+.lc-pane-note { margin: 0; max-width: 46ch; font-size: var(--text-13); line-height: 1.45; color: var(--ink-secondary); }
 .lc-paths .lc-pane-note { margin-bottom: auto; }
 .lc-paths-pair { display: flex; align-self: stretch; gap: 12px; }
 .lc-paths-pair .lc-ghost { flex: 0 1 176px; min-width: max-content; padding: 0 8px; }
@@ -145,6 +145,8 @@
 .lc-access { flex: none; border-bottom: 1px solid var(--ivory-16); }
 .lc-access .lc-rail-option { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 6px 10px 0; }
 .lc-access .lc-rail-option + .lc-rail-option { padding-left: 12px; }
+/* The brightest part of the wall stands behind this question. */
+.lc-access .lc-rail-option:not(.is-active) { color: var(--ink-secondary); }
 .lc-access-name { font-size: var(--text-16); letter-spacing: -0.01em; }
 .lc-access-note { font-size: var(--text-12); font-weight: 500; color: var(--lc-dim); }
 .lc-access .is-active .lc-access-note { color: var(--ink-dim); }
@@ -157,7 +159,7 @@
   min-height: 46px;
   border-bottom: 1px solid var(--lc-hair);
 }
-.lc-set-name { flex: none; display: flex; flex-direction: column; gap: 1px; width: 92px; font-size: var(--text-14); font-weight: 500; line-height: 1.25; color: var(--ink-soft); }
+.lc-set-name { flex: none; display: flex; flex-direction: column; gap: 1px; width: 92px; font-size: var(--text-14); font-weight: 500; line-height: 1.25; color: var(--ink-secondary); }
 .lc-set-note { font-size: var(--text-12); font-weight: 400; color: var(--lc-dim); white-space: nowrap; }
 .lc-set-value { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-14); font-weight: 600; color: var(--lc-text); }
 .lc-set-input {
@@ -172,10 +174,12 @@
   color-scheme: dark;
   font-family: var(--font-ui);
   font-size: var(--text-15);
+  font-weight: 600;
+  text-align: center;
   text-overflow: ellipsis;
   outline: none;
 }
-.lc-set-input.lc-num { font-family: var(--font-mono); font-size: var(--text-13); color: var(--ink-dim); }
+.lc-set-input.lc-num { font-family: var(--font-mono); font-size: var(--text-13); font-weight: 400; text-align: left; color: var(--ink-dim); }
 .lc-set-input::placeholder { color: var(--lc-dim); }
 /* An iPhone zooms into any field below 16px and the page stays zoomed. */
 @media (pointer: coarse), (max-width: 767px) {
@@ -186,7 +190,7 @@
 
 .lc-stepper { flex: 1 1 0; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; min-width: 0; }
 .lc-stepper-value { justify-content: center; font-size: var(--text-16); font-weight: 600; color: var(--lc-text); }
-.lc-stepper-value .lc-qty-unit { font-size: var(--text-12); color: var(--lc-dim); }
+.lc-stepper-value .lc-qty-unit { font-size: var(--text-12); color: var(--ink-secondary); }
 .lc-stepper-btn {
   height: 44px;
   padding: 0;
@@ -208,7 +212,7 @@
 /* The folded line says what is behind it. */
 .lc-set--fold { width: 100%; padding: 0; background: none; border-width: 0 0 1px; border-radius: 0; text-align: left; cursor: pointer; }
 .lc-set--fold .lc-set-name { width: auto; }
-.lc-set-summary { flex: 1 1 0; min-width: 0; font-size: var(--text-13); text-align: right; white-space: nowrap; color: var(--lc-dim); }
+.lc-set-summary { flex: 1 1 0; min-width: 0; font-size: var(--text-12); text-align: right; white-space: nowrap; color: var(--lc-dim); }
 .lc-set--fold .kyoto-ui-icon { width: 14px; height: 14px; margin-right: 4px; color: var(--lc-dim); transition: rotate var(--dur-slow) var(--lc-ease); }
 .lc-set--fold.is-open .kyoto-ui-icon { rotate: 180deg; }
 .lc-set--fold:hover .lc-set-name,
@@ -261,6 +265,11 @@
   .lc-setup-side { flex: none; gap: 2px; padding: 0; }
   .lc-setup-body { flex: 0 1 auto; gap: 14px; padding: 0; border-left: 0; }
   .lc-setup-actions.is-pair .lc-ghost { flex: 1 1 0; height: 48px; font-size: var(--text-15); }
+  /* The last row of the menu runs parallel to the round corners of the screen. */
+  .lc-paths > :last-child > .lc-cta:last-child,
+  .lc-setup-actions > :first-child { border-bottom-left-radius: max(var(--radius-fine), var(--radius-foot)); }
+  .lc-paths > :last-child > .lc-cta:last-child,
+  .lc-setup-actions > :last-child { border-bottom-right-radius: max(var(--radius-fine), var(--radius-foot)); }
   .lc-set { min-height: 48px; }
 }
 /* A short phone keeps its table: one line of today is enough. */
@@ -270,7 +279,6 @@
 @media (max-width: 374px) {
   .lc-set { gap: 6px; }
   .lc-set-name { width: 84px; }
-  .lc-set-summary { font-size: var(--text-12); }
   .lc-rail-option { font-size: var(--text-14); }
   .lc-paths-pair .lc-ghost { font-size: var(--text-13); }
 }
@@ -280,13 +288,15 @@
   .lc-set { gap: 0; }
   .lc-set-name { width: 68px; font-size: var(--text-13); }
   .lc-set-note { font-size: var(--text-10); }
-  .lc-set-summary { font-size: var(--text-12); }
   .lc-set--fold .kyoto-ui-icon { margin-left: 6px; }
+  .lc-set-summary { line-height: 1.3; white-space: normal; text-wrap: balance; }
 }
 
 /* --- phones on their side: two columns in the low room, tighter lines --- */
 @media (max-height: 520px) and (orientation: landscape) {
   .lc-dock--step { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); }
+  /* As tall with the options folded as with them open: the left half stands still. */
+  .lc-dock--step[data-step='create'] { height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); }
   .lc-setup { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
   .lc-setup-body { gap: 10px; }
   /* The settings take the whole height of their half; the button stands below the question on the left. */

@@ -1,3 +1,5 @@
+import { STOOL_SRC } from '../../../shared/config/assets';
+
 interface EmptySeatProps {
   seatIndex: number;
   /** Nobody sits here and the viewer has no seat yet: take it. */
@@ -21,7 +23,7 @@ export function EmptySeat({ seatIndex, canSit, onSit, onInvite }: EmptySeatProps
       aria-label={canSit ? `Platz ${seatIndex + 1} einnehmen` : canInvite ? 'Freund einladen' : `Platz ${seatIndex + 1} ist frei`}
       title={canInvite ? 'Freund einladen' : undefined}
     >
-      <span className="kyoto-empty-ring" aria-hidden />
+      <img className="kyoto-empty-stool" src={STOOL_SRC} alt="" draggable={false} />
       {canSit && <span className="kyoto-empty-word">Platz</span>}
       {canInvite && (
         <svg className="kyoto-empty-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>

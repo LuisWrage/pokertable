@@ -67,7 +67,7 @@ async function table(ctx, { seats = 6, room: o = {}, hero = true, fill = seats -
   await room.attach(page);
   if (social) await mockSocial(page, social);
   await page.goto(`${BASE}${path}`);
-  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage', { timeout: 15000 });
+  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])', { timeout: 15000 });
   await room.fill(0, fill);
   if (hero) await room.seatHero(0, o.heroName ?? 'LayoutTest');
   if (before) before(room);
@@ -228,6 +228,12 @@ const SCENES = {
   },
   'lobby-rim-tryon': async (ctx) => { const page = await SCENES['lobby-rims'](ctx); await press(page, '[data-qa="equip-rim-rim_diamant"]'); await settle(page, 900); return page; },
   'lobby-account': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="account"]'); await settle(page, 900); return page; },
+  'lobby-account-in': async (ctx) => {
+    const page = await lobby(ctx, { account: { ...SIGNED_IN, providers: ['apple', 'google', 'discord'] }, seed: () => Object.defineProperty(Notification, 'permission', { get: () => 'default' }) });
+    await press(page, '[data-qa="account"]');
+    await settle(page, 900);
+    return page;
+  },
   'lobby-summary': async (ctx) => {
     const page = await lobby(ctx, { seed: () => sessionStorage.setItem('kyoto_comp_summary', JSON.stringify({
       settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 24, requiredActiveHands: 18, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 18, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0 },
@@ -354,7 +360,7 @@ const SCENES = {
     await page.addInitScript(() => localStorage.setItem('pokerclub:croupier', JSON.stringify({ hands: 0, understood: false, seen: [], on: true })));
     await room.attach(page);
     await page.goto(`${BASE}/room/CLUB-QA234`);
-    await page.waitForSelector('.kyoto-stage, [data-qa="portrait-table"]', { timeout: 15000 });
+    await page.waitForSelector('.kyoto-stage:not([data-bare]), [data-qa="portrait-table"]', { timeout: 15000 });
     await room.fill(0, 5);
     await room.seatHero(0, 'Pia');
     await room.start();

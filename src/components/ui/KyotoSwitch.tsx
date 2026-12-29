@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 
 interface SwitchProps {
   checked: boolean;
@@ -36,6 +37,7 @@ export function KyotoSwitch({
       className={`kyoto-switch${className ? ` ${className}` : ''}`}
       onClick={() => {
         soundEngine.play('uiSwitch');
+        feel('step');
         onChange(!checked);
       }}
       {...aria}

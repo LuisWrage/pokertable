@@ -36,10 +36,10 @@ const browser = await launch();
   page.on('load', () => (opened += 1));
   await page.route(isRoomFile, gone, { times: 1 });
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.locator('.hud-room [data-qa="table-gate"], .hud-room .m-room').first().waitFor({ timeout: 10_000 }).catch(() => undefined);
+  await page.locator('[data-qa="table-gate"]').first().waitFor({ timeout: 10_000 }).catch(() => undefined);
   await settle(page, 800);
   check(opened === 2, `a replaced table file reloads the page once (${opened - 1})`);
-  check((await page.locator('.hud-room').count()) > 0, 'after that the table opens');
+  check((await page.locator('[data-room-table]').count()) > 0, 'after that the table opens');
   await page.close();
 }
 {
@@ -51,7 +51,7 @@ const browser = await launch();
   await page.locator('[data-qa="error-gate"]').waitFor({ timeout: 10_000 }).catch(() => undefined);
   await settle(page, 2500);
   check(opened === 2, `a missing table file does not loop (${opened - 1} reload)`);
-  check(await page.locator('[data-qa="error-gate"]').isVisible(), 'and shows the error page with "Neu laden" and "Zur Lobby"');
+  check(await page.locator('[data-qa="error-gate"]').isVisible(), 'and shows the error page with a way on and "Zur Lobby"');
   await page.close();
 }
 await browser.close();

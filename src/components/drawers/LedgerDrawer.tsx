@@ -335,14 +335,15 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
         <section className="hud-section">
           <h3>Mein Platz</h3>
           <div className="kd-stack">
-            {!state.config.tournament && <button
+            {/* At a public table the table itself offers new chips as soon as the stack is empty (WatchControls). */}
+            {!state.config.tournament && !isPublicTable(state) && <button
               type="button"
               // The one light button only when it is what the player needs: with chips in front, a rebuy is optional.
               className={`kd-btn ${me.stack === 0 ? 'is-primary' : 'is-secondary'} is-wide`}
-              disabled={pendingMine || (isPublicTable(state) && (me.stack > 0 || me.hasCards))}
+              disabled={pendingMine}
               onClick={() => requestRebuy(state, me, send)}
             >
-              {isPublicTable(state) ? `Bei leerem Stack ${Math.round(state.config.startingStack / state.config.bigBlind)} BB nachkaufen` : pendingMine ? 'Nachkauf angefragt' : me.isHost ? `${fmtInt(state.config.startingStack)} nachkaufen` : `Nachkauf über ${fmtInt(state.config.startingStack)} anfragen`}
+              {pendingMine ? 'Nachkauf angefragt' : me.isHost ? `${fmtInt(state.config.startingStack)} nachkaufen` : `Nachkauf über ${fmtInt(state.config.startingStack)} anfragen`}
             </button>}
             <div className="kd-grid2 is-compact">
               <button type="button" className="kd-btn is-secondary" onClick={() => send({ type: 'seat:sitOut', sittingOut: me.status !== 'sitting_out' })}>

@@ -161,7 +161,7 @@ export const TABLES: Choice[] = TABLE_SKIN_IDS.map((id) => {
   return id === DEFAULT_TABLE_SKIN ? { ...choice, value: undefined, itemId: undefined } : choice;
 });
 
-/** Small picture of a piece for the try-on list (null: a title, or art still to come). */
+/** Small picture of a piece for the try-on list. A title is a word, so the word stands there (null: art still to come). */
 export function pieceThumb(id: string): ReactNode {
   const item = catalogItem(id);
   if (!item) return null;
@@ -193,6 +193,7 @@ export function pieceThumb(id: string): ReactNode {
       const sticker = STICKERS.find((x) => x.itemId === id);
       return sticker ? <img src={sticker.src} alt="" /> : null;
     }
+    case 'title': return <span className="lc-try-word">Titel</span>;
     default: return null;
   }
 }

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emoteSound } from '../src/audio/emoteSound';
 import { STICKERS } from '../shared/cosmetics/loadout';
 import { PokerSoundEngine, SOUND_ASSET_IDS, SOUND_SPECS, resolveSound, type SoundEngineOptions } from '../src/audio/soundEngine';
-import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_LEAD_MS, FLIP_STEP_MS, tableStateCues, timerTickSecond } from '../src/audio/tableCues';
+import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_LEAD_MS, FLIP_STEP_MS, tableStateCues, tableStateFeel, timerTickSecond } from '../src/audio/tableCues';
 import { seatActionSound } from '../src/hooks/useSeatActionEvents';
 import type { PublicSeatState, PublicTableState } from '../shared/types/protocol';
 
@@ -273,6 +273,42 @@ describe('table cues', () => {
       0,
     );
     expect(cues.map((c) => c.name)).toEqual(['cardToss', 'cardFlip']);
+  });
+
+  const feltIn = (prev: PublicTableState, next: PublicTableState, me: number | null = 0) =>
+    tableStateCues(prev, next, me).flatMap((c) => (c.feel ? [c.feel] : []));
+  const two = [seat(0, { hasCards: true }), seat(1, { hasCards: true })];
+
+  it('is felt once when the own cards come, but not by whoever is first to act or comes back in the middle of a hand', () => {
+    const before = table({ handId: 'h1', seats: two });
+    expect(feltIn(before, table({ handId: 'h2', seats: two, activeSeatIndex: 1 }))).toEqual(['deal']);
+    expect(feltIn(before, table({ handId: 'h2', seats: two, activeSeatIndex: 0 }))).toEqual([]);
+    expect(feltIn(before, table({ handId: 'h2', seats: two, activeSeatIndex: 1, street: 'flop', board: ['As', 'Kd', '7c'] as never }))).toEqual([]);
+    expect(feltIn(before, table({ handId: 'h2', seats: two, activeSeatIndex: 1 }), null)).toEqual([]);
+  });
+
+  it('lets a player who is all-in feel every street of the runout, the river strongest', () => {
+    const cards = ['As', 'Kd', '7c', '2h', '9s'];
+    const at = (n: number, extra: Partial<PublicTableState> = {}) => table({ seats: two, activeSeatIndex: null, board: cards.slice(0, n) as never, ...extra });
+    expect(feltIn(at(0), at(3))).toEqual(['place']);
+    expect(feltIn(at(3), at(4))).toEqual(['place']);
+    expect(feltIn(at(4), at(5))).toEqual(['done']);
+    expect(feltIn(at(0), at(5)), 'a table that catches up').toEqual([]);
+    expect(feltIn(at(3), at(4, { activeSeatIndex: 1 })), 'betting goes on').toEqual([]);
+    const folded = [seat(0, { hasCards: true, status: 'folded' }), seat(1, { hasCards: true })];
+    expect(feltIn(at(3, { seats: folded }), at(4, { seats: folded })), 'already folded').toEqual([]);
+    expect(feltIn(at(3), at(4), null), 'only watching').toEqual([]);
+  });
+
+  it('calls a player the table takes for absent, and says once that a rebuy arrived', () => {
+    const with_ = (isAfk: boolean, rebuyCount: number, playerId = 'p0') =>
+      table({ seats: [seat(0, { playerId, competitive: { isAfk } as never }), seat(1)], ledger: [{ playerId: 'p0', rebuyCount }] as never });
+    expect(tableStateFeel(with_(false, 0), with_(true, 0), 0)).toBe('turn');
+    expect(tableStateFeel(with_(true, 0), with_(true, 0), 0)).toBeNull();
+    expect(tableStateFeel(with_(false, 0), with_(false, 1), 0)).toBe('done');
+    expect(tableStateFeel(with_(false, 1), with_(false, 1), 0)).toBeNull();
+    expect(tableStateFeel(with_(false, 0, 'x'), with_(true, 1), 0), 'somebody else sat there').toBeNull();
+    expect(tableStateFeel(with_(false, 0), with_(true, 1), null)).toBeNull();
   });
 
   it('ticks the last five whole seconds only', () => {

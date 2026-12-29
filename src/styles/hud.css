@@ -6,6 +6,11 @@
 .hud-center-note { position: fixed; inset: 0; z-index: var(--layer-hud); display: grid; place-items: center; padding: 16px; pointer-events: none; }
 .hud-center-note > * { pointer-events: auto; }
 .hud-gate { display: grid; text-wrap: balance; justify-items: center; gap: 18px; }
+.hud-gate.is-loading { animation: gate-in var(--dur-slow) 900ms var(--ease-glide) backwards; }
+@keyframes gate-in { from { opacity: 0; visibility: hidden; } }
+/* What the empty table says (RoomGate.tsx) stands in the middle of its cloth. */
+.table-word { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 12%; }
+.table-word > * { pointer-events: auto; }
 
 /* ---------- Buttons and fields in dialogs and drawers ---------- */
 .hud-btn {
@@ -63,13 +68,13 @@
   color: var(--ink-secondary);
 }
 .hud-note { margin: 0; color: var(--ink-secondary); font-size: var(--text-13); line-height: 1.45; }
-/* Straight on the stone, without a plate: brighter than on one. */
-.hud-note--lg { color: var(--washi-dim); font-size: var(--text-15); text-align: center; }
+/* Straight on the cloth, without a plate: brighter than on one. */
+.hud-note--lg { color: var(--washi-ivory); font-size: var(--text-15); text-align: center; }
 .hud-note--lg + .hud-btn-row { justify-content: center; }
-.hud-note--lg + .hud-btn-row .hud-btn--quiet { color: var(--washi-dim); }
+.hud-note--lg + .hud-btn-row .hud-btn--quiet { border-color: var(--line-strong); color: var(--washi-ivory); }
 .hud-error { margin: 0; color: var(--signal-loss); font-size: var(--text-13); }
 @media (pointer: coarse), (max-width: 900px) {
-  .hud-modal .hud-btn, .hud-modal .hud-field { min-height: 44px; }
+  .hud-gate .hud-btn, .hud-modal .hud-btn, .hud-modal .hud-field { min-height: 44px; }
   /* An iPhone zooms into any field below 16px and the page stays zoomed. */
   .hud-field { font-size: var(--text-16); }
 }
@@ -121,7 +126,7 @@
   border: none;
   border-radius: var(--radius-ui);
   background: var(--wash-2);
-  color: var(--ink-muted);
+  color: var(--ink-secondary);
   font-family: var(--font-ui);
   font-size: var(--text-12);
   font-weight: 500;

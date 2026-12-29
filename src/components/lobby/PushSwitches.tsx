@@ -3,10 +3,10 @@ import type { PushTopic } from '../../../shared/push/types';
 import { PUSH_HINT, usePush, wantPush } from '../../push/pushStore';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
 
-const TOPICS: ReadonlyArray<{ id: PushTopic; label: string; note: string }> = [
-  { id: 'invites', label: 'Einladungen', note: 'Ein Freund lädt dich an den Tisch ein' },
-  { id: 'evenings', label: 'Pokerabende', note: 'Ein Abend beginnt, wird verschoben oder abgesagt' },
-  { id: 'hands', label: 'Geteilte Hände', note: 'Jemand hat auf deine Hand geantwortet' },
+const TOPICS: ReadonlyArray<{ id: PushTopic; label: string; note?: string }> = [
+  { id: 'invites', label: 'Einladungen' },
+  { id: 'evenings', label: 'Pokerabende', note: 'Ein Abend beginnt, wird verschoben oder abgesagt.' },
+  { id: 'hands', label: 'Geteilte Hände', note: 'Jemand hat auf deine Hand geantwortet.' },
 ];
 
 /** "Benachrichtigungen": what this device may say while the page is closed. */
@@ -19,7 +19,7 @@ export default function PushSwitches() {
   return (
     <section className="lc-account-push" data-qa="push-switches">
       <h3>Benachrichtigungen</h3>
-      <p>{hint ?? 'Gilt nur für dieses Gerät, auch wenn Poker Club geschlossen ist.'}</p>
+      <p>{hint ?? 'Kommen auch, wenn Poker Club zu ist. Gilt nur für dieses Gerät.'}</p>
       {way === 'open' && TOPICS.map((t) => <KyotoSwitchRow key={t.id} label={t.label} note={t.note} checked={wants[t.id]} onChange={(on) => change(t.id, on)} />)}
     </section>
   );

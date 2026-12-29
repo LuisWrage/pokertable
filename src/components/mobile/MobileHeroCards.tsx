@@ -7,9 +7,10 @@ import { AnimatePresence, animate, motion, useMotionValue } from 'framer-motion'
 import type { CardCode, PublicSeatState } from '../../../shared/types/protocol';
 import { CARD_FADE_S, CARD_GLIDE_EASE, CARD_THROW_EASE, CLEAR_S, DEAL_GLIDE_S, DEAL_TURN_AT_S, DEAL_TURN_S, dealDelayS } from '../../config/cardMotion';
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 import { CARD_RATIO, HERO_CARD_FAN, HERO_CARD_W, HERO_SHOW, OPP_CARD_W, cssAt, type PortraitGeometry } from '../../config/mobileSeatAnchors';
 import { isDragToFoldStart, isHeroCardsTap } from '../../utils/tapHighlight';
-import { acceptsPointer, isArmed, swipeFolds, type SwipeEndKind, type SwipeGesture } from '../../utils/swipeFold';
+import { acceptsPointer, feelsArmed, isArmed, swipeFolds, type SwipeEndKind, type SwipeGesture } from '../../utils/swipeFold';
 import { heroHandOf, rememberHeroHand, type HeroMuckKey } from '../../utils/heroMuck';
 import { useHeroCardsPointer, useHeroCardsPointerApi } from '../table/handHighlightContext';
 import PtCard, { type CardLook } from '../table/PtCard';
@@ -117,6 +118,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
   const captureEl = useRef<HTMLDivElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const [armed, setArmed] = useState(false);
+  const armedFelt = useRef(false);
   // Every press on the cards (also off the clock): decides between tap and drag.
   const press = useRef<{ id: number; x: number; y: number; t: number; dragging: boolean } | null>(null);
   const live_ = useRef({ turnKey, canDragFold });
@@ -232,6 +234,7 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
       captureEl.current = null;
     }
     gesture.current = { pointerId: e.pointerId, startY: e.clientY, turnKey };
+    armedFelt.current = false;
     setDragging(true);
   };
   const onMove = (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -243,6 +246,9 @@ export default function MobileHeroCards({ g, seat, handId, lookOf, canDragFold, 
     const g0 = gesture.current;
     if (!g0 || g0.pointerId !== e.pointerId) return;
     y.set(Math.min(0, e.clientY - g0.startY));
+    const holds = feelsArmed(armedFelt.current, g0, e.clientY);
+    if (holds !== armedFelt.current) feel(holds ? 'armed' : 'step');
+    armedFelt.current = holds;
     setArmed(isArmed(g0, e.clientY));
   };
   const onUp = (e: ReactPointerEvent<HTMLDivElement>) => {

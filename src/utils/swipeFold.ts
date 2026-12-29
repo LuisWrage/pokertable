@@ -44,6 +44,14 @@ export function isArmed(g: SwipeGesture | null, clientY: number): boolean {
   return g !== null && clientY - g.startY <= -SWIPE_FOLD_PX;
 }
 
+/** What is felt lets go later than it took hold: a finger resting at the threshold does not rattle. */
+const FELT_UNTIL_PX = 40;
+
+/** Whether the hand feels the cards as armed. The fold itself only asks `isArmed`. */
+export function feelsArmed(before: boolean, g: SwipeGesture | null, clientY: number): boolean {
+  return isArmed(g, clientY) || (before && g !== null && clientY - g.startY <= -FELT_UNTIL_PX);
+}
+
 /** True only for the one ending that may send a fold. */
 export function swipeFolds(g: SwipeGesture | null, end: SwipeEnd, now: SwipeNow): boolean {
   if (!g) return false;

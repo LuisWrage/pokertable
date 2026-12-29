@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import type { PlayerActionType, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
+import { feel } from '../../utils/feel';
 import { isTypingTarget, takesEnter } from '../../utils/typingTarget';
 import { isModalOpen } from '../../utils/modalOpen';
 import { fmtAmount } from '../../../shared/utils/format';
@@ -123,7 +124,10 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
 
   if (column) {
     const step = getCoarseSliderStep(bb);
-    const nudge = (dir: 1 | -1) => setTotal(stepBetAmount(sliderValue, dir, opts.minTo, maxTo, step, false));
+    const nudge = (dir: 1 | -1) => {
+      feel('step');
+      setTotal(stepBetAmount(sliderValue, dir, opts.minTo, maxTo, step, false));
+    };
     return (
       <div className={`kyoto-col ${quickOpen ? 'is-quick' : ''} ${opts.canRaise ? '' : 'is-plain'}`} role="group" aria-label="Aktionen" data-qa="action-column">
         {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}

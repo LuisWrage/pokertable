@@ -80,7 +80,7 @@
   transform: translateX(14px); /* 44 - 4 padding - 26 stretched thumb, stays flush right */
 }
 
-/* ---- Settings row ---- */
+/* ---- Settings row: no surface of its own, it lies on the card or page of its group ---- */
 .kyoto-switch-row {
   position: relative;
   display: flex;
@@ -88,21 +88,16 @@
   justify-content: space-between;
   gap: 16px;
   box-sizing: border-box;
-  min-height: 48px;
+  min-height: 52px;
   padding: 10px 14px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  background: color-mix(in srgb, var(--surface-0) 55%, transparent);
+  border: 0 solid var(--line);
   cursor: pointer;
   font-family: 'DM Sans Variable', var(--font-ui);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--dur-base) ease, border-color var(--dur-base) ease;
+  transition: background-color var(--dur-base) ease;
 }
-.kyoto-switch-row:not(.is-disabled):hover {
-  background: var(--wash-1);
-  border-color: var(--line-strong);
-}
+.kyoto-switch-row:not(.is-disabled):hover { background: var(--wash-1); }
 .kyoto-switch-row.is-disabled { cursor: not-allowed; }
 .kyoto-switch-row.is-disabled .kyoto-switch-text { opacity: 0.55; }
 

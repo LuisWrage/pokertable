@@ -17,6 +17,7 @@ class PokerClubPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "webSignIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "appleSignIn", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "keepAwake", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "uncover", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "pictureFile", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "features", returnType: CAPPluginReturnPromise)
     ]
@@ -187,6 +188,16 @@ class PokerClubPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc private func applyAwake() {
         UIApplication.shared.isIdleTimerDisabled = wantsAwake && UIApplication.shared.applicationState != .background
+    }
+
+    // MARK: - Start
+
+    /// The page is painted: the launch screen over it goes.
+    @objc func uncover(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            (self.bridge?.viewController as? ClubViewController)?.uncover()
+            call.resolve()
+        }
     }
 
     // MARK: - Pictures

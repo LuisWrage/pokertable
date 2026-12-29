@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { SINGLE_SALE_MIN_CENTS, bundleItems, bundles, catalog, seasons, type Bundle } from '../../../shared/config/catalog.config';
+import { bundleItems, bundles, catalog, seasons, type Bundle } from '../../../shared/config/catalog.config';
 import {
   EMOTE_BAR_SIZE,
   STICKERS,
@@ -14,23 +14,23 @@ import {
 } from '../../../shared/cosmetics/loadout';
 import { setOthersFx, useOthersFx } from '../../cosmetics/fxPrefs';
 import { setLoadout, useLoadout } from '../../cosmetics/loadoutStore';
+import { listNames } from '../../social/socialWords';
+import { feel } from '../../utils/feel';
 import { radioKeys } from '../../utils/radioKeys';
 import SuitColorChoice from '../common/SuitColorChoice';
 import { KyotoSwitch } from '../ui/KyotoSwitch';
 import AtelierTryOn from './AtelierTryOn';
 import Qty from './Qty';
-import { eurNumber, lockLabel, priceLabel, saleLabel, setWait, setWorn } from './atelierLabels';
+import { eurNumber, lockLabel, saleLabel, setWait, setWorn } from './atelierLabels';
 import { BADGES, CHIPSETS, DECKS, FLOORS, FRAMES, RIMS, TABLES, THROWS, TITLES, WINS, type Choice } from './atelierPieces';
 import { buildTryOn, wearSet, type TryTarget } from './atelierTryOnSpec';
 
 /** One compartment of a slot: the real asset as exhibit; a click opens the try-on. */
 function Fach({ slot, choice, worn, owned, onTry }: { slot: string; choice: Choice; worn: boolean; owned: readonly string[]; onTry: () => void }) {
-  const item = choice.itemId ? catalogItem(choice.itemId) : undefined;
   const state: EquipState = choice.itemId ? equipState(choice.itemId, undefined, owned) : 'free';
   const wearable = state === 'free' || state === 'preview';
   const status = worn ? 'Getragen' : wearable ? 'Tragen' : lockLabel(state, choice.itemId ?? '');
-  const label = item ? saleLabel(item.id) : priceLabel(0);
-  const single = !!item && item.priceCents !== null && item.priceCents >= SINGLE_SALE_MIN_CENTS;
+  const label = choice.itemId ? saleLabel(choice.itemId) : '';
   return (
     <button
       type="button"
@@ -41,11 +41,11 @@ function Fach({ slot, choice, worn, owned, onTry }: { slot: string; choice: Choi
     >
       {choice.exhibit}
       <span className="lc-fach-text">
-        <span className="lc-fach-name">{choice.name}</span>
-        <span className="lc-fach-foot">
-          <span className="lc-fach-price">{state === 'preview' && single ? 'Gratis' : label}</span>
-          <span className={`lc-fach-status${worn ? ' is-worn' : ''}`}>{status}</span>
+        <span className="lc-fach-name">
+          {choice.name}
+          {label && <span className="lc-fach-price">{label}</span>}
         </span>
+        <span className={`lc-fach-status${worn ? ' is-worn' : ''}`}>{status}</span>
       </span>
     </button>
   );
@@ -90,12 +90,14 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
     if (at === slot) return;
     if (at >= 0) [ids[at], ids[slot]] = [ids[slot], ids[at]];
     else ids[slot] = s.id;
+    feel('step');
     onChange(ids);
     setSlot((slot + 1) % EMOTE_BAR_SIZE);
   };
   return (
     <>
-      <h3 className="lc-shelf-title">Sticker-Leiste · Platz wählen, dann Sticker</h3>
+      <h3 className="lc-shelf-title">Sticker</h3>
+      <p className="lc-shelf-note">Tipp auf einen Platz und dann auf den Sticker, der dorthin soll.</p>
       <div className="lc-emote-bar" role="radiogroup" aria-label="Plätze der Sticker-Leiste" data-qa="emote-bar" onKeyDown={radioKeys}>
         {bar.map((s, i) => (
           <button
@@ -106,7 +108,10 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
             tabIndex={slot === i ? 0 : -1}
             className={`lc-emote-slot${slot === i ? ' is-picked' : ''}`}
             data-qa={`emote-slot-${i}`}
-            onClick={() => setSlot(i)}
+            onClick={() => {
+              if (slot !== i) feel('step');
+              setSlot(i);
+            }}
           >
             <img src={s.src} alt={s.label} draggable={false} />
             <span className="lc-emote-key lc-num">{i + 1}</span>
@@ -160,7 +165,7 @@ function SetShelf({ loadout, onTry }: {
   if (sets.length === 0) return null;
   return (
     <>
-      <h3 className="lc-shelf-title">Sets · ein Thema, günstiger als einzeln · antippen zum Ansehen</h3>
+      <h3 className="lc-shelf-title">Sets</h3>
       <ul className="lc-sets" data-qa="shop-sets">
         {sets.map((b) => {
           const parts = b.entries.map((e) => {
@@ -173,14 +178,14 @@ function SetShelf({ loadout, onTry }: {
             <li key={b.id} className="lc-set-row is-tappable" data-qa={`set-${b.id}`}>
               <button
                 type="button"
-                className="lc-set-name lc-row-open"
+                className="lc-bundle-name lc-row-open"
                 aria-haspopup="dialog"
                 data-qa={`set-open-${b.id}`}
                 onClick={() => onTry({ kind: 'set', id: b.id })}
               >
                 {b.nameDe}
               </button>
-              <span className="lc-set-parts">{parts.join(' · ')}</span>
+              <span className="lc-set-parts">{listNames(parts)}</span>
               <span className="lc-set-price">
                 <Qty value={eurNumber(b.priceCents)} unit="€" />
               </span>
@@ -189,7 +194,10 @@ function SetShelf({ loadout, onTry }: {
                 className="lc-set-wear"
                 data-qa={`set-wear-${b.id}`}
                 disabled={!!(wait ?? worn)}
-                onClick={() => wearSet(loadout, b.id)}
+                onClick={() => {
+                  feel('done');
+                  wearSet(loadout, b.id);
+                }}
               >
                 {wait ?? worn ?? 'Anlegen'}
               </button>
@@ -238,24 +246,22 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       <header className="lc-sheet-head">
         <div className="lc-sheet-heading">
           <h2 className="lc-sheet-title">Atelier</h2>
-          <p className="lc-sheet-sub">Was du trägst, sieht jeder am Tisch. Den Boden siehst nur du. Kaufen kommt später.</p>
-        </div>
-        <div className="lc-wallet">
-          <p className="lc-wallet-note">Vorschau · fertige Stücke gratis tragen</p>
+          <p className="lc-sheet-sub">Was du trägst, sieht jeder am Tisch. Nur den Boden siehst du allein. Im Moment ist hier alles kostenlos.</p>
         </div>
       </header>
 
       <Shelf title="Kartenrücken" slot="deck" choices={DECKS} worn={loadout.deck} owned={owned} onTry={setTarget} />
-      <h3 className="lc-shelf-title">Kartenfarben · siehst nur du</h3>
+      <h3 className="lc-shelf-title">Kartenfarben</h3>
+      <p className="lc-shelf-note">Die siehst nur du.</p>
       <div className="lc-suit-colors"><SuitColorChoice /></div>
       <Shelf
-        title="Tische" note="Wird für alle Spieler sichtbar, wenn du selbst einen Tisch erstellst."
+        title="Tische" note="So sieht jeder Tisch aus, den du erstellst."
         slot="tableSkin" choices={TABLES} worn={loadout.tableSkin} owned={owned} onTry={setTarget}
       />
-      <Shelf title="Liga-Rand · verdient mit Ranking Points, bleibt für immer" slot="rim" choices={RIMS} worn={loadout.rim} owned={owned} onTry={setTarget} />
+      <Shelf title="Liga-Rand" note="Erreichst du eine Liga, gehört dir ihr Rand für immer." slot="rim" choices={RIMS} worn={loadout.rim} owned={owned} onTry={setTarget} />
       <Shelf title="Hocker-Rahmen" slot="frame" choices={FRAMES} worn={loadout.frame} owned={owned} onTry={setTarget} />
-      <Shelf title="Chip-Set · deine Chips, für alle am Tisch zu sehen" slot="chips" choices={CHIPSETS} worn={loadout.chips} owned={owned} onTry={setTarget} />
-      <Shelf title="Gewinn-Moment · nach einem Showdown oder ab 20 BB Pot" slot="win" choices={WINS} worn={loadout.win} owned={owned} onTry={setTarget} />
+      <Shelf title="Chip-Set" slot="chips" choices={CHIPSETS} worn={loadout.chips} owned={owned} onTry={setTarget} />
+      <Shelf title="Gewinn-Moment" note="Läuft nach einem Showdown oder bei einem Pot ab 20 Big Blinds." slot="win" choices={WINS} worn={loadout.win} owned={owned} onTry={setTarget} />
       <div className="lc-switch-row">
         <span id="fx-others-label">Gewinn-Momente der anderen dezent zeigen</span>
         <KyotoSwitch
@@ -265,7 +271,7 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
         />
       </div>
       <EmoteShelf chosen={loadout.emotes} onChange={(ids) => wear({ emotes: ids })} />
-      <Shelf title="Wurf · verdient mit einer bitteren Hand" slot="throw" choices={THROWS} worn={loadout.throw} owned={owned} onTry={setTarget} small />
+      <Shelf title="Wurf" note="Werfen darfst du nach einer bitteren Hand." slot="throw" choices={THROWS} worn={loadout.throw} owned={owned} onTry={setTarget} small />
       <Shelf title="Abzeichen am Hocker" slot="badge" choices={BADGES} worn={loadout.badge} owned={owned} onTry={setTarget} small />
       <Shelf title="Titel über dem Namen" slot="title" choices={TITLES} worn={loadout.title} owned={owned} onTry={setTarget} small />
       <Shelf title="Boden um den Tisch" slot="background" choices={FLOORS} worn={loadout.background} owned={owned} onTry={setTarget} />
@@ -273,7 +279,6 @@ export default function CosmeticShopView({ owned }: { owned: readonly string[] }
       <SetShelf loadout={loadout} onTry={setTarget} />
       <SeasonNote />
 
-      <div className="lc-shop-end" aria-hidden />
       <AtelierTryOn spec={spec} onClose={close} />
     </section>
   );

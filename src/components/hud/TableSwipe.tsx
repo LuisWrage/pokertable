@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 import { BACK_MS, BACK_SCALE, GLIDE, controlsOf, endSwipe, holdStill, roomOnScreen, tablesOf, useSwipe, type Swipe } from '../../room/tableSwipe';
 
 const SWIPE_MS = 620;
@@ -66,7 +67,10 @@ class TableChange {
     await wait(landed);
     if (this.stopped) return;
     onLanded();
-    if (tables.length && !this.swipe.still) soundEngine.play('chipBet', { gain: 0.45 });
+    if (tables.length && !this.swipe.still) {
+      soundEngine.play('chipBet', { gain: 0.45 });
+      feel('place');
+    }
     await wait(end - landed);
     await nextFrame();
     endSwipe(this.swipe.id);

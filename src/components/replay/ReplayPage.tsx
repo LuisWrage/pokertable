@@ -35,7 +35,7 @@ export default function ReplayPage({ id, navigate }: Props) {
   if (typeof found === 'object') return <ReplayRoom hand={found} onChange={setFound} onGone={() => setFound('gone')} onPlay={() => navigate('/')} />;
   return (
     <RoomGate>
-      <div className="hud-gate" data-qa="replay-gate">
+      <div className={`hud-gate${found === 'loading' ? ' is-loading' : ''}`} data-qa="replay-gate">
         <p className="hud-note hud-note--lg" role="status">
           {found === 'loading' ? 'Die Hand wird geladen …' : found === 'gone' ? 'Diese Hand gibt es nicht mehr.' : 'Die Hand lässt sich gerade nicht laden.'}
         </p>

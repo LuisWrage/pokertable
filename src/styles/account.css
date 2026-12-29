@@ -3,7 +3,11 @@
 /* ============================================================================ Konto (account) reading view */
 /* Same law as Rangliste / Shop: type and 1px hairlines in front of the dimmed room, no card, no box. */
 /* The left edge of the other pages, lines as long as one can read. */
-.lc-account > * { max-width: 620px; }
+/* A little wider than its words on both sides, so no focus ring is cut. */
+.lc-account { width: calc(min(820px, 100%) + 12px); padding-inline: 6px; }
+.lc-account > * { flex: none; max-width: 620px; }
+.lc-account .lc-sheet-title { text-wrap: balance; }
+.lc-account .lc-sheet-sub { text-wrap: pretty; }
 .lc-account-line { margin: 0 0 20px; font-size: var(--text-14); line-height: 1.45; color: var(--washi-ivory); }
 .lc-account-actions { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 0 24px; }
 /* Provider buttons wear the provider's own colours (Google white with the four-colour G, Discord blurple), not the washi
@@ -38,7 +42,7 @@
 .lc-signin-mark { flex: none; width: 20px; height: 20px; }
 .lc-account-fine { margin: 0; padding-top: 16px; border-top: 1px solid var(--ivory-11); font-size: var(--text-12); line-height: 1.45; color: var(--ink-muted); }
 .lc-account-fine.is-plain { border-top: 0; }
-.lc-account-privacy { color: var(--ink-mid); text-underline-offset: 3px; }
+.lc-account-privacy { padding-block: 15px; color: var(--ink-mid); text-underline-offset: 3px; } /* 44px to hit */
 .lc-account-rows { display: flex; flex-direction: column; border-top: 1px solid var(--ivory-11); }
 .lc-account-row {
   display: flex;
@@ -56,7 +60,7 @@
 .lc-ghost:disabled { opacity: 0.5; cursor: default; }
 /* The account word beside the name: plain small type, no pill. */
 .lc-account-link {
-  margin-left: 6px;
+  margin-left: calc(var(--group-gap) - var(--pair-gap));
   padding: 1px 0;
   background: none;
   border: 0;
@@ -74,8 +78,9 @@
 .lc-account-link:hover, .lc-account-link.is-active { color: var(--washi-bright); text-decoration-color: var(--ivory-36); }
 @media (max-width: 900px) {
   .lc-account-row { flex-wrap: wrap; padding: 10px 0; }
-  .lc-account-row .lc-ghost { min-width: 120px; min-height: 44px; }
-  .lc-account-link { min-width: 44px; min-height: 44px; text-align: right; }
+  .lc-account-row .lc-ghost { min-width: 136px; min-height: 44px; }
+  /* The distance to the numbers belongs to its 44px target. */
+  .lc-account-link { min-width: 44px; min-height: 44px; margin-left: 0; padding-left: calc(var(--group-gap) - var(--pair-gap)); text-align: right; }
 }
 @media (max-width: 599px) {
   .lc-signin { width: 100%; height: 48px; }
@@ -84,13 +89,12 @@
 }
 @media (max-width: 400px) {
   .lc-top { column-gap: 4px; }
-  .lc-top:has(.lc-account-link) .lc-status { gap: 8px; }
-  .lc-top:has(.lc-account-link) .lc-identity { gap: 4px; }
+  .lc-top:has(.lc-account-link) .lc-status { --pair-gap: 5px; --group-gap: 12px; }
 }
 @media (max-width: 374px) {
   .lc-top:has(.lc-account-link) .lc-brand { display: none; }
-  /* First in the line now: its target reaches past the edge the picture stands at. */
-  .lc-friends { margin-left: -8px; }
+  /* First in the line now: the picture stands at the edge, its target reaches towards the numbers. */
+  .lc-friends { justify-content: flex-start; margin-right: 0; padding-right: 0; }
   /* What finds no room leaves as a whole: a number never stands here without its unit. */
   .lc-identity-rp { display: none; }
   .lc-top:has(.lc-account-link) .lc-status { grid-column: 1 / -1; justify-content: space-between; }
@@ -99,5 +103,5 @@
 /* Notifications of this device: one line per kind. */
 .lc-account-push { padding: 16px 0 24px; }
 .lc-account-push h3 { margin: 0 0 4px; font-size: var(--text-15); font-weight: 600; color: var(--washi-bright); }
-.lc-account-push p { margin: 0 0 8px; font-size: var(--text-13); line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
+.lc-account-push p { margin: 0 0 8px; font-size: var(--text-13); line-height: 1.45; color: var(--ink-secondary); text-wrap: pretty; }
 .lc-account-push .kyoto-switch-row { min-height: 60px; padding: 8px 0; border-width: 1px 0 0; border-color: var(--lc-hair-soft); border-radius: 0; background: none; }

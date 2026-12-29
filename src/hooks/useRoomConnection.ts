@@ -10,6 +10,7 @@ import { createServerClock } from '../room/serverClock';
 import type { ChallengeStep, ClientMessage, CompetitiveSessionSettlement, KeptHand, PublicTableState, ServerMessage } from '../../shared/types/protocol';
 import { keepHandKey } from '../replay/ownHands';
 import { deviceStore } from '../utils/browserStorage';
+import { feel } from '../utils/feel';
 
 type ConnectionStatus = 'connecting' | 'open' | 'reconnecting' | 'closed';
 
@@ -153,6 +154,8 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   /** Said while the line was down, by kind. */
   const unsaid = useRef(new Map<ClientMessage['type'], ClientMessage>());
   const counter = useRef(0);
+  /** Hand of the last earned throw: the table names it again after every reconnect. */
+  const earnedIn = useRef<string | null>(null);
   /** Hands on their way to a link: who waits for the answer. */
   const sharing = useRef(new Map<string, (id: string | null) => void>());
 
@@ -189,6 +192,8 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
     unsaid.current.clear();
 
     let hasOpened = false;
+    /** The table has shown itself on this line: what comes from now on happens now. */
+    let caughtUp = false;
     /** Last thing the server said before it closed the connection. */
     let lastError: string | null = null;
     const clock = createServerClock();
@@ -217,6 +222,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
       // Back at the table, what it shows is still from before: nobody plays on it until the server has said how things stand.
       if (!hasOpened) setStatus('open');
       hasOpened = true;
+      caughtUp = false;
       lastError = null;
       for (const msg of unsaid.current.values()) socket.send(JSON.stringify(msg));
       unsaid.current.clear();
@@ -262,6 +268,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
         case 'state:sync':
           setPasswordPrompt(null);
           setStatus('open');
+          caughtUp = true;
           setState(clock.localize(msg.state, msg.now));
           break;
         case 'competitive:sessionSettled':
@@ -276,6 +283,10 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
         }
         case 'table:tomatoCharge': {
           const c = msg.charge;
+          if (c && c.handId !== earnedIn.current) {
+            earnedIn.current = c.handId;
+            if (caughtUp) feel('note');
+          }
           setTomatoCharge(
             c && c.remainingMs > 0 ? { handId: c.handId, deadline: Date.now() + c.remainingMs, windowMs: Math.max(c.remainingMs, 15_000) } : null,
           );
@@ -311,7 +322,10 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
           if (msg.code === 'SHARE_FAILED') answerSharing(null);
           const prompt = PASSWORD_PROMPTS[msg.code];
           if (prompt) {
-            if (prompt === 'wrong') clearPassword(roomCode);
+            if (prompt === 'wrong') {
+              clearPassword(roomCode);
+              feel('no');
+            }
             setState(null); // what was on the table stays hidden until the password is given
             setPasswordPrompt(prompt);
             break;
@@ -329,6 +343,7 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
             wantedSeat.current = null;
             forgetSeat(roomCode);
             if (refused && !refused.competitive && NAME_ERRORS.has(msg.code)) {
+              feel('no');
               setNameRefusal({ seatIndex: refused.seatIndex, message: msg.message });
               break;
             }
@@ -414,6 +429,8 @@ export function useRoomConnection(roomCode: string, inviteKey?: string): RoomCon
   // Seated: this is the chair to come back to after a lost connection.
   useEffect(() => {
     if (mySeatIndex === null) return;
+    // Asked for, not merely taken again after a lost connection.
+    if (wantedSeat.current) feel('done');
     wantedSeat.current = null;
     const s = loadSession(roomCode);
     if (s) saveSession(roomCode, { ...s, name: myName, seatIndex: mySeatIndex });

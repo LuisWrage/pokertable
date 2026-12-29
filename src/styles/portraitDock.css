@@ -8,7 +8,7 @@
   flex: 0 0 auto;
   min-height: var(--m-dock-h);
   box-sizing: border-box;
-  padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
+  padding: 0 max(10px, var(--foot-side));
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -18,6 +18,8 @@
 
 /* Spectator: one quick-seat primary button and one quiet line */
 .m-quickseat { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+/* An open window asks the same thing: one light button at a time. */
+.m-room:has(.hud-modal-scrim) .m-quickseat { visibility: hidden; }
 .m-quickseat-btn {
   width: calc(100% - 32px);
   max-width: 340px;
@@ -38,7 +40,8 @@
 .m-quickseat-hint { margin: 0; font-size: var(--text-12); line-height: 14px; color: var(--ink-muted); text-align: center; }
 .m-dock { position: relative; width: 100%; max-width: 520px; }
 .m-dock-whisper { margin: 0 0 12px; font-size: var(--text-13); color: var(--ink-secondary); text-align: center; width: 100%; }
-.m-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+/* Above the shadow of the open amount row, so the three stay evenly matte. */
+.m-actions { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
 .m-btn {
   height: 52px;
   min-width: 0;
@@ -58,6 +61,9 @@
   transition: background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, transform var(--dur-press) ease, filter var(--dur-fast) ease;
   -webkit-tap-highlight-color: transparent;
 }
+/* The row at the foot of the screen runs parallel to its round corners. */
+:is(.m-actions, .m-dock--pre) > :first-child { border-bottom-left-radius: max(var(--radius-panel), var(--radius-foot)); }
+:is(.m-actions, .m-dock--pre) > :last-child { border-bottom-right-radius: max(var(--radius-panel), var(--radius-foot)); }
 .m-btn-amt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-13); font-weight: 600; }
 .m-btn--fold { background: var(--action-fold); border: 1px solid var(--action-fold-edge); }
 .m-btn--call { background: var(--action-call); border: 1px solid var(--action-call-edge); }
@@ -217,19 +223,6 @@
 .is-sheet .hud-drawer-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .is-sheet .hud-drawer-head .hud-btn { min-height: 36px; }
 .is-sheet .hud-btn { min-height: 44px; }
-.m-menu-settings { display: flex; flex-direction: column; gap: 4px; }
-.m-menu-link {
-  height: 48px;
-  margin-top: 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ui);
-  background: var(--surface-1);
-  color: var(--washi-bright);
-  font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
-  cursor: pointer;
-}
 .m-ios-hint { margin: 18px 0 4px; font-size: var(--text-12); color: var(--ink-muted); text-align: center; }
 .m-ranking { list-style: none; margin: 0; padding: 0 0 6px; }
 .m-ranking li {

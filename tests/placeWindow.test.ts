@@ -30,6 +30,16 @@ describe('the window of a player', () => {
     }
   });
 
+  it('ends above the home bar and beside the notch', () => {
+    const edges = { top: 62, right: 0, bottom: 34, left: 62 };
+    for (const stool of [at(0, 640, 60), at(320, 640, 60), at(0, 0, 60)]) {
+      const spot = placeWindow(stool, SIZE, PHONE, [], edges);
+      expect(spot.top).toBeGreaterThanOrEqual(edges.top);
+      expect(spot.top + SIZE.height).toBeLessThanOrEqual(PHONE.height - edges.bottom);
+      expect(spot.left).toBeGreaterThanOrEqual(edges.left);
+    }
+  });
+
   it('leaves the own cards, the buttons and the top line of a phone free, wherever the stool is', () => {
     const cards: Zone = { ...at(125, 450, 145, 105), weight: 6 };
     const dock: Zone = { ...at(0, 632, 393, 70), weight: 8 };

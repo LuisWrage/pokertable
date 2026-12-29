@@ -60,7 +60,7 @@ function RequestPlate({ request }: { request: FriendRequest }) {
   const { busy, problem, run } = useAsk(request.name);
   const answer = (yes: boolean) => void run(() => social.answerFriend(request.id, yes));
   return (
-    <Plate text={problem ?? `${request.name} möchte mit dir befreundet sein`} qa="notice-request" ms={PLATE_MS} onGone={() => notices.putAside(request.id)}>
+    <Plate text={problem ?? `${request.name} möchte mit dir befreundet sein.`} qa="notice-request" ms={PLATE_MS} onGone={() => notices.putAside(request.id)}>
       <button type="button" className="friend-btn" data-qa="notice-yes" disabled={busy} onClick={() => answer(true)}>
         Annehmen
       </button>

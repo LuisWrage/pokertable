@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useBetDraft } from '../../hooks/useBetDraft';
+import { feel } from '../../utils/feel';
 import { AmountText } from '../table/BetTag';
 
 /**
@@ -57,7 +58,10 @@ export default function StagingBar() {
             data-qa="stage-clear"
             aria-label="Gesetzte Chips zurücknehmen (Esc)"
             title="Zurücknehmen (Esc)"
-            onClick={ctl.clear}
+            onClick={() => {
+              feel('step');
+              ctl.clear();
+            }}
           >
             ×
           </button>

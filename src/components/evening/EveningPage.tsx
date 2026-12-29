@@ -37,7 +37,7 @@ export default function EveningPage({ id, navigate }: { id: string; navigate: Na
   if (typeof found === 'object') return <EveningRoom evening={found} onChange={setFound} navigate={navigate} />;
   return (
     <RoomGate>
-      <div className="hud-gate" data-qa="evening-gate">
+      <div className={`hud-gate${found === 'loading' ? ' is-loading' : ''}`} data-qa="evening-gate">
         <p className="hud-note hud-note--lg" role="status">
           {found === 'loading' ? 'Der Abend wird geladen …' : found === 'gone' ? 'Diesen Pokerabend gibt es nicht mehr.' : 'Der Abend lässt sich gerade nicht laden.'}
         </p>

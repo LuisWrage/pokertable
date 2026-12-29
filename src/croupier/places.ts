@@ -134,7 +134,8 @@ export function standBehindCards(screen: Screen, pose: Pose): Stand | null {
   const x = midX(cards);
   const y = cards.top + tall * 0.17;
   if (screen.layout === 'portrait') {
-    const width = Math.min(264, screen.width - 2 * EDGE);
+    // Between the side stools: they take a good sixth of the width on either side.
+    const width = Math.min(264, screen.width * 0.61);
     return { x, y, tall, behind: true, pose, note: { left: between(x - width / 2, EDGE, screen.width - EDGE - width), width, edge: y - tall - 10, grows: 'up', from: 'below' } };
   }
   return { x, y, tall, behind: true, pose, note: noteBeside(screen, x, cards.top - 7, tall, 'right', 320) };
