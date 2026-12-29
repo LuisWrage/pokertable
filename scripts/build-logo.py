@@ -2,14 +2,14 @@
 """
 The logo in every form the site needs, from the picture luis chose (2026-12-26).
 
-scripts/logo/original.webp is the tile from that picture with a little of its surroundings, 1400 x 1400. From it come the
-blue of the tile as one smooth surface (without the rounded corners and the shadow) and the drawing on it, cut out:
-the sign (spade with the red seal), the circle around it and the frame line. Every picture is put together from these.
+scripts/logo/original.webp is the tile from that picture with a little of its surroundings, 1400 x 1400. The blue of
+the tile is measured as one smooth surface; what differs from it is the drawing. Of the drawing only the sign is used
+(spade with the red seal), never the circle and the frame line around it.
 
-  public/assets/raster/club-emblem.webp    the sign alone, transparent: lobby
-  public/favicon.png                       browser tab: tile and sign, large, no lines (they would blur at 16px)
-  public/icons/icon-192.png, icon-512.png  the whole tile with its round corners
-  public/icons/icon-maskable-512.png       Android cuts its own shape: blue to the edge, sign and circle, no frame line
+  public/assets/raster/club-emblem.webp    the sign in its own cream, transparent: lobby
+  public/favicon.png                       browser tab: blue tile, the sign large
+  public/icons/icon-192.png, icon-512.png  blue tile with round corners, the sign in the middle
+  public/icons/icon-maskable-512.png       Android cuts its own shape: blue to the edge
   public/apple-touch-icon.png              iPhone home screen: blue to the edge, iOS rounds the corners
   public/og-share.jpg                      preview of a shared link: the tile on the stone floor
 
@@ -24,12 +24,14 @@ from PIL import Image, ImageDraw, ImageFilter
 ROOT = Path(__file__).resolve().parent.parent
 PUBLIC = ROOT / 'public'
 
-# Measured in original.webp: the tile, its corner radius, the radii that separate sign, circle and frame line.
+# Measured in original.webp: the tile, its corner radius, the radius that separates the sign from the circle.
 MIDDLE = 700
 HALF = 682
 CORNER = 294
 SIGN_R = 480
-CIRCLE_R = 540
+
+ICON_SIGN = 0.62      # height of the sign on the tile
+TAB_SIGN = 0.84       # the same in the browser tab, where 16px have to do
 
 
 def grow(mask, steps):
@@ -92,35 +94,32 @@ def fitted(picture, size):
     return picture.convert('RGBa').resize((size, size), Image.LANCZOS).convert('RGBA')
 
 
-def on(surface, drawing):
-    return Image.alpha_composite(surface.convert('RGBA'), drawing)
+def icon(surface, sign, size, share, corner=0.0):
+    """Blue tile with the sign in the middle; `share` is the height of the sign, `corner` the radius of the tile."""
+    tile = surface.resize((size, size), Image.LANCZOS).convert('RGBA')
+    drawn = fitted(sign, round(size * share))
+    tile.alpha_composite(drawn, ((size - drawn.width) // 2, (size - drawn.height) // 2))
+    if corner:
+        tile.putalpha(rounded(size, (0, 0, size - 1, size - 1), corner * size))
+    return tile
 
 
 def main():
     surface, drawing = take_apart()
-    side = surface.width
     sign = within(drawing, SIGN_R)
     box = sign.getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox()
     # Square around the sign, a hair of air on every side.
     reach = max(box[2] - box[0], box[3] - box[1]) / 2 * 1.02
     cx, cy = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
     alone = sign.crop(tuple(round(v) for v in (cx - reach, cy - reach, cx + reach, cy + reach)))
-
-    full = on(surface, drawing)
-    tile = full.copy()
-    tile.putalpha(rounded(side, (0, 0, side - 1, side - 1), CORNER))
+    corner = CORNER / (2 * HALF)
 
     fitted(alone, 512).save(PUBLIC / 'assets/raster/club-emblem.webp', quality=90, method=6)
     for size in (192, 512):
-        fitted(tile, size).save(PUBLIC / f'icons/icon-{size}.png', optimize=True)
-    fitted(on(surface, within(drawing, CIRCLE_R)), 512).convert('RGB').save(PUBLIC / 'icons/icon-maskable-512.png', optimize=True)
-    fitted(full, 180).convert('RGB').save(PUBLIC / 'apple-touch-icon.png', optimize=True)
-
-    tab = surface.convert('RGBA')
-    big = fitted(alone, round(side * 0.84))
-    tab.alpha_composite(big, ((side - big.width) // 2,) * 2)
-    tab.putalpha(rounded(side, (0, 0, side - 1, side - 1), CORNER))
-    fitted(tab, 64).save(PUBLIC / 'favicon.png', optimize=True)
+        icon(surface, alone, size, ICON_SIGN, corner).save(PUBLIC / f'icons/icon-{size}.png', optimize=True)
+    icon(surface, alone, 512, ICON_SIGN).convert('RGB').save(PUBLIC / 'icons/icon-maskable-512.png', optimize=True)
+    icon(surface, alone, 180, ICON_SIGN).convert('RGB').save(PUBLIC / 'apple-touch-icon.png', optimize=True)
+    icon(surface, alone, 64, TAB_SIGN, corner).save(PUBLIC / 'favicon.png', optimize=True)
 
     stone = Image.open(PUBLIC / 'assets/raster/floor-stone.webp').convert('RGB')
     high = round(stone.width * 630 / 1200)
@@ -128,15 +127,15 @@ def main():
     share = stone.crop((0, top, stone.width, top + high)).resize((1200, 630), Image.LANCZOS).convert('RGBA')
     size, left, up = 400, 400, 115
     shadow = Image.new('RGBA', share.size)
-    shadow.paste((0, 0, 0, 170), (left, up + 14), rounded(size, (0, 0, size - 1, size - 1), CORNER * size / side))
+    shadow.paste((0, 0, 0, 170), (left, up + 14), rounded(size, (0, 0, size - 1, size - 1), corner * size))
     share.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(22)))
-    share.alpha_composite(fitted(tile, size), (left, up))
+    share.alpha_composite(icon(surface, alone, size, ICON_SIGN, corner), (left, up))
     share.convert('RGB').save(PUBLIC / 'og-share.jpg', quality=88, optimize=True)
 
     if len(sys.argv) > 1:
         out = Path(sys.argv[1])
         out.mkdir(parents=True, exist_ok=True)
-        fitted(full, 1024).convert('RGB').save(out / 'icon-voll-1024.png', optimize=True)
+        icon(surface, alone, 1024, ICON_SIGN).convert('RGB').save(out / 'icon-voll-1024.png', optimize=True)
         fitted(alone, 1024).save(out / 'zeichen-transparent.png', optimize=True)
 
 
