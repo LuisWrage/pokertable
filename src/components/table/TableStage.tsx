@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { useTableArt } from '../../hooks/useTableArt';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { CardCode, PublicTableState } from '../../../shared/types/protocol';
-import { EMBLEM_SRC } from '../../../shared/config/assets';
 import { stickerById } from '../../../shared/cosmetics/loadout';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { fmtOnTable } from '../../../shared/utils/format';
@@ -281,7 +280,6 @@ export default function TableStage({
       <div className="kyoto-stage" data-room-table ref={stageRef}>
         <div className="kyoto-table-wrap" style={{ left: pct(TABLE_FRAME.centerX), top: pct(TABLE_FRAME.centerY), width: pct(TABLE_FRAME.widthPct) }}>
           <img className="kyoto-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
-          <img className="kyoto-felt-watermark" src={EMBLEM_SRC} alt="" draggable={false} />
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="kyoto-table-jade" aria-hidden />}
         </div>
 
