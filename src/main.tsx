@@ -6,6 +6,7 @@ import { createRoot } from 'react-dom/client';
 import './styles/index.css';
 import App from './App';
 import { progress } from './croupier/introProgress';
+import { firstPicture } from './utils/firstPicture';
 import { installVisualViewportVars } from './utils/visualViewportVars';
 
 installVisualViewportVars();
@@ -17,3 +18,4 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>
 );
+void firstPicture();

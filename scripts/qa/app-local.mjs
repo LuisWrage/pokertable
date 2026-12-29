@@ -94,7 +94,7 @@ const answers = {
   'PokerClub.features': () => ({ apple: false, push: false, links: false, sandbox: true }),
 };
 const METHODS = {
-  PokerClub: ['getSecret', 'setSecret', 'webSignIn', 'appleSignIn', 'keepAwake', 'pictureFile', 'features'],
+  PokerClub: ['getSecret', 'setSecret', 'webSignIn', 'appleSignIn', 'keepAwake', 'uncover', 'pictureFile', 'features'],
   App: [], PushNotifications: [], Haptics: ['impact', 'selectionStart', 'selectionChanged'], Share: ['share'],
 };
 
@@ -144,7 +144,7 @@ offline = true;
 let app = await startApp();
 await shows(qa(app, 'lobby'), 'without a network the lobby opens');
 await app.goto(`${pages}/room/CLUB-QAZZZ`);
-await shows(app.getByText('Der Tisch antwortet gerade nicht. Wir versuchen es weiter …'), 'a table says that it does not answer', 20_000);
+await shows(app.getByText('Der Tisch antwortet noch nicht …'), 'a table says that it does not answer', 20_000);
 offline = false;
 await shows(qa(app, 'mobile-room'), 'and opens by itself once the network is back', 20_000);
 await app.context().close();
@@ -165,6 +165,7 @@ check(shared === `${process.env.APP_SERVER}/room/${code}`, `the shared link is t
 await qa(app, 'quick-seat').click();
 await shows(app.locator('[data-qa="seat"].is-hero, [data-qa="hero-seat"]').or(app.getByText('Handy', { exact: true })), 'and sits down');
 check(!lastSocket(code).includes('_ticket'), 'a guest brings no ticket');
+check(native.calls.some((c) => c.call === 'PokerClub.uncover'), 'the logo of the start leaves once the page is painted');
 check(native.calls.some((c) => c.call === 'PokerClub.keepAwake' && c.options.on), 'the screen stays on at the table');
 check(native.calls.some((c) => c.call === 'Haptics.selectionChanged'), 'the choices in the lobby are felt');
 

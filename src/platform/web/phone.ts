@@ -18,3 +18,6 @@ export const ownsScreen: boolean = false;
 
 /** At a table the screen stays on although nobody touches it. A browser decides that for itself. */
 export function keepAwake(_on: boolean): void {}
+
+/** Nothing lies over a page in a browser. */
+export function uncover(): void {}

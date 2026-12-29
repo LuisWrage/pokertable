@@ -22,3 +22,6 @@ export function touch(strength: Strength): void {
 }
 /** Ends by itself in the background: whoever comes back asks again. */
 export const keepAwake = (on: boolean): void => quietly(PokerClub.keepAwake({ on }));
+
+/** The page is painted: the logo of the start fades into it. */
+export const uncover = (): void => quietly(PokerClub.uncover());
