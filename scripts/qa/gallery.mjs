@@ -3,12 +3,15 @@
  *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag] [read]   scene "blueprint": the drawn benchmark
  * "read" also measures every text against what lies behind it and looks for buttons without a name (contrast.mjs).
  * Pictures land in <QA_OUT>/<tag>/<scene>/<WxH>.png. A page error or a missing screen fails the run.
+ * The iPhone sizes keep the room of notch, Dynamic Island and home bar free as in the app (harness.mjs, IPHONE_EDGES);
+ * QA_SAFE=off shows them as in a browser.
  * QA_LANES (default 3) pages work side by side; QA_DPR=2 takes the desktop sizes sharp, for pictures a person looks at.
  */
 import { launch, openPage, MockRoom, BASE, SHARED_ID, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
 import { hardToRead } from './contrast.mjs';
 import { CAREER, FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 
+process.env.QA_SAFE ??= 'iphone';
 const ALL_SIZES = '360x740,375x667,393x852,402x874,440x956,667x375,844x390,852x393,956x440,768x1024,1024x768,1280x720,1366x768,1440x900,1920x1080,2560x1440';
 const arg = (i, all) => (!process.argv[i] || process.argv[i] === 'all' ? all : process.argv[i]);
 const sizes = arg(2, ALL_SIZES).split(',').map((s) => s.split('x').map(Number));
