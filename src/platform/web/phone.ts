@@ -1,16 +1,16 @@
-import type { Strength } from '../types';
+import type { Haptic } from '../types';
 
-export type { Strength };
+export type { Haptic };
 /** What the device in the hand can do beside showing the page. */
 
-/** A browser only knows how long: the longer, the stronger it feels. */
-const MS: Record<Strength, number> = { tick: 6, light: 12, firm: 24, strong: 42 };
+/** A browser only knows how long: one short vibration each, the longer the stronger it feels. */
+const MS: Record<Haptic, number> = { select: 6, light: 12, medium: 24, success: 40, warning: 32 };
 
 /** A phone or tablet whose browser can vibrate (Android; iPhone browsers cannot). */
 export const canVibrate: boolean = typeof navigator !== 'undefined' && 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches;
 
-export function touch(strength: Strength): void {
-  navigator.vibrate?.(MS[strength]);
+export function touch(haptic: Haptic): void {
+  navigator.vibrate?.(MS[haptic]);
 }
 
 /** There is never a browser around the page. An installed website says so by itself. */

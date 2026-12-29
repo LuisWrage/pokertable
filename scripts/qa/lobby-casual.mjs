@@ -32,7 +32,10 @@ const stepAudit = ({ main, touch }) => {
   }
   if (touch) {
     for (const b of dock.querySelectorAll('button, input')) {
-      const t = b.getBoundingClientRect();
+      // A cell of a rail carries its target on ::after, which reaches over the edge of the rail.
+      const [box, after] = [b.getBoundingClientRect(), getComputedStyle(b, '::after')];
+      const reach = after.position === 'absolute' ? { width: parseFloat(after.width) || 0, height: parseFloat(after.height) || 0 } : { width: 0, height: 0 };
+      const t = { width: Math.max(box.width, reach.width), height: Math.max(box.height, reach.height) };
       if (shown(b) && (t.width < 43.5 || t.height < 43.5)) out.push(`"${b.textContent || b.id}" target ${Math.round(t.width)}x${Math.round(t.height)}`);
     }
   }

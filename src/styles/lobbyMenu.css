@@ -1,7 +1,7 @@
-/* The game menu on the lower part of the lobby: Casual and Competitive. */
+/* The game menu on the lower part of the lobby: Casual and Competitive. On a phone held upright it is one tray. */
 
 /* ============================================================================ lower stage (game menu) */
-/* No bar and no line: the menu floats on the lower vignette of the room. */
+/* On a wide screen and on a phone on its side the menu floats on the lower vignette of the room. */
 .lc-dock-wrap {
   position: absolute;
   left: 0;
@@ -152,8 +152,7 @@
 .lc-scale-stop.is-active { color: var(--lc-text); }
 .lc-scale-stop:disabled { cursor: default; }
 
-/* Primary action: matte washi ivory, sharp 3px corners, compact and sure of itself. No white, no gradient,
-   never stretched across the screen on desktop. */
+/* The one light button: where it goes on. Matte, never stretched across the screen on desktop. */
 .lc-cta {
   flex: none;
   display: inline-flex;
@@ -161,44 +160,54 @@
   justify-content: center;
   gap: var(--space-4);
   min-width: 180px;
-  height: 46px;
+  height: var(--size-main);
   padding: 0 var(--space-11);
-  background: var(--washi-ivory);
+  background: var(--action-next);
   border: 1px solid transparent;
-  border-radius: var(--radius-fine);
-  color: var(--surface-sheet);
+  border-radius: var(--radius-panel);
+  color: var(--action-next-ink);
   font-family: var(--font-ui);
-  font-size: var(--text-lead);
+  font-size: var(--text-name);
   font-weight: var(--weight-title);
   letter-spacing: var(--track-title);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-cta:hover:not(:disabled) { background: var(--washi-bright); }
-.lc-cta:active:not(:disabled) { transform: translateY(1px); }
-.lc-cta:disabled { background: var(--surface-2); color: var(--ink-secondary); cursor: default; }
+@media (hover: hover) {
+  .lc-cta:hover:not(:disabled) { background: var(--washi-bright); }
+}
+.lc-cta:active:not(:disabled) { background: var(--action-next-press); transform: scale(0.985); }
+/* Switched off or busy: often a word that has to be read ("Tisch wird gesucht …"), so the ink stays readable. */
+.lc-cta:disabled { background: var(--key-off); color: var(--washi-quiet); cursor: default; }
+/* Asking the server is not switched off: the button keeps its light. */
+.lc-cta[aria-busy='true'] { background: var(--action-next); color: var(--action-next-ink); cursor: progress; }
 /* Calmly switched off (locked stake, running pause): a hairline outline and readable type instead of a dead slab. */
-.lc-cta.is-quiet:disabled { background: transparent; border-color: var(--ivory-16); color: var(--ink-dim); font-weight: var(--weight-strong); font-size: var(--text-body); }
+.lc-cta.is-quiet:disabled { background: transparent; border-color: var(--ivory-16); color: var(--washi-soft); font-weight: var(--weight-strong); font-size: var(--text-body); }
 .lc-cta.is-quiet .kc-line-icon { color: var(--signal-loss); }
+/* The second choice: a raised key. */
 .lc-ghost {
   flex: none;
   min-width: 150px;
-  height: 46px;
-  padding: 0 var(--space-odd-28);
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--washi-ivory) 26%, transparent);
-  border-radius: var(--radius-fine);
-  color: var(--washi-ivory);
+  height: 52px;
+  padding: 0 var(--space-10);
+  background: var(--key);
+  border: 0;
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-raised);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-lead);
+  font-size: var(--text-field);
   font-weight: var(--weight-strong);
   letter-spacing: var(--track-title);
   cursor: pointer;
-  transition: border-color var(--dur-fast) ease, transform var(--dur-press) ease;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-ghost:hover { border-color: color-mix(in srgb, var(--washi-ivory) 52%, transparent); }
-.lc-ghost:active { transform: translateY(1px); }
+@media (hover: hover) {
+  .lc-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--key) 90%, var(--washi-bright)); }
+}
+.lc-ghost:active:not(:disabled) { background: var(--key-press); transform: scale(0.975); }
+.lc-ghost:disabled { background: var(--key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
 .lc-text-btn {
   display: inline-flex;
   align-items: center;
@@ -245,8 +254,31 @@
   .lc-hero-buyin { gap: var(--space-8); }
   .lc-buyin-value { min-width: 84px; }
   .lc-scale { flex: 1 1 auto; width: auto; }
-  .lc-hero-play .lc-cta { height: 48px; border-radius: var(--radius-fine) var(--radius-fine) max(var(--radius-fine), var(--radius-foot)) max(var(--radius-fine), var(--radius-foot)); font-size: var(--text-lead); }
+  .lc-hero-play .lc-cta { border-radius: var(--radius-panel) var(--radius-panel) max(var(--radius-panel), var(--radius-foot)) max(var(--radius-panel), var(--radius-foot)); }
   .lc-hero-note { flex: 1 1 100%; min-height: 18px; text-align: left; }
+}
+
+/* ============================================================================ the tray (phone held upright) */
+/* One surface to the edges of the screen that holds the task, Casual and Competitive alike. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .lc-dock-wrap {
+    --sheet-top: var(--space-9);
+    --sheet-foot: max(var(--space-8), env(safe-area-inset-bottom, 0px));
+    padding-top: var(--sheet-top);
+    padding-bottom: var(--sheet-foot);
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background: var(--tray);
+    box-shadow: var(--shadow-tray);
+    pointer-events: auto;
+  }
+  /* The surface goes on below the screen, so no gap opens while the tray glides. */
+  .lc-dock-wrap::after { content: ''; position: absolute; top: 100%; left: 0; right: 0; height: var(--app-h); background: var(--tray); }
+  /* A long step scrolls its own lines and never reaches the top, also not above an open keyboard (--keys,
+     tableSetup.css). */
+  .lc-dock-wrap .lc-dock--casual { max-height: calc(var(--app-h) - var(--lobby-top, 90px) - var(--sheet-top) - var(--sheet-foot) - var(--space-8) - var(--keys, 0px)); }
+}
+@media (max-width: 767px) and (max-height: 759px) and (orientation: portrait) {
+  .lc-dock-wrap { --sheet-top: var(--space-8); }
 }
 
 /* Tablet: beside the stake list there is no room for figure, scale and action on one line. */

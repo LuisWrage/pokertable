@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { extractRoomCode } from '../../../shared/utils/tableCodes';
 import { feel } from '../../utils/feel';
 import { readRecentRooms, smartExtractRoomCode } from '../../utils/recentRooms';
-import { StepHead, withNumbers } from './SetupRows';
+import { StepHead, StepIcon, withNumbers } from './SetupRows';
 
 interface Props {
   onBack: () => void;
@@ -71,23 +71,28 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
               value={input}
               onChange={change}
               placeholder="CLUB-XXXXX"
+              inputMode="text"
               autoComplete="off"
               autoCapitalize="characters"
+              autoCorrect="off"
               spellCheck={false}
               enterKeyHint="go"
               aria-invalid={error !== null}
               aria-describedby={error ? 'lobby-join-error' : undefined}
             />
           </div>
-          {error && (
-            <p className="lc-error" id="lobby-join-error" role="alert" data-qa="join-error">
-              {error === 'table' ? (
-                'Diesen Tisch gibt es nicht. Prüf den Code oder frag nach einem neuen Link.'
-              ) : (
-                <>Das ist kein gültiger Code. Er sieht so aus: <span className="lc-num is-code lc-nowrap">CLUB-XXXXX</span></>
-              )}
-            </p>
-          )}
+          {/* The room for two lines of an error is always there: nothing moves when it comes. */}
+          <div className="lc-code-says">
+            {error && (
+              <p className="lc-error" id="lobby-join-error" role="alert" data-qa="join-error">
+                {error === 'table' ? (
+                  'Diesen Tisch gibt es nicht. Prüf den Code oder frag nach einem neuen Link.'
+                ) : (
+                  <>Das ist kein gültiger Code. Er sieht so aus: <span className="lc-num is-code lc-nowrap">CLUB-XXXXX</span></>
+                )}
+              </p>
+            )}
+          </div>
           {recent.length > 0 && (
             <>
               <p className="lc-recent-label" id="join-recent">
@@ -99,7 +104,7 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
                     <button type="button" className="lc-set lc-recent-row" disabled={asking} onClick={() => void join(r.code)}>
                       <span>{withNumbers(r.label.replace(/\s*\/\s*/, '/').replace(' · ', ', '))}</span>
                       <span className="lc-recent-code lc-num is-code">{r.code}</span>
-                      <span className="kyoto-ui-icon kyoto-ui-icon--chevron-down" aria-hidden="true" />
+                      <StepIcon name="ahead" />
                     </button>
                   </li>
                 ))}
@@ -108,8 +113,8 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
           )}
         </div>
         <div className="lc-setup-actions">
-          <button type="submit" className="lc-cta" data-qa="casual-join" disabled={asking}>
-            {asking ? 'Wird gesucht …' : 'Beitreten'}
+          <button type="submit" className="lc-cta" data-qa="casual-join" disabled={asking} aria-busy={asking}>
+            <span>{asking ? 'Wird gesucht …' : 'Beitreten'}</span>
           </button>
         </div>
       </div>

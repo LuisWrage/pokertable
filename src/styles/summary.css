@@ -91,8 +91,8 @@
     order: 2;
     width: 100%;
     height: 48px;
-    border-bottom-left-radius: max(var(--radius-fine), var(--radius-foot));
-    border-bottom-right-radius: max(var(--radius-fine), var(--radius-foot));
+    border-bottom-left-radius: max(var(--radius-panel), var(--radius-foot));
+    border-bottom-right-radius: max(var(--radius-panel), var(--radius-foot));
   }
 }
 /* Phone on its side: the emblem and the big figure on the left, league, figures and the way on to their right. */
@@ -118,7 +118,6 @@
   .lc-stool,
   .lc-card,
   .lc-card-flip,
-  .lc-nav-word::after,
   .lc-tier::before,
   .lc-fach::before,
   .lc-exhibit > *,

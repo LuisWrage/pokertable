@@ -37,7 +37,7 @@ export function KyotoSwitch({
       className={`kyoto-switch${className ? ` ${className}` : ''}`}
       onClick={() => {
         soundEngine.play('uiSwitch');
-        feel('step');
+        feel('place');
         onChange(!checked);
       }}
       {...aria}

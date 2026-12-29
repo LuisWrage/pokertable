@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import type { PasswordPrompt } from '../../hooks/useRoomConnection';
-import { DUR, EASE_GLIDE } from '../../config/motion';
+import { DIALOG } from '../../config/motion';
 
 interface Props {
   prompt: PasswordPrompt;
@@ -32,9 +32,7 @@ export default function PasswordGate({ prompt, onSubmit, onLobby }: Props) {
     <motion.form
       className="hud-modal hud-modal--gate"
       onSubmit={submit}
-      initial={{ opacity: 0, y: 8, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: DUR.window, ease: EASE_GLIDE }}
+      {...DIALOG}
     >
       <h2 className="hud-modal-title">Privater Tisch</h2>
       <label className="hud-label">

@@ -1,10 +1,28 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { feel } from '../../utils/feel';
 import { radioKeys } from '../../utils/radioKeys';
+import GlideMark from '../ui/GlideMark';
 
-/** Numbers in the mono face, words in DM Sans: "10/20, 6 Plätze". */
+/** Numbers in figures of equal width, words as they are: "10/20, 6 Plätze". */
 export function withNumbers(text: string): ReactNode[] {
   return text.split(/(\d[\d./]*)/).map((part, i) => (i % 2 ? <span className="lc-num" key={i}>{part}</span> : part));
+}
+
+const STEP_ICONS = {
+  back: 'M14.5 5.5 8 12l6.5 6.5',
+  ahead: 'M9.5 5.5 16 12l-6.5 6.5',
+  down: 'm6 9.5 6 6 6-6',
+  less: 'M6 12h12',
+  more: 'M6 12h12M12 6v12',
+};
+
+/** The line signs of the steps: 24x24, round ends. */
+export function StepIcon({ name }: { name: keyof typeof STEP_ICONS }) {
+  return (
+    <svg className="lc-step-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={STEP_ICONS[name]} />
+    </svg>
+  );
 }
 
 interface StepHeadProps {
@@ -24,7 +42,7 @@ export function StepHead({ title, backLabel, onBack, focusTitle = true }: StepHe
   return (
     <div className="lc-step-head">
       <button type="button" className="lc-step-back" data-qa="setup-back" aria-label={backLabel} title={backLabel} onClick={onBack}>
-        <span className="kyoto-ui-icon kyoto-ui-icon--chevron-down" aria-hidden="true" />
+        <StepIcon name="back" />
       </button>
       <h2 className="lc-step-title" ref={ref} tabIndex={-1}>
         {title}
@@ -48,12 +66,13 @@ interface RailProps<T> {
 }
 
 /**
- * Equal cells side by side on one hairline; the chosen one is lit and marked by a thicker piece of that same line.
+ * Equal cells in a rail (`rail.css`); the plate glides to the chosen one.
  * One tab stop, arrow keys move the choice.
  */
 export function ChoiceRail<T extends string | number | boolean>({ options, value, onChange, labelledBy, className }: RailProps<T>) {
   return (
-    <div className={`lc-rail${className ? ` ${className}` : ''}`} role="radiogroup" aria-labelledby={labelledBy} onKeyDown={radioKeys}>
+    <div className={`lc-rail rail${className ? ` ${className}` : ''}`} role="radiogroup" aria-labelledby={labelledBy} onKeyDown={radioKeys}>
+      <GlideMark at={String(value)} />
       {options.map((o) => {
         const active = o.value === value;
         return (

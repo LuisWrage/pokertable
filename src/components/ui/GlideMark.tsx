@@ -50,7 +50,7 @@ export default function GlideMark({ at }: Props) {
       if (!first) place(false);
       first = false;
     });
-    ro.observe(rail);
+    for (const el of [rail, ...rail.children]) if (el !== mark) ro.observe(el);
     return () => ro.disconnect();
   }, [at]);
 

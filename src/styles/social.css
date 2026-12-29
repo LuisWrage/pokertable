@@ -27,7 +27,7 @@
 .friend-btn.is-quiet { border-color: var(--line-strong); background: transparent; color: var(--ink-soft); }
 .friend-btn.is-quiet:hover:not(:disabled) { border-color: var(--ivory-36); background: transparent; color: var(--washi-bright); }
 .friend-btn.is-danger { border-color: color-mix(in srgb, var(--signal-loss) 45%, transparent); color: var(--signal-loss-soft); }
-.lc-lobby .friend-btn { border-radius: var(--radius-fine); }
+.lc-lobby .friend-btn { border-radius: var(--radius-ui); }
 
 /* ---------- Small windows beside what was tapped: a player, friends to invite (useWindowPlace) ---------- */
 .pw, .invite-window {
@@ -58,7 +58,7 @@
 @keyframes pw-in {
   from { opacity: 0; transform: translateY(6px); }
 }
-.lc-lobby .pw { border-radius: var(--radius-tag); }
+.lc-lobby .pw { border-radius: var(--radius-ui); }
 .pw-head { position: relative; padding-right: var(--space-12); }
 .pw-name { margin: 0; overflow: hidden; font-size: var(--text-name); font-weight: var(--weight-title); line-height: 1.25; letter-spacing: var(--track-title); color: var(--washi-bright); text-overflow: ellipsis; white-space: nowrap; }
 .pw-league { display: flex; align-items: center; gap: var(--space-odd-5); min-height: 18px; margin: var(--space-odd-3) 0 0; font-size: var(--text-note); line-height: 1.3; color: var(--ink-secondary); }
@@ -369,7 +369,7 @@
 .notice:has(.notice-buttons) { padding-right: var(--space-4); }
 .notice p { margin: 0; font-size: var(--text-note); font-weight: var(--weight-text); line-height: 1.4; text-wrap: pretty; }
 .notice-buttons { flex: none; display: flex; gap: var(--space-3); }
-.lc-lobby .notice { border-radius: var(--radius-tag); }
+.lc-lobby .notice { border-radius: var(--radius-ui); }
 /* At a table they need more room than a short line there. */
 .hud-top-center:has(.notice) { max-width: min(520px, var(--avail-w, 100vw) - 20px); }
 /* A narrow phone: the sentence takes two lines beside the buttons, so the plate stays flat. */

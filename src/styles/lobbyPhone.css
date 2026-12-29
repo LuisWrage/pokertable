@@ -17,13 +17,6 @@
 }
 @media (max-width: 900px), (pointer: coarse) {
   /* Every control answers on at least 44 x 44 CSS px; neighbouring targets never share a point. */
-  .lc-nav-item { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding-block: 0; }
-  .lc-nav-item:first-child { justify-content: flex-start; padding-left: 0; }
-  .lc-nav-item:last-child { justify-content: flex-end; padding-right: 0; }
-  .lc-name { min-height: 44px; }
-  .lc-name-edit { min-height: 44px; }
-  /* The tab row is as tall as its targets, so the menu below starts under the tab line, not on it. */
-  .lc-top { grid-template-rows: 50px 44px; }
   .lc-text-btn { min-height: 44px; }
   /* Above the lines around them, whose letters reach a little past their own box. */
   .lc-text-btn, .lc-match-option { position: relative; }
@@ -40,9 +33,9 @@
   .lc-scale-stop.is-half { align-items: center; }
   .lc-scale-stop.is-max { align-items: flex-end; }
 }
-@media (max-width: 900px) {
-  .lc-identity > .lc-name:not(.is-empty) { max-width: 11ch; }
-  /* Scrolled rows dissolve under the tab line instead of being cut hard right below it. */
+/* A menu that is not the tray of an upright phone: scrolled rows dissolve under the top line instead of being cut
+   hard right below it. */
+@media (max-width: 900px) and (orientation: landscape), (min-width: 768px) and (max-width: 900px) {
   .lc-dock--casual {
     max-height: calc(var(--app-h) - var(--lobby-top, 94px) - 22px);
     margin-inline: calc(-1 * var(--lobby-edge));
@@ -50,29 +43,12 @@
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px);
     mask-image: linear-gradient(180deg, transparent 0, #000 10px);
   }
-  /* While the name is being typed the wordmark steps back first; the emblem stays, the chips keep their place. */
-  .lc-top.is-editing .lc-brand-name { display: none; }
-  .lc-top.is-editing .lc-name-edit { max-width: 46vw; }
-}
-/* Five words and a lock on one phone line: the words get smaller, the targets keep their 44px. The emblem alone
-   stands for the club, so the numbers above keep their units. */
-@media (max-width: 400px) {
-  .lc-brand-name { display: none; }
-  .lc-nav { gap: var(--space-1); }
-  .lc-nav-item { padding-inline: 0; font-size: var(--text-note); }
-}
-@media (max-width: 370px) {
-  .lc-nav-item { font-size: var(--text-small); }
 }
 
-/* Phone in landscape: one top line, the menu owns the room below it and scrolls inside when it has to. The table
+/* Phone in landscape: the menu owns the room below the top line and scrolls inside when it has to. The table
    picture has no room here and steps out (.is-cramped), so the heading never stands on top of it. */
 @media (max-height: 520px) and (orientation: landscape) {
   .lc-stage { --dock-clear: var(--dock-h); }
-  .lc-top { grid-template-columns: auto 1fr auto; grid-template-rows: 48px; column-gap: var(--space-odd-18); height: auto; }
-  .lc-nav { grid-row: 1; grid-column: 2; justify-content: center; gap: clamp(var(--space-5), 1.6vw, var(--space-odd-28)); }
-  .lc-status { grid-column: 3; }
-  .lc-brand-name, .lc-identity-rank { display: none; }
   .lc-dock-wrap { padding-bottom: max(var(--space-5), env(safe-area-inset-bottom, 0px)); }
   .lc-dock--casual,
   .lc-dock--competitive { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--lobby-edge)); padding-inline: var(--lobby-edge); }
@@ -102,18 +78,7 @@
   .lc-scale { flex: 1 1 168px; width: auto; min-width: 168px; }
   .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
 }
-/* Between the notch and the other edge the line is shorter than the screen: the room between the words gives way, the
-   words themselves stay whole down to a line of 700px. */
-@media (max-height: 520px) and (orientation: landscape) {
-  @container lobby-top (max-width: 780px) {
-    .lc-top { column-gap: var(--space-4); }
-    .lc-nav { justify-self: stretch; justify-content: space-evenly; gap: var(--space-3); }
-    .lc-status { --pair-gap: 6px; --group-gap: 12px; }
-  }
-}
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
-  .lc-nav-item { padding-inline: 0; font-size: var(--text-small); }
-  .lc-identity-rp { display: none; }
   /* Narrow landscape: the scale gets the whole line, the action its own line below. */
   .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3) var(--space-8); }
   .lc-hero-buyin { flex: 1 1 100%; }

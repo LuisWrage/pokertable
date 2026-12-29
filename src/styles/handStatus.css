@@ -301,7 +301,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   color: var(--ink-secondary);
   background: var(--plate);
   border: 1px solid var(--line);
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-tag);
   pointer-events: none;
 }
 @media (max-height: 520px) {

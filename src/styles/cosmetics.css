@@ -376,7 +376,7 @@
   .lc-try-head { padding-block: var(--space-7) var(--space-5); }
   .lc-try-title { font-size: var(--text-title); }
   .lc-try-foot { padding-block: var(--space-6) max(var(--space-6), env(safe-area-inset-bottom, 0px)); }
-  .lc-try-wear { width: 100%; border-radius: var(--radius-fine) var(--radius-fine) max(var(--radius-fine), var(--radius-foot)) max(var(--radius-fine), var(--radius-foot)); }
+  .lc-try-wear { width: 100%; border-radius: var(--radius-panel) var(--radius-panel) max(var(--radius-panel), var(--radius-foot)) max(var(--radius-panel), var(--radius-foot)); }
 }
 
 /* Phone on its side: the seat stays in view on the left while price and pieces scroll beside it. */

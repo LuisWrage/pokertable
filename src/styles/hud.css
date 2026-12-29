@@ -168,6 +168,7 @@
 .kyoto-hud-invite-face .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }
 .kyoto-hud-invite-dot { color: var(--ink-faint); }
 .kyoto-hud-invite .kyoto-hud-code {
+  font-family: var(--font-mono);
   color: var(--ink-muted);
   font-size: var(--text-small);
   font-weight: var(--weight-text);
@@ -217,7 +218,7 @@
   right: 0;
   padding: var(--space-2) var(--space-4);
   border: none;
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-tag);
   background: var(--surface-0);
   color: var(--ink-secondary);
   font-size: var(--text-mini);

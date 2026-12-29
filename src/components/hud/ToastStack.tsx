@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ServerError } from '../../hooks/useRoomConnection';
-import { DUR } from '../../config/motion';
+import { TOAST } from '../../config/motion';
 
 interface Props {
   /** No table yet. A connection lost at the table is told in the status line, in place of a turn that may be over. */
@@ -30,10 +30,9 @@ function Toast({ err, onDismiss }: { err: ServerError; onDismiss: (key: string) 
       layout
       className="hud-toast"
       onClick={() => onDismiss(err.key)}
-      initial={{ opacity: 0, y: -8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: DUR.window }}
+      {...TOAST}
+      // For the way to a new place in the stack as well.
+      transition={TOAST.animate.transition}
     >
       {err.message}
     </motion.button>
@@ -45,13 +44,20 @@ export default function ToastStack({ connecting, errors, dismissError, notice, n
   const shown = errors.slice(-MAX_TOASTS);
   return (
     <div className="hud-top-center" aria-live="polite">
-      {notice && (
-        <div className="kyoto-toast" key={noticeKey} data-qa="notice-toast">
-          {notice}
-        </div>
-      )}
-      {connecting && <div className="hud-conn">Verbinde mit dem Tisch …</div>}
+      {/* One notice at a time: the old one goes before the new one comes, so the two never stand on each other. */}
+      <AnimatePresence initial={false} mode="wait">
+        {notice && (
+          <motion.div className="kyoto-toast" key={noticeKey ?? notice} data-qa="notice-toast" {...TOAST}>
+            {notice}
+          </motion.div>
+        )}
+      </AnimatePresence>
       <AnimatePresence initial={false}>
+        {connecting && (
+          <motion.div key="connecting" className="hud-conn" {...TOAST}>
+            Verbinde mit dem Tisch …
+          </motion.div>
+        )}
         {shown.map((e) => (
           <Toast key={e.key} err={e} onDismiss={dismissError} />
         ))}

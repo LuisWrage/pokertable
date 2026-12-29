@@ -42,12 +42,12 @@ const RULES = [
   {
     name: 'No Glassmorphism Blur',
     regex: /backdrop-filter|backdrop-blur/i,
-    hint: 'Kyoto Indigo uses matte charcoal (#14161B) + 1px hairline, NEVER backdrop-blur.',
+    hint: 'Three opaque, matte levels separate by brightness: room (--well), tray (--tray), key (--key). NEVER backdrop-blur.',
   },
   {
     name: 'No Old Salon Gold/Brass/Green Hexes',
     regex: /#(C9A65E|F0D693|E8C36A|C8A96A|1F5B3F|24573D|7D5234|483226|5B3822)\b/i,
-    hint: 'Use Kyoto tokens from design-tokens.css (--wood-hinoki #D2C2AC, --felt-indigo #1D2B3E, --accent-vermilion #B83B2A).',
+    hint: 'Use Kyoto tokens from design-tokens.css (--tray, --key, --washi-bright, --wood-hinoki, --indigo, --accent-vermilion).',
   },
   {
     name: 'No Native OS Unicode Emojis in UI',

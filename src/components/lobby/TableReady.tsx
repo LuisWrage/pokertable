@@ -47,7 +47,7 @@ export default function TableReady({ code, setup, onBack, onEnter }: Props) {
             <span className="lc-set-value">{withNumbers(`${blindsLabel(setup.stake)}, ${setup.seats} Plätze`)}</span>
           </SetupRow>
           <SetupRow label="Code" id="ready-code">
-            <span className="lc-set-value lc-num is-code" data-qa="created-code">{code}</span>
+            <span className="lc-set-value lc-set-code lc-num is-code" data-qa="created-code">{code}</span>
           </SetupRow>
           {hasThreeCards(setup) && (
             <SetupRow label="Drei Karten" id="ready-three">

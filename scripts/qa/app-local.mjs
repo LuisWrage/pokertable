@@ -95,7 +95,7 @@ const answers = {
 };
 const METHODS = {
   PokerClub: ['getSecret', 'setSecret', 'webSignIn', 'appleSignIn', 'keepAwake', 'uncover', 'pictureFile', 'features'],
-  App: [], PushNotifications: [], Haptics: ['impact', 'selectionStart', 'selectionChanged'], Share: ['share'],
+  App: [], PushNotifications: [], Haptics: ['impact', 'notification', 'selectionStart', 'selectionChanged'], Share: ['share'],
 };
 
 async function startApp() {

@@ -1,10 +1,10 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useIsPresent } from 'framer-motion';
 import { NAME_KEY } from '../../room/roomSession';
 import { deviceStore } from '../../utils/browserStorage';
 import { useDialog } from '../../hooks/useDialog';
 import { fmtInt } from '../../../shared/utils/format';
-import { DUR, EASE_GLIDE } from '../../config/motion';
+import { DIALOG, FADE } from '../../config/motion';
 
 interface Props {
   seatIndex: number;
@@ -21,7 +21,9 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
 
   const formRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
-  useDialog(formRef, true, onCancel);
+  // While it goes, the focus is back already and nothing on it answers any more.
+  const present = useIsPresent();
+  useDialog(formRef, present, onCancel);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -30,7 +32,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
   };
 
   return (
-    <div className="hud-modal-scrim" onClick={onCancel}>
+    <motion.div className="hud-modal-scrim" onClick={onCancel} {...FADE} style={{ pointerEvents: present ? undefined : 'none' }}>
       <motion.form
         className="hud-modal"
         ref={formRef}
@@ -39,9 +41,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
         aria-labelledby={titleId}
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        initial={{ opacity: 0, y: 8, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: DUR.window, ease: EASE_GLIDE }}
+        {...DIALOG}
       >
         <h2 className="hud-modal-title" id={titleId}>Platz {seatIndex + 1}</h2>
         <p className="hud-note">
@@ -61,6 +61,6 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
           </button>
         </div>
       </motion.form>
-    </div>
+    </motion.div>
   );
 }

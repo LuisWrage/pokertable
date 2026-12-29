@@ -22,6 +22,7 @@ const FINE_CHIPS_PER_PX = 0.25;
 /** A press this close to the thumb's centre takes hold of it. */
 const MOUSE_GRIP_PX = 9;
 const TOUCH_GRIP_PX = 20;
+const TAP_TREMBLE_PX = 3;
 
 interface Drag {
   pointerId: number;
@@ -55,6 +56,8 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
   valueRef.current = value;
   const [fine, setFine] = useState(false);
   const [dragging, setDragging] = useState(false);
+  // Thumb and fill glide to a new value; under a moving finger they follow one to one.
+  const [following, setFollowing] = useState(false);
 
   const hi = Math.max(min, max);
   const span = hi - min;
@@ -108,18 +111,28 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
     dragRef.current = { pointerId: e.pointerId, fine: isFine, startX: e.clientX, startValue: valueRef.current, grip, left: r.left, width: r.width };
     setFine(isFine);
     setDragging(true);
+    setFollowing(isFine || onThumb);
     if (!isFine && !onThumb) apply(e.clientX);
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (dragRef.current?.pointerId === e.pointerId) apply(e.clientX);
+    const d = dragRef.current;
+    if (d?.pointerId !== e.pointerId) return;
+    // The tremble of a tap beside the thumb does not cut its glide short.
+    if (Math.abs(e.clientX - d.startX) > TAP_TREMBLE_PX) setFollowing(true);
+    apply(e.clientX);
+  };
+
+  const release = () => {
+    dragRef.current = null;
+    setDragging(false);
+    setFollowing(false);
+    setFine(false);
   };
 
   const end = (e: PointerEvent<HTMLDivElement>) => {
     if (dragRef.current?.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-    setDragging(false);
-    setFine(false);
+    release();
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
@@ -138,7 +151,7 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
   return (
     <div
       ref={ref}
-      className={`kyoto-pslider ${fine ? 'is-fine' : ''} ${dragging ? 'is-dragging' : ''}`}
+      className={`kyoto-pslider ${fine ? 'is-fine' : ''} ${dragging ? 'is-dragging' : ''} ${following ? 'is-following' : ''}`}
       style={style}
       role="slider"
       tabIndex={0}
@@ -156,16 +169,14 @@ const KyotoPrecisionSlider = forwardRef<HTMLDivElement, Props>(function KyotoPre
       onPointerUp={end}
       onPointerCancel={end}
       onLostPointerCapture={(e) => {
-        if (dragRef.current?.pointerId === e.pointerId) {
-          dragRef.current = null;
-          setDragging(false);
-          setFine(false);
-        }
+        if (dragRef.current?.pointerId === e.pointerId) release();
       }}
       onKeyDown={onKeyDown}
     >
       <span className="kyoto-pslider-track" ref={trackRef} aria-hidden>
-        <span className="kyoto-pslider-fill" />
+        <span className="kyoto-pslider-bed">
+          <span className="kyoto-pslider-fill" />
+        </span>
         <span className="kyoto-pslider-rail">
           <span className="kyoto-pslider-thumb">
             {fine && <span className="kyoto-pslider-fine">FEIN</span>}

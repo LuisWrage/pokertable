@@ -45,8 +45,9 @@
   font-weight: var(--weight-text);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-glide);
 }
+.kyoto-preset-btn:active { transform: scale(0.96); }
 /* A quick size on every layout: the share of the pot small, the amount that is bet below it. */
 .quick-size { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); line-height: 1; white-space: nowrap; }
 .quick-size-share { color: var(--ink-secondary); font-size: var(--text-micro); font-weight: var(--weight-text); letter-spacing: -0.01em; }
@@ -115,7 +116,7 @@
   text-align: right;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-tag);
   font-family: var(--font-figure);
   font-variant-numeric: tabular-nums;
   font-size: var(--text-note);
@@ -136,11 +137,35 @@
   touch-action: none;
   outline: none;
   -webkit-tap-highlight-color: transparent;
+  /* How far the bed reaches past the thumb's way at each end. */
+  --pslider-over: 0px;
 }
 .kyoto-pslider.is-dragging { cursor: grabbing; }
-.kyoto-pslider-track { position: relative; flex: 1; height: 2px; margin: 0 var(--space-odd-7); background: var(--hinoki-35); }
-.kyoto-pslider-fill { position: absolute; inset: 0; background: var(--hinoki-72); transform-origin: 0 50%; transform: scaleX(var(--frac, 0)); }
+/* The track is the way of the thumb's centre; bed and fill are drawn around it. Fill and thumb only move. */
+.kyoto-pslider-track { position: relative; flex: 1; height: 2px; margin: 0 var(--space-4); }
+.kyoto-pslider-bed {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--pslider-over));
+  right: calc(-1 * var(--pslider-over));
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--hinoki-35);
+}
+.kyoto-pslider-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--hinoki-72);
+  transform: translateX(calc((var(--frac, 0) - 1) * (100% - 2 * var(--pslider-over)) - var(--pslider-over)));
+}
 .kyoto-pslider-rail { position: absolute; inset: 0; transform: translateX(calc(var(--frac, 0) * 100%)); pointer-events: none; }
+.kyoto-pslider-fill, .kyoto-pslider-rail { transition: transform var(--dur-slow) var(--ease-glide); }
+.kyoto-pslider.is-following :is(.kyoto-pslider-fill, .kyoto-pslider-rail) { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .kyoto-pslider-fill, .kyoto-pslider-rail { transition: none; }
+}
 .kyoto-pslider-thumb {
   position: absolute;
   left: 0;
@@ -150,7 +175,7 @@
   translate: -50% -50%;
   background: var(--wood-hinoki);
   border: 1px solid var(--bg-stone);
-  border-radius: var(--radius-ui);
+  border-radius: 50%;
 }
 .kyoto-pslider:focus-visible .kyoto-pslider-thumb { outline: 1px solid var(--washi-ivory); outline-offset: 2px; }
 /* Fine mode: washi thumb with a 1px vermilion centre notch and a tiny FEIN label. */
@@ -254,10 +279,10 @@
   align-items: center;
   gap: var(--space-4);
   height: 32px;
-  padding: 0 var(--space-odd-13);
+  padding: 0 var(--space-7);
   background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--wash-3);
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-tag);
   box-shadow: var(--shadow-mid);
   color: var(--ink-dim);
   font-family: var(--font-ui);
@@ -266,8 +291,9 @@
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease, background-color var(--dur-base) ease;
+  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease, background-color var(--dur-base) ease, transform var(--dur-press) var(--ease-glide);
 }
+.kyoto-pre-toggle:active { transform: scale(0.97); }
 .kyoto-pre-toggle:hover { background: color-mix(in srgb, var(--surface-2) 92%, transparent); border-color: var(--line-strong); color: var(--washi-bright); }
 .kyoto-pre-toggle.is-on { background: var(--indigo); border-color: color-mix(in srgb, var(--bb-unit) 30%, transparent); color: var(--white); }
 .kyoto-pre-led { flex: none; width: 7px; height: 7px; border: 1px solid var(--ink-muted); border-radius: 2px; }
@@ -275,7 +301,7 @@
 /* All-in: one quiet line instead of the two toggles. */
 .kyoto-pre--whisper {
   display: block;
-  padding: var(--space-odd-7) var(--space-6);
+  padding: var(--space-4) var(--space-6);
   background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--wash-3);
   border-radius: var(--radius-ui);

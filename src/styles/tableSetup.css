@@ -1,17 +1,22 @@
 /*
- * Casual menu: the start with its ways to a table, and the steps behind it (Tisch erstellen, Dein Tisch ist bereit,
- * Mit Code beitreten). Same laws as lobbyCraft.css: no boxes, hairlines only.
+ * The steps of the Casual menu behind its start: Tisch erstellen, Dein Tisch ist bereit, Mit Code beitreten.
  *
- * One task owns the menu at a time. A setting is one line: name on the left, equal cells on the right, and the chosen
- * cell is marked by a thicker piece of the line it stands on. The button at the end never scrolls away.
+ * One task owns the menu at a time. A setting is one line: name on the left, a rail (`rail.css`), keys or a field on the
+ * right. Brightness parts the lines, no hairlines. The button at the end never scrolls away.
  */
 
 .lc-error { margin: 0; font-size: var(--text-note); line-height: 1.4; color: var(--signal-loss); }
 .lc-nowrap { white-space: nowrap; }
+.lc-setup .lc-error { animation: lc-say var(--dur-base) var(--ease-glide) both; }
+@keyframes lc-say {
+  from { opacity: 0; }
+}
+
+.lc-step-icon { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* --- a step stands on the same two halves: what it is about on the left, its lines and the button on the right --- */
 .lc-dock--step { display: flex; max-height: calc(var(--app-h) - var(--lobby-top, 64px) - 22px); }
-/* Lines reach the middle of the screen here, so no stool may dip into them. */
+/* The menu reaches the middle of the screen here, so no stool may dip into it. */
 .lc-lobby.is-casual:has(.lc-dock--step) .lc-stage { --dock-clear: calc(var(--dock-h) + 8px); }
 .lc-setup {
   flex: 1 1 auto;
@@ -20,11 +25,6 @@
   grid-template-rows: minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-  animation: lc-step-in var(--dur-slow) var(--lc-ease) both;
-}
-@keyframes lc-step-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
 }
 .lc-setup-side { display: flex; flex-direction: column; gap: var(--space-5); min-width: 0; padding-right: clamp(var(--space-9), 3.4vw, var(--space-13)); }
 .lc-setup-body {
@@ -36,203 +36,226 @@
   padding-left: clamp(var(--space-9), 3.4vw, var(--space-13));
   border-left: 1px solid var(--lc-hair);
 }
-/* Lines that scroll dissolve at the top edge; the air above the first figure takes the fade. */
+/* The list is wider than its lines by the plate that shows under a pressed one. */
 .lc-set-list {
   flex: 0 1 auto;
   min-height: 0;
+  margin-inline: calc(-1 * var(--space-4));
+  padding-inline: var(--space-4);
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px);
-  mask-image: linear-gradient(180deg, transparent 0, #000 12px);
 }
 .lc-set-list::-webkit-scrollbar { display: none; }
 .lc-setup-actions { flex: none; display: flex; justify-content: flex-end; gap: var(--space-6); margin-top: auto; }
+/* While the server is asked the button keeps its light and its size; its words breathe. */
+.lc-setup-actions .lc-cta[aria-busy='true'] { background: var(--action-next); color: var(--action-next-ink); cursor: progress; }
+.lc-setup-actions .lc-cta[aria-busy='true'] > span { animation: lc-working var(--dur-breath) ease-in-out infinite; }
+@keyframes lc-working {
+  50% { opacity: 0.45; }
+}
 
-.lc-step-head { display: flex; align-items: center; margin-left: calc(-1 * var(--space-7)); }
+/* --- the way back and where you are --- */
+.lc-step-head { display: flex; align-items: center; min-width: 0; }
 .lc-step-back {
   flex: none;
   display: grid;
-  place-items: center start;
-  width: 46px;
-  height: 46px;
-  padding: 0 0 0 var(--space-6);
-  background: none;
-  border: 0;
-  color: var(--lc-text-2);
-  cursor: pointer;
-  transition: color var(--dur-fast) ease;
-}
-.lc-step-back .kyoto-ui-icon { width: 17px; height: 17px; rotate: 90deg; transition: translate var(--dur-base) var(--lc-ease); }
-.lc-step-back:hover { color: var(--lc-text); }
-.lc-step-back:hover .kyoto-ui-icon { translate: -2px 0; }
-.lc-lobby .lc-step-back:focus-visible { outline-offset: -6px; }
-.lc-step-title { margin: 0; font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-step); line-height: 1.2; color: var(--lc-text); outline: none; }
-
-/* --- equal cells on one line --- */
-.lc-rail { flex: 1 1 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-width: 0; align-self: stretch; }
-.lc-rail-option {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: calc(-1 * var(--space-6));
   padding: 0;
   background: none;
   border: 0;
-  border-radius: 0;
-  color: var(--lc-dim);
-  font-size: var(--text-lead);
-  font-weight: var(--weight-strong);
-  white-space: nowrap;
+  border-radius: var(--radius-panel);
+  color: var(--washi-soft);
   cursor: pointer;
-  transition: color var(--dur-fast) ease;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.lc-rail-option::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--lc-line);
-  transform: scaleX(0);
-  transition: transform var(--dur-slow) var(--lc-ease);
-}
-.lc-rail-option:hover { color: var(--ink-soft); }
-.lc-rail-option.is-active { color: var(--lc-text); }
-.lc-rail-option.is-active::after { transform: scaleX(1); }
-.lc-lobby .lc-rail-option:focus-visible { outline-offset: -4px; }
+.lc-step-back:active { background: var(--well); transform: scale(0.94); }
+.lc-lobby .lc-step-back:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.lc-step-title { margin: 0; min-width: 0; font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-display); line-height: 1.15; color: var(--washi-bright); outline: none; }
+
+/* --- rails: the plate, the cells and their 48px targets come from rail.css --- */
+.lc-lobby .lc-rail-option:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 
 /* Who may join: both answers explain themselves before one is chosen. */
-.lc-access { flex: none; border-bottom: 1px solid var(--ivory-16); }
-.lc-access .lc-rail-option { flex-direction: column; align-items: flex-start; gap: var(--space-1); padding: var(--space-4) var(--space-3) var(--space-5) 0; }
-.lc-access .lc-rail-option + .lc-rail-option { padding-left: var(--space-6); }
-/* The brightest part of the wall stands behind this question. */
-.lc-access .lc-rail-option:not(.is-active) { color: var(--ink-secondary); }
-.lc-access-name { font-size: var(--text-field); letter-spacing: var(--track-title); }
-.lc-access-note { font-size: var(--text-small); font-weight: var(--weight-text); color: var(--lc-dim); }
-.lc-access .is-active .lc-access-note { color: var(--ink-dim); }
+.lc-access.rail { flex: none; height: var(--size-main); margin-top: var(--space-2); }
+.lc-access.rail > button { flex-direction: column; font-size: var(--text-field); line-height: 1.25; }
+.lc-access-name { letter-spacing: var(--track-title); }
+.lc-access-note { font-size: var(--text-note); font-weight: var(--weight-text); }
+.lc-access [aria-checked='true'] .lc-access-note { color: var(--washi-soft); }
 
 /* --- one setting per line --- */
-.lc-set {
-  display: flex;
-  align-items: center;
-  gap: var(--space-6);
-  min-height: 46px;
-  border-bottom: 1px solid var(--lc-hair);
-}
-.lc-set-name { flex: none; display: flex; flex-direction: column; gap: var(--space-odd-1); width: 92px; font-size: var(--text-body); font-weight: var(--weight-text); line-height: 1.25; color: var(--ink-secondary); }
-.lc-set-note { font-size: var(--text-small); font-weight: var(--weight-soft); color: var(--lc-dim); white-space: nowrap; }
-.lc-set-value { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-body); font-weight: var(--weight-strong); color: var(--lc-text); }
-.lc-set-input {
-  flex: 1 1 0;
+.lc-set { display: flex; align-items: center; min-height: var(--size-row); }
+/* 104px, narrower only where five seats would otherwise fall under 44px each. */
+.lc-set-name { flex: none; display: flex; flex-direction: column; width: clamp(64px, calc(100vw - 264px), 104px); font-size: var(--text-field); font-weight: var(--weight-text); line-height: 1.25; color: var(--washi-soft); }
+.lc-set-note { font-size: var(--text-note); font-weight: var(--weight-soft); color: var(--washi-quiet); }
+.lc-set > .lc-rail { flex: 1 1 0; }
+.lc-set-value { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-field); font-weight: var(--weight-strong); color: var(--washi-bright); }
+.lc-set-code.lc-num { font-size: var(--text-title); letter-spacing: var(--track-code); }
+
+/* --- fields, sunk in. The box is 48px for the finger, 40px of it are painted. --- */
+.lc-set-input,
+.lc-code-input {
+  -webkit-appearance: none;
+  appearance: none;
   min-width: 0;
-  height: 44px;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  color: var(--lc-text);
+  height: var(--size-row);
+  margin: 0;
+  padding: 0 var(--space-7);
+  border: solid transparent;
+  border-width: var(--space-2) 0;
+  border-radius: var(--radius-panel) / calc(var(--radius-panel) + var(--space-2));
+  background: var(--well);
+  background-clip: padding-box;
+  color: var(--washi-bright);
   color-scheme: dark;
   font-family: var(--font-ui);
-  font-size: var(--text-lead);
-  font-weight: var(--weight-strong);
-  text-align: center;
-  text-overflow: ellipsis;
-  outline: none;
-}
-.lc-set-input.lc-num { font-family: var(--font-figure); font-size: var(--text-note); font-weight: var(--weight-soft); text-align: left; color: var(--ink-dim); }
-.lc-set-input::placeholder { color: var(--lc-dim); }
-/* An iPhone zooms into any field below 16px and the page stays zoomed. */
-@media (pointer: coarse), (max-width: 767px) {
-  .lc-set-input,
-  .lc-set-input.lc-num { font-size: var(--text-field); }
-}
-.lc-set:focus-within:has(.lc-set-input) { border-bottom-color: var(--lc-line); }
-
-.lc-stepper { flex: 1 1 0; display: grid; grid-template-columns: 48px minmax(0, 1fr) 48px; align-items: center; min-width: 0; }
-.lc-stepper-value { justify-content: center; font-size: var(--text-field); font-weight: var(--weight-strong); color: var(--lc-text); }
-.lc-stepper-value .lc-qty-unit { font-size: var(--text-small); color: var(--ink-secondary); }
-.lc-stepper-btn {
-  height: 44px;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--lc-text-2);
-  font-size: var(--text-headline);
+  /* An iPhone zooms into any field below 16px and the page stays zoomed. */
+  font-size: var(--text-field);
   font-weight: var(--weight-text);
-  line-height: 1;
+  text-align: left;
+  text-overflow: ellipsis;
+  outline: var(--space-1) solid transparent;
+}
+.lc-set-input { flex: 1 1 0; }
+.lc-set-input::-webkit-date-and-time-value { text-align: left; }
+.lc-set-input::placeholder,
+.lc-code-input::placeholder { color: var(--washi-quiet); opacity: 1; }
+.lc-set-input:focus,
+.lc-code-input:focus { box-shadow: inset 0 0 0 var(--space-1) var(--washi-bright); }
+
+/* --- start stack: two raised keys in a hollow, the number between them --- */
+.lc-stepper { flex: 1 1 0; display: flex; align-items: center; min-width: 0; height: var(--size-rail); padding: var(--space-2); border-radius: var(--radius-panel); background: var(--well); }
+.lc-stepper-value { flex: 1 1 0; min-width: 0; justify-content: center; font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-title); color: var(--washi-bright); }
+.lc-stepper-value .lc-qty-unit { font-size: var(--text-note); font-weight: var(--weight-soft); color: var(--washi-quiet); }
+.lc-stepper-btn {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--space-13);
+  height: var(--space-11);
+  padding: 0;
+  background: var(--key);
+  border: 0;
+  border-radius: var(--radius-ui);
+  box-shadow: var(--shadow-raised);
+  color: var(--washi-bright);
   cursor: pointer;
   touch-action: manipulation;
-  transition: color var(--dur-fast) ease, transform var(--dur-press) ease;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.lc-stepper-btn:hover:not(:disabled) { color: var(--lc-text); }
-.lc-stepper-btn:active:not(:disabled) { transform: scale(0.88); }
-.lc-stepper-btn:disabled { color: var(--ink-faint); cursor: default; }
-.lc-lobby .lc-stepper-btn:focus-visible { outline-offset: -6px; }
+.lc-stepper-btn::after { content: ''; position: absolute; inset: calc(-1 * var(--space-4)) 0; }
+.lc-stepper-btn:active:not(:disabled) { background: var(--key-press); transform: scale(0.94); }
+.lc-stepper-btn:disabled { background: var(--key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
+.lc-lobby .lc-stepper-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 0; }
+@media (hover: hover) {
+  .lc-stepper-btn:hover:not(:disabled) { background: var(--key-press); }
+}
 
-/* The folded line says what is behind it. */
-.lc-set--fold { width: 100%; padding: 0; background: none; border-width: 0 0 1px; border-radius: 0; text-align: left; cursor: pointer; }
-.lc-set--fold .lc-set-name { width: auto; }
-.lc-set-summary { flex: 1 1 0; min-width: 0; font-size: var(--text-small); text-align: right; white-space: nowrap; color: var(--lc-dim); }
-.lc-set--fold .kyoto-ui-icon { width: 14px; height: 14px; margin-right: var(--space-2); color: var(--lc-dim); transition: rotate var(--dur-slow) var(--lc-ease); }
-.lc-set--fold.is-open .kyoto-ui-icon { rotate: 180deg; }
-.lc-set--fold:hover .lc-set-name,
-.lc-set--fold:hover .kyoto-ui-icon { color: var(--lc-text); }
+/* --- the folded line says what is behind it; a recent table is a line to tap, too --- */
+.lc-set--fold,
+.lc-recent-row {
+  width: calc(100% + var(--space-8));
+  margin-inline: calc(-1 * var(--space-4));
+  padding: 0 var(--space-4);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-panel);
+  color: var(--washi-soft);
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
+}
+.lc-set--fold:active,
+.lc-recent-row:active:not(:disabled) { background: var(--well); transform: scale(0.98); }
 .lc-lobby .lc-set--fold:focus-visible,
-.lc-lobby .lc-recent-row:focus-visible { outline-offset: -3px; }
+.lc-lobby .lc-recent-row:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+@media (hover: hover) {
+  .lc-step-back:hover,
+  .lc-set--fold:hover,
+  .lc-recent-row:hover:not(:disabled) { color: var(--washi-bright); }
+}
+.lc-set--fold { justify-content: space-between; gap: var(--space-6); }
+.lc-fold-text { display: flex; flex-direction: column; min-width: 0; }
+.lc-set--fold .lc-set-name { width: auto; color: inherit; }
+.lc-set-summary { font-size: var(--text-note); line-height: 1.25; color: var(--washi-quiet); transition: opacity var(--dur-slow) var(--ease-glide); }
+.lc-set--fold.is-open .lc-set-summary { opacity: 0; }
+.lc-set--fold .lc-step-icon { transition: transform var(--dur-slow) var(--ease-glide); }
+.lc-set--fold.is-open .lc-step-icon { transform: rotate(180deg); }
+
+/* The options come with a short way down and leave quicker. */
+.lc-setup-more { animation: lc-more-in var(--dur-slow) var(--ease-glide) both; }
+.lc-setup-more.is-leaving { pointer-events: none; animation: lc-more-out var(--dur-leave) var(--ease-glide) forwards; }
+@keyframes lc-more-in {
+  from { opacity: 0; transform: translateY(var(--space-3)); }
+}
+@keyframes lc-more-out {
+  to { opacity: 0; transform: translateY(var(--space-3)); }
+}
 
 /* --- join by code --- */
-.lc-code { display: flex; flex-direction: column; padding-top: var(--space-6); border-bottom: 1px solid var(--ivory-22); transition: border-color var(--dur-fast) ease; }
-.lc-code:focus-within { border-bottom-color: var(--lc-line); }
-.lc-code.is-invalid { border-bottom-color: var(--accent-vermilion); }
-.lc-code-label { font-size: var(--text-note); color: var(--lc-dim); }
-.lc-code-input { width: 100%; height: 48px; padding: 0; background: none; border: 0; border-radius: 0; color: var(--lc-text); font-size: var(--text-headline); font-weight: var(--weight-strong); letter-spacing: var(--track-code); outline: none; }
+.lc-code { display: flex; flex-direction: column; gap: var(--space-1); }
+.lc-code-label { font-size: var(--text-note); color: var(--washi-quiet); }
+.lc-code-input { width: 100%; letter-spacing: var(--track-code); }
 .lc-lobby .lc-code-input { font-family: var(--font-mono); }
-.lc-code-input::placeholder { color: var(--lc-dim); }
-.lc-code + .lc-error { margin-top: var(--space-4); }
-.lc-recent-label { margin: var(--space-odd-18) 0 var(--space-1); font-size: var(--text-note); color: var(--lc-dim); }
+.lc-code.is-invalid .lc-code-input { box-shadow: inset 0 0 0 var(--space-1) var(--signal-loss); }
+.lc-code-says { min-height: calc(2.8 * var(--text-note)); margin-top: var(--space-1); }
+.lc-recent-label { margin: var(--space-4) 0 var(--space-1); font-size: var(--text-note); color: var(--washi-quiet); }
 .lc-recent { margin: 0; padding: 0; list-style: none; }
-.lc-recent-row { width: 100%; padding: 0; background: none; border-width: 0 0 1px; border-radius: 0; color: var(--ink-soft); font-size: var(--text-body); font-weight: var(--weight-text); text-align: left; cursor: pointer; }
-.lc-recent-code { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); color: var(--lc-dim); }
-.lc-recent-row .kyoto-ui-icon { width: 14px; height: 14px; margin-right: var(--space-1); rotate: -90deg; color: var(--lc-dim); }
-.lc-recent-row:hover { color: var(--lc-text); }
+.lc-recent-row { gap: var(--space-6); font-size: var(--text-field); font-weight: var(--weight-text); }
+.lc-recent-row:disabled { color: var(--washi-off); cursor: default; }
+.lc-recent-code { flex: 1 1 0; min-width: 0; overflow: hidden; text-align: right; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); color: var(--washi-quiet); }
+.lc-recent-row:disabled .lc-recent-code { color: inherit; }
+.lc-recent-row .lc-step-icon { width: 20px; height: 20px; }
 
-/* --- phones, upright: one column; heading and button stay, only the lines in between scroll when they must --- */
+/* --- phones, upright: one column; heading and button stay, the lines in between scroll under the foot --- */
 @media (max-width: 767px) and (orientation: portrait) {
-  .lc-paths-pair .lc-ghost,
-  .lc-setup-actions .lc-ghost { min-width: 0; padding: 0 var(--space-4); }
-  .lc-paths .lc-cta,
-  .lc-setup-actions .lc-cta { flex: 1 1 0; min-width: 0; height: 48px; padding: 0 var(--space-6); font-size: var(--text-lead); }
-  .lc-paths .lc-cta { flex: none; }
-  .lc-setup { display: flex; flex-direction: column; align-items: stretch; gap: var(--space-3); }
-  .lc-setup-side { flex: none; gap: var(--space-1); padding: 0; }
-  .lc-setup-body { flex: 0 1 auto; gap: var(--space-7); padding: 0; border-left: 0; }
-  .lc-setup-actions.is-pair .lc-ghost { flex: 1 1 0; height: 48px; font-size: var(--text-lead); }
+  /* The keyboard lies over the page (visualViewportVars.ts): the step stands on top of it. Without one this is 0. */
+  .lc-dock--step {
+    --keys: max(0px, calc(var(--app-h) - var(--vv-top, 0px) - var(--vv-h, var(--app-h))));
+    margin-bottom: var(--keys);
+    max-height: calc(var(--app-h) - var(--lobby-top, 64px) - 22px - var(--keys));
+  }
+  /* Seven lines, whatever is chosen: the tray keeps its height when lines come, go or unfold. */
+  .lc-dock--step[data-step='create'] .lc-set-list { height: calc(7 * var(--size-row) + var(--space-4)); }
+  .lc-setup { --list-min: calc(var(--size-row) + var(--space-8)); display: flex; flex-direction: column; align-items: stretch; }
+  /* Where room runs out (keyboard), the list gives first and the question above it after that. */
+  .lc-setup-side { flex: 0 1 auto; gap: var(--space-2); min-height: calc(var(--size-row) + var(--space-2)); padding: 0 0 var(--space-4); overflow-x: visible; overflow-y: clip; }
+  .lc-setup-body { flex: 0 1000 auto; gap: 0; min-height: calc(var(--list-min) + var(--size-main)); padding: 0; border-left: 0; }
+  .lc-setup-side .lc-step-title { font-size: var(--text-display); }
+  .lc-setup .lc-pane-note { color: var(--washi-quiet); }
+  .lc-set-list { flex: 0 1 auto; min-height: var(--list-min); margin-inline: calc(-1 * var(--space-8)); padding: 0 var(--space-8) var(--space-4); }
+  /* The lines go out softly under the foot, in the colour of the tray. */
+  .lc-setup-actions { position: relative; flex-wrap: wrap; gap: var(--space-4); }
+  .lc-setup-actions::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: var(--space-6); background: linear-gradient(180deg, transparent, var(--tray)); pointer-events: none; }
+  .lc-setup-actions > .lc-error { flex: 1 1 100%; }
+  .lc-setup-actions .lc-cta,
+  .lc-setup-actions .lc-ghost { flex: 1 1 0; min-width: 0; height: var(--size-main); padding: 0 var(--space-4); border-radius: var(--radius-panel); font-size: var(--text-name); }
   /* The last row of the menu runs parallel to the round corners of the screen. */
-  .lc-paths > :last-child > .lc-cta:last-child,
-  .lc-setup-actions > :first-child { border-bottom-left-radius: max(var(--radius-fine), var(--radius-foot)); }
-  .lc-paths > :last-child > .lc-cta:last-child,
-  .lc-setup-actions > :last-child { border-bottom-right-radius: max(var(--radius-fine), var(--radius-foot)); }
-  .lc-set { min-height: 48px; }
+  .lc-setup-actions > button:first-of-type { border-bottom-left-radius: max(var(--radius-panel), var(--radius-foot)); }
+  .lc-setup-actions > button:last-of-type { border-bottom-right-radius: max(var(--radius-panel), var(--radius-foot)); }
 }
-@media (max-width: 374px) {
-  .lc-set { gap: var(--space-3); }
-  .lc-set-name { width: 84px; }
-  .lc-rail-option { font-size: var(--text-body); }
+@media (max-width: 374px) and (orientation: portrait), (max-width: 767px) and (max-height: 759px) and (orientation: portrait) {
+  .lc-setup-side .lc-step-title { font-size: var(--text-headline); }
 }
 
+@media (max-width: 374px) {
+  .lc-set > .lc-rail > button { font-size: var(--text-body); }
+}
+@media (max-width: 359px) {
+  .lc-set-name { font-size: var(--text-small); }
+  .lc-set-note { font-size: var(--text-micro); }
+}
 @media (max-width: 340px) {
   /* 320px: five seats still get 44px each. */
-  .lc-set { gap: 0; }
-  .lc-set-name { width: 68px; font-size: var(--text-note); }
-  .lc-set-note { font-size: var(--text-micro); }
-  .lc-set--fold .kyoto-ui-icon { margin-left: var(--space-3); }
-  .lc-set-summary { line-height: 1.3; white-space: normal; text-wrap: balance; }
+  .lc-set > .lc-rail { padding-inline: var(--space-1); }
 }
 
-/* --- phones on their side: two columns in the low room, tighter lines --- */
+/* --- phones on their side: two columns in the low room --- */
 @media (max-height: 520px) and (orientation: landscape) {
   .lc-dock--step { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); }
   /* As tall with the options folded as with them open: the left half stands still. */
@@ -242,15 +265,17 @@
   /* The settings take the whole height of their half; the button stands below the question on the left. */
   .lc-setup:has(.lc-set-list) { grid-template-rows: minmax(0, 1fr) auto; }
   .lc-setup-body:has(.lc-set-list) { display: contents; }
-  .lc-set-list { grid-area: 1 / 2 / span 2; padding-left: clamp(var(--space-9), 3.4vw, var(--space-13)); border-left: 1px solid var(--lc-hair); }
+  .lc-set-list { grid-area: 1 / 2 / span 2; margin-inline: 0; padding-inline: clamp(var(--space-9), 3.4vw, var(--space-13)) var(--space-4); border-left: 1px solid var(--lc-hair); }
   .lc-set-list + .lc-setup-actions { grid-area: 2 / 1; margin-right: clamp(var(--space-9), 3.4vw, var(--space-13)); }
   .lc-set-list + .lc-setup-actions .lc-cta { flex: 1 1 0; }
 }
 
-
 @media (prefers-reduced-motion: reduce) {
-  .lc-setup { animation: none; }
-  .lc-rail-option::after,
-  .lc-set--fold .kyoto-ui-icon,
-  .lc-step-back .kyoto-ui-icon { transition: none; }
+  .lc-setup,
+  .lc-setup .lc-error,
+  .lc-setup-more,
+  .lc-setup-actions .lc-cta[aria-busy='true'] > span { animation: none; }
+  .lc-setup-more.is-leaving { animation: lc-more-out 1ms forwards; }
+  .lc-set-summary,
+  .lc-set--fold .lc-step-icon { transition: none; }
 }

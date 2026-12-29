@@ -471,6 +471,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const askNameFor = joinSeat ?? conn.nameRefusal?.seatIndex ?? null;
   const joinDialog = askNameFor !== null && (
     <JoinDialog
+      key="join"
       seatIndex={askNameFor}
       problem={conn.nameRefusal?.message}
       startingStack={state.config.startingStack}
@@ -487,12 +488,12 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const windows = (
     <>
-      {joinDialog}
+      <AnimatePresence>{joinDialog}</AnimatePresence>
       {competitiveLayer}
       {inviteFriends}
       {sharing.window}
       {playerWindow}
-      {qrOpen && <QrWindow code={inviteCode} onClose={() => setQrOpen(false)} />}
+      <AnimatePresence>{qrOpen && <QrWindow key="qr" code={inviteCode} onClose={() => setQrOpen(false)} />}</AnimatePresence>
       {evening.recap}
     </>
   );

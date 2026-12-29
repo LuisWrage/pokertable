@@ -1,14 +1,23 @@
-/* Kyoto Indigo: the one list of colours, corners, shadows, type and motion. Every other stylesheet reads from here.
-   No gold, no brass, no glass, no pills. */
+/* Kyoto Indigo, "Klare Ebenen": the one list of colours, corners, shadows, type and motion. Every other stylesheet
+   reads from here. Three brightnesses carry the interface: the room (--well), the one large tray (--tray) and what a
+   finger can take hold of (--key). Brightness separates them, not lines. No gold, no brass, no glass, no pills. */
 :root {
-  /* Surfaces, dark to light. Plates and sheets step in tone, their edges stay near-invisible. */
+  /* Surfaces, dark to light */
   --bg-stone: #121316;
   --surface-deep: #0D0F13;
-  --surface-sheet: #111318;
+  --surface-sheet: #101318;
   --surface-0: #161920;
   --surface-1: #1D212B;
-  --surface-2: #242935;
+  --surface-2: #242832;
   --surface-3: #2E3440;
+  /* The three levels: what is sunk in (rails, slider track, fields), the tray with its wooden edge on top, and keys
+     at rest, under the finger and switched off. */
+  --well: var(--surface-sheet);
+  --tray: var(--surface-2);
+  --tray-edge: #5B5449;
+  --key: #414754;
+  --key-press: #353A46;
+  --key-off: #2A2E39;
   --indigo: #24344C;
   /* The dark behind things: shadow of cards and chips, and the room that sinks away around the table. */
   --shade: #04080E;
@@ -21,9 +30,13 @@
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.12);
 
-  /* Warm ink: washi and hinoki */
+  /* Warm ink: washi and hinoki. On tray and rail: bright for the main text, soft for the second, quiet for what stands
+     beside it, off for what is switched off. */
   --white: #FFFFFF;
   --washi-bright: #F4EEE5;
+  --washi-soft: #CFC8BA;
+  --washi-quiet: #B4AFA6;
+  --washi-off: #858278;
   --washi-ivory: #EDE6D8;
   --washi-dim: #DAD2C5;
   --hinoki-pale: #E4D6BF;
@@ -38,8 +51,8 @@
   --ivory-07: color-mix(in srgb, var(--washi-ivory) 7%, transparent);
   --ivory-04: color-mix(in srgb, var(--washi-ivory) 4%, transparent);
 
-  /* Cool ink, bright to faint. --ink-muted is the darkest one for text that must be read (4.5:1 on every plate);
-     --ink-faint is for separators, placeholders and switched-off things. */
+  /* Cool ink, bright to faint. --ink-muted is the darkest one for text that must be read (4.5:1 up to --surface-1; the
+     tray takes the washi inks); --ink-faint is for separators, placeholders and switched-off things. */
   --ink-bright: #EFF2F6;
   --ink-soft: #DBDFE7;
   --ink-mid: #C4CAD4;
@@ -82,38 +95,53 @@
   --paper-ink-faint: #525B69;
   --paper-seal: #9A3325;
 
-  /* Action buttons (desktop console, docked column, phone dock) */
-  --action-fold: #A8433A;
-  --action-fold-edge: rgba(255, 214, 208, 0.2);
-  --action-fold-hover: #B34C42;
-  --action-fold-press: #8E362E;
-  --action-call: #3875AB;
-  --action-call-edge: rgba(214, 234, 252, 0.22);
-  --action-call-hover: #3F7FB8;
-  --action-call-press: #2F6392;
-  --action-raise: #B5561C;
-  --action-raise-edge: rgba(255, 226, 200, 0.22);
-  --action-raise-hover: #C05E22;
-  --action-raise-press: #984616;
+  /* The one light button of a view: here it goes on */
+  --action-next: var(--washi-ivory);
+  --action-next-press: #D5CCBB;
+  --action-next-ink: #15181E;
+  /* Action buttons (desktop console, docked column, phone dock): matte faces, their edge is clear */
+  --action-fold: #9E3F37;
+  --action-fold-edge: rgba(255, 255, 255, 0);
+  --action-fold-hover: #A8463D;
+  --action-fold-press: #83332C;
+  --action-call: #2F6699;
+  --action-call-edge: rgba(255, 255, 255, 0);
+  --action-call-hover: #3670A5;
+  --action-call-press: #265480;
+  --action-raise: #AF521C;
+  --action-raise-edge: rgba(255, 255, 255, 0);
+  --action-raise-hover: #B95A23;
+  --action-raise-press: #924416;
   /* Friends and invitations (luis, 2026-12-24: "grüne Schaltfläche") */
   --action-friend: #2C7554;
   --action-friend-hover: #32805D;
   --action-friend-press: #246246;
-  --action-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.32);
+  --action-shadow: var(--shadow-raised);
   --action-shadow-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.38);
 
-  /* Corners */
+  /* Corners. The last three are concentric, inner = outer minus the distance between them: the face that glides inside
+     a rail, a button or field, the tray. */
   --radius-fine: 3px;
   --radius-tag: 4px;
   --radius-card: 5px;
-  --radius-ui: 6px;
-  --radius-panel: 8px;
-  --radius-sheet: 10px;
+  --radius-ui: 10px;
+  --radius-panel: 14px;
+  --radius-sheet: 24px;
   /* A phone with a home bar has round screen corners. What stands at its foot follows them: the outer lower corners of
      the last row of buttons, their distance to the sides, and the light at the edge. All zero on a screen with corners. */
   --screen-corner: calc(env(safe-area-inset-bottom, 0px) * 1.6);
   --radius-foot: min(20px, env(safe-area-inset-bottom, 0px) * 0.6);
-  --foot-side: min(18px, env(safe-area-inset-bottom, 0px) * 0.53);
+  --foot-side: min(16px, env(safe-area-inset-bottom, 0px) * 0.53);
+
+  /* Heights: a rail, a line of a list, the light main button, an action button */
+  --size-rail: 40px;
+  --size-row: 48px;
+  --size-main: 56px;
+  --size-action: 60px;
+
+  /* The tray with its wooden edge on top, and whatever lies raised on it */
+  --shadow-tray: inset 0 1.5px 0 var(--tray-edge), 0 -12px 32px rgba(0, 0, 0, 0.5);
+  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.45);
 
   /* Shadows: small knobs, chips of text, things that float above the table, dialogs; and the halo of text on stone */
   --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -141,8 +169,9 @@
   --text-shadow-soft: 0 1px 6px rgba(0, 0, 0, 0.7);
   --text-shadow-strong: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0.65);
 
-  /* Type: DM Sans for words, IBM Plex Mono with tabular figures for numbers and codes */
+  /* Type: DM Sans for words and, with figures of equal width, for numbers. IBM Plex Mono only for room codes. */
   --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-figure: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   /* Steps of size. A name says the step, not the pixels, so a value can change without a wrong name. */
@@ -155,13 +184,13 @@
   --text-lead: 15px;
   /* Fields never go below 16px: iOS zooms into smaller ones. */
   --text-field: 16px;
-  --text-name: 18px;
+  --text-name: 17px;
   --text-title: 20px;
-  --text-headline: 22px;
+  --text-headline: 24px;
   --text-display-s: 26px;
   --text-display: 28px;
   --text-display-l: 32px;
-  --text-figure: 38px;
+  --text-figure: 34px;
   --text-figure-l: 56px;
   /* The line above the table, growing with the window */
   --text-turn: clamp(17px, 1.45vw, 21px);
@@ -238,8 +267,9 @@
   /* Something goes: shorter than it came. */
   --dur-leave: 160ms;
   --dur-base: 180ms;
-  --dur-slow: 240ms;
-  --dur-sheet: 260ms;
+  /* A face glides to its place in a rail, and the tray comes. */
+  --dur-slow: 220ms;
+  --dur-sheet: 280ms;
   --dur-card: 300ms;
   --dur-room: 460ms;
   --dur-beat: 560ms;
@@ -290,4 +320,17 @@
 }
 @media (max-height: 520px) {
   :root { --hud-edge-x: 14px; --hud-edge-top: 10px; --hud-edge-bottom: 12px; }
+}
+/* Whoever asks the system for more contrast: quiet ink comes forward, lines and the edge of the tray can be seen. */
+@media (prefers-contrast: more) {
+  :root {
+    --washi-soft: #E6DFD2;
+    --washi-quiet: #D8D1C4;
+    --ink-dim: #D3D8E0;
+    --ink-secondary: #C6CCD6;
+    --ink-muted: #B8BFCA;
+    --line: rgba(255, 255, 255, 0.28);
+    --line-strong: rgba(255, 255, 255, 0.42);
+    --tray-edge: #A89C88;
+  }
 }

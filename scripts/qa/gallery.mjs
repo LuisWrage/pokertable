@@ -411,7 +411,7 @@ const SCENES = {
 /** The drawn benchmark of the table (.claude/rules/kyoto-visual-lock.md), to lay beside the real one. Not part of "all". */
 const blueprint = async (ctx) => {
   const page = await ctx.open();
-  await page.goto(new URL('../../preview/kyoto-indigo-live-blueprint.html', import.meta.url).href);
+  await page.goto(new URL('../../preview/modernisierung/entwurf-b.html', import.meta.url).href);
   await settle(page, 400);
   return page;
 };

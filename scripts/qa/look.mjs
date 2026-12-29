@@ -45,8 +45,9 @@ const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(li
   }];
 })), selectors);
 
-/** Everything visible that breaks a rule for the whole screen: round corners on a panel or button, glass. */
-const strays = (page, root) => page.evaluate((selector) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
+/** The corners there are (--radius-* in design-tokens.css): everything visible has one of them, and nothing is glass. */
+const CORNERS = [0, 3, 4, 5, 10, 14, 24];
+const strays = (page, root) => page.evaluate(({ selector, corners }) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
   if (r.width < 24 || r.height < 16 || cs.visibility === 'hidden') return [];
@@ -56,10 +57,10 @@ const strays = (page, root) => page.evaluate((selector) => [...document.querySel
   const isCircle = cs.borderTopLeftRadius.endsWith('%') || radius * 2 >= Math.min(r.width, r.height) - 1;
   const isPicture = el.closest('[data-qa="lobby-stage"], .lc-exhibit, .kyoto-switch') !== null;
   return [
-    ...(painted && radius > 4 && !isCircle && !isPicture ? [`corner of ${radius}px on ${name}`] : []),
+    ...(painted && !corners.includes(radius) && !isCircle && !isPicture ? [`corner of ${radius}px on ${name}`] : []),
     ...(cs.backdropFilter && cs.backdropFilter !== 'none' ? [`glass on ${name}`] : []),
   ];
-}), root);
+}), { selector: root, corners: CORNERS });
 
 async function lobby(w, h) {
   const at = `lobby ${w}x${h}`;
@@ -71,12 +72,16 @@ async function lobby(w, h) {
   };
 
   await open('casual');
-  let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane:not(.lc-today) .lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav-item.is-active .lc-nav-word::after', '.lc-cta']);
-  for (const s of ['.lc-top', '.lc-dock-wrap', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
+  let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane:not(.lc-today) .lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav .rail-mark', '.lc-cta']);
+  for (const s of ['.lc-top', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
+  const upright = w < 768 && h > w;
+  check(at, l['.lc-dock-wrap'].ground === upright, 'the menu is a tray on a phone held upright, and only there');
   if (w > 900 && h > 520) check(at, l['.lc-top'].height === 64, `the head line is 64px high, not ${l['.lc-top'].height}`);
   check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane:not(.lc-today) .lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane:not(.lc-today) .lc-pane-title'].left})`);
   check(at, Math.abs(w - l['.lc-status'].right - l['.lc-brand'].left) <= 1, `left and right edge are equal (${l['.lc-brand'].left} and ${w - l['.lc-status'].right})`);
-  check(at, l['.lc-nav-item.is-active .lc-nav-word::after'].cssHeight === '2px', 'the open room is marked by a 2px stroke');
+  const mark = l['.lc-nav .rail-mark'];
+  const chosen = l['.lc-nav-item.is-active'];
+  check(at, mark.ground && Math.abs(mark.left - chosen.left) <= 1 && Math.abs(mark.width - chosen.width) <= 1, `the plate of the rail lies under the open room (${mark.left}, ${mark.width} and ${chosen.left}, ${chosen.width})`);
   check(at, l['.lc-nav-item.is-active'].color !== l['.lc-nav-item:not(.is-active)'].color, 'the open room is brighter than the others');
 
   await open('competitive');
@@ -84,7 +89,7 @@ async function lobby(w, h) {
   check(at, !l['.lc-tier'].ground && l['.lc-tier'].edges === 'Bottom', 'a stake is a plain line with a hairline below, not a box');
   check(at, l['.lc-tier.is-active::before'].cssHeight === '2px', 'the chosen stake is underlined by a 2px stroke');
   check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
-  check(at, /IBM Plex Mono/.test(l['.lc-qty .lc-num'].font) && /DM Sans/.test(l['.lc-qty-unit'].font), 'number in mono, unit in DM Sans');
+  check(at, /^"?DM Sans/.test(l['.lc-qty .lc-num'].font) && /^"?DM Sans/.test(l['.lc-qty-unit'].font), 'number and unit in DM Sans');
   check(at, l['.lc-qty'].gap === '4px', 'number and unit stand 4px apart');
   check(at, l['.lc-cta'].height >= 44, `the main button is at least 44px high, not ${l['.lc-cta'].height}`);
   if (w > 900) check(at, l['.lc-cta'].width <= l['.lc-dock--competitive'].width / 3, 'the main button is not as wide as the menu');

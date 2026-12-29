@@ -19,13 +19,15 @@ html:has(.m-room) body {
 .m-room {
   --m-hud-h: 44px;
   --m-dock-h: 66px;
+  /* Free below the dock: the home bar, or a little air. The amount tray runs down through it. */
+  --m-foot: max(var(--space-5), env(safe-area-inset-bottom, 0px));
   position: fixed;
   inset: 0 0 auto 0;
   height: var(--app-h);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: max(var(--space-3), env(safe-area-inset-top, 0px)) 0 max(var(--space-5), env(safe-area-inset-bottom, 0px));
+  padding: max(var(--space-3), env(safe-area-inset-top, 0px)) 0 var(--m-foot);
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: manipulation;
@@ -82,7 +84,7 @@ html:has(.m-room) body {
   z-index: var(--layer-hud);
   flex: 0 0 var(--m-hud-h);
   height: var(--m-hud-h);
-  padding: 0 max(var(--space-2), env(safe-area-inset-right, 0px)) 0 max(var(--space-2), env(safe-area-inset-left, 0px));
+  padding: 0 max(var(--space-3), env(safe-area-inset-right, 0px)) 0 max(var(--space-3), env(safe-area-inset-left, 0px));
   display: grid;
   /* The status is centred; long blinds push it aside instead of running under the invite button. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
@@ -98,18 +100,21 @@ html:has(.m-room) body {
 .m-hud-blinds {
   height: 44px;
   min-width: 44px;
-  padding: 0 var(--space-4);
+  padding: 0 var(--space-4) 0 var(--space-5);
   border: 0;
+  border-radius: var(--radius-panel);
   background: none;
   color: var(--washi-bright);
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
-  font-size: var(--text-lead);
-  font-weight: var(--weight-strong);
+  font-size: var(--text-name);
+  font-weight: var(--weight-title);
   /* The line of the status beside it: both stand on one baseline. */
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
 .m-hud-blinds.is-bb { color: var(--white); }
 .m-hud-blinds.is-long { padding: 0 var(--space-3); font-size: var(--text-small); }
@@ -123,15 +128,20 @@ html:has(.m-room) body {
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-panel);
   background: transparent;
-  color: var(--washi-dim);
+  color: var(--washi-bright);
   cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.m-icon:active { background: var(--surface-1); }
+.m-icon:active, .m-hud-blinds:active { background: var(--well); transform: scale(0.94); }
 .m-icon.is-done { color: var(--signal-win-soft); }
-.m-icon .kyoto-ui-icon { width: 20px; height: 20px; vertical-align: 0; }
-.m-icon:focus-visible, .m-hud-blinds:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 1px; }
+.m-icon .kyoto-ui-icon { width: 24px; height: 24px; vertical-align: 0; }
+.m-icon:focus-visible, .m-hud-blinds:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .m-icon, .m-hud-blinds { transition: none; }
+}
 /* The shared turn banner sits in the HUD line instead of floating. */
 .m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; min-width: 0; }
 /* One line between the buttons, with air at its ends for the pulse of the own turn: a part without room falls to the next line, and that one is cut off. */
@@ -139,7 +149,9 @@ html:has(.m-room) body {
 .m-hud .kyoto-turn-text > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .m-hud .kyoto-turn-text > .kyoto-hero-turn-pulse { overflow: visible; }
 .m-hud .kyoto-turn-text.is-hero,
-.m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-body); font-weight: var(--weight-title); }
+.m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-lead); font-weight: var(--weight-title); }
+/* The own turn is as large as the blinds beside it; a name in "... ist am Zug" needs the smaller step. */
+.m-hud .kyoto-turn-text.is-hero { font-size: var(--text-name); }
 .m-hud .kyoto-turn-text.is-phase,
 .m-hud .kyoto-turn-text.is-result { font-size: var(--text-note); }
 

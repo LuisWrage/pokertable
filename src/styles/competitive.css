@@ -35,7 +35,7 @@
   height: 44px;
   background: var(--ink-bright);
   border: none;
-  border-radius: var(--radius-sheet);
+  border-radius: var(--radius-panel);
   color: var(--surface-sheet);
   font-family: var(--font-ui);
   font-size: var(--text-lead);
@@ -86,7 +86,7 @@
   padding: var(--space-10);
   background: var(--surface-0);
   border: 1px solid var(--line);
-  border-radius: var(--radius-sheet);
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow-dialog);
   color: var(--ink-bright);
   font-family: var(--font-ui);
@@ -152,7 +152,7 @@
   padding: var(--space-5) var(--space-6);
   background: var(--surface-0);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sheet);
+  border-radius: var(--radius-panel);
   box-shadow: var(--shadow-float);
   color: var(--ink-bright);
   font-family: var(--font-ui);
@@ -226,7 +226,7 @@
   padding: var(--space-odd-3) var(--space-5);
   background: color-mix(in srgb, var(--surface-0) 87%, transparent);
   border: 1px solid var(--line);
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-tag);
   text-shadow: none;
 }
 .hud-room.is-competitive .kyoto-stage .kyoto-hand-plate:hover,
