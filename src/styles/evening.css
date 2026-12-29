@@ -80,8 +80,8 @@
 .hud-waiting-ways .hud-btn--quiet { background: var(--plate); color: var(--washi-ivory); }
 /* Upright, the side stools leave a narrow piece of cloth: one below the other. */
 /* The line starts where a single one would stand, clear of the board. */
-.kyoto-stage.is-portrait .m-overlay:has(.is-invite) { translate: -50% -20px; }
-.is-portrait .hud-waiting-ways { flex-direction: column; min-width: 164px; }
+.kyoto-stage.is-portrait .m-overlay:has(.is-invite) { translate: -50% -38px; }
+.is-portrait .hud-waiting-ways { flex-direction: column; min-width: 148px; }
 /* Low and wide there is room for one line between the board and the own chips. */
 @media (max-height: 520px) and (orientation: landscape) {
   .hud-waiting.is-invite > p, .hud-waiting-ways .hud-btn--quiet { display: none; }

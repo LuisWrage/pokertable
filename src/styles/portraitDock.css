@@ -8,7 +8,7 @@
   flex: 0 0 auto;
   min-height: var(--m-dock-h);
   box-sizing: border-box;
-  padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
+  padding: 0 max(10px, var(--foot-side));
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -58,6 +58,9 @@
   transition: background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, transform var(--dur-press) ease, filter var(--dur-fast) ease;
   -webkit-tap-highlight-color: transparent;
 }
+/* The row at the foot of the screen runs parallel to its round corners. */
+:is(.m-actions, .m-dock--pre) > :first-child { border-bottom-left-radius: max(var(--radius-panel), var(--radius-foot)); }
+:is(.m-actions, .m-dock--pre) > :last-child { border-bottom-right-radius: max(var(--radius-panel), var(--radius-foot)); }
 .m-btn-amt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-13); font-weight: 600; }
 .m-btn--fold { background: var(--action-fold); border: 1px solid var(--action-fold-edge); }
 .m-btn--call { background: var(--action-call); border: 1px solid var(--action-call-edge); }

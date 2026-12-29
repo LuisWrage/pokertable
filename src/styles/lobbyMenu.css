@@ -252,7 +252,7 @@
   .lc-hero-buyin { gap: 16px; }
   .lc-buyin-value { min-width: 84px; }
   .lc-scale { flex: 1 1 auto; width: auto; }
-  .lc-hero-play .lc-cta { height: 48px; font-size: var(--text-15); }
+  .lc-hero-play .lc-cta { height: 48px; border-radius: var(--radius-fine) var(--radius-fine) max(var(--radius-fine), var(--radius-foot)) max(var(--radius-fine), var(--radius-foot)); font-size: var(--text-15); }
   .lc-hero-note { flex: 1 1 100%; justify-content: flex-start; min-height: 16px; padding: 0; }
 }
 

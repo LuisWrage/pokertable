@@ -110,6 +110,11 @@
   --radius-ui: 6px;
   --radius-panel: 8px;
   --radius-sheet: 10px;
+  /* A phone with a home bar has round screen corners. What stands at its foot follows them: the outer lower corners of
+     the last row of buttons, their distance to the sides, and the light at the edge. All zero on a screen with corners. */
+  --screen-corner: calc(env(safe-area-inset-bottom, 0px) * 1.6);
+  --radius-foot: min(20px, env(safe-area-inset-bottom, 0px) * 0.6);
+  --foot-side: min(18px, env(safe-area-inset-bottom, 0px) * 0.53);
 
   /* Shadows: small knobs, chips of text, things that float above the table, dialogs; and the halo of text on stone */
   --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);

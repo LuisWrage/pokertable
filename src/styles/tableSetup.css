@@ -261,6 +261,11 @@
   .lc-setup-side { flex: none; gap: 2px; padding: 0; }
   .lc-setup-body { flex: 0 1 auto; gap: 14px; padding: 0; border-left: 0; }
   .lc-setup-actions.is-pair .lc-ghost { flex: 1 1 0; height: 48px; font-size: var(--text-15); }
+  /* The last row of the menu runs parallel to the round corners of the screen. */
+  .lc-paths > :last-child > .lc-cta:last-child,
+  .lc-setup-actions > :first-child { border-bottom-left-radius: max(var(--radius-fine), var(--radius-foot)); }
+  .lc-paths > :last-child > .lc-cta:last-child,
+  .lc-setup-actions > :last-child { border-bottom-right-radius: max(var(--radius-fine), var(--radius-foot)); }
   .lc-set { min-height: 48px; }
 }
 /* A short phone keeps its table: one line of today is enough. */

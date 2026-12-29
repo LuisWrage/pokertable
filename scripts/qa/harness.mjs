@@ -259,7 +259,8 @@ export async function launch() {
 /**
  * New page at a CSS-pixel size; `touch` emulates a phone (coarse pointer, touch events). `floppy`: he `waits` beside
  * the seat of somebody who knows the game, `explains` it to somebody who has never played, or is switched `off`.
- * `suits`: the card colours somebody has chosen before; null lets Floppy ask.
+ * `suits`: the card colours somebody has chosen before; null lets Floppy ask. QA_SAFE="62,0,34,0" keeps the notch and
+ * the home bar of an iPhone free (top, right, bottom, left), as in the app.
  */
 export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ? true : false, dpr = 1, reducedMotion = 'no-preference', floppy = 'waits', suits = 'classic' } = {}) {
   const context = await browser.newContext({
@@ -274,6 +275,10 @@ export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ?
     if (!localStorage.getItem('pokerclub:suit-colors')) localStorage.setItem('pokerclub:suit-colors', colors);
   }, suits);
   const page = await context.newPage();
+  if (process.env.QA_SAFE) {
+    const [top, right, bottom, left] = process.env.QA_SAFE.split(',').map(Number);
+    await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left } });
+  }
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e)));
   page.on('console', (m) => {
