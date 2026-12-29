@@ -38,7 +38,8 @@ const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(li
   const clear = (c) => c === 'transparent' || /,\s*0\)$/.test(c);
   return [key, {
     box: !clear(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || ['Top', 'Right', 'Bottom', 'Left'].some((s) => parseFloat(cs[`border${s}Width`]) > 0),
-    left: r.left, right: r.right, width: r.width, height: r.height, cssHeight: cs.height, cssWidth: cs.width,
+    edges: ['Top', 'Right', 'Bottom', 'Left'].filter((s) => parseFloat(cs[`border${s}Width`]) > 0).join(),
+    ground: !clear(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none', left: r.left, right: r.right, width: r.width, height: r.height, cssHeight: cs.height, cssWidth: cs.width,
     color: cs.color, background: cs.backgroundColor, radius: parseFloat(cs.borderTopLeftRadius) || 0, shadow: cs.boxShadow,
     font: cs.fontFamily, size: cs.fontSize, weight: cs.fontWeight, gap: cs.columnGap, filter: cs.filter, transform: cs.transform, position: cs.position,
   }];
@@ -79,9 +80,9 @@ async function lobby(w, h) {
   check(at, l['.lc-nav-item.is-active'].color !== l['.lc-nav-item:not(.is-active)'].color, 'the open room is brighter than the others');
 
   await open('competitive');
-  l = await looks(page, ['.lc-brand', '.lc-tier', '.lc-tier.is-active::before', '.lc-tier.is-locked', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit', '.lc-signet']);
-  check(at, !l['.lc-tier'].box, 'a stake is a plain line, not a box');
-  check(at, l['.lc-tier.is-active::before'][w > 767 ? 'cssWidth' : 'cssHeight'] === '2px', 'the chosen stake carries a 2px stroke');
+  l = await looks(page, ['.lc-brand', '.lc-tier', '.lc-tier.is-active::before', '.lc-tier.is-locked', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
+  check(at, !l['.lc-tier'].ground && l['.lc-tier'].edges === 'Bottom', 'a stake is a plain line with a hairline below, not a box');
+  check(at, l['.lc-tier.is-active::before'].cssHeight === '2px', 'the chosen stake is underlined by a 2px stroke');
   check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
   check(at, /IBM Plex Mono/.test(l['.lc-qty .lc-num'].font) && /DM Sans/.test(l['.lc-qty-unit'].font), 'number in mono, unit in DM Sans');
   check(at, l['.lc-qty'].gap === '4px', 'number and unit stand 4px apart');
@@ -99,7 +100,7 @@ async function lobby(w, h) {
     l = await looks(page, ['.lc-sheet', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
     check(`${at} ${view}`, !l['.lc-sheet'].box, 'no sheet stands in front of the room');
     check(`${at} ${view}`, l['.lc-sheet'].width <= width, `at most ${width}px wide`);
-    check(`${at} ${view}`, l['.lc-room'].filter === 'brightness(0.28)' && l['.lc-room'].transform.startsWith('matrix(0.985'), `the room behind is dimmed (${l['.lc-room'].filter})`);
+    check(`${at} ${view}`, l['.lc-room'].filter === 'brightness(0.46)' && l['.lc-room'].transform.startsWith('matrix(0.985'), `the room behind is dimmed (${l['.lc-room'].filter})`);
     if (view === 'rangliste') {
       check(at, l['.lc-row:not(.is-you)'].radius === 0 && l['.lc-row:not(.is-you)'].shadow === 'none', 'a place in the ranking is a line, not a card');
       check(at, /2px 0px 0px 0px inset/.test(l['.lc-row.is-you'].shadow), 'the own place carries a 2px stroke');
@@ -117,7 +118,7 @@ async function result(w, h) {
   await settle(page, 2500);
   const l = await looks(page, ['.lc-result', '.lc-result-column', '.lc-result-rp', '.lc-result-rp-value', '.lc-result-rp-unit', '.lc-result-track', '.lc-result-continue', '.lc-result-strip > div:nth-child(1)', '.lc-result-strip > div:nth-child(2)', '.lc-result-strip > div:nth-child(3)']);
   const root = l['.lc-result'];
-  check(at, root.position === 'fixed' && root.width === w && root.height === h && /^color\(srgb 0\.035\d* 0\.043\d* 0\.058\d* \/ 0\.9\)$/.test(root.background), 'fills the screen on one dark ground');
+  check(at, root.position === 'fixed' && root.width === w && root.height === h && /^color\(srgb 0\.035\d* 0\.043\d* 0\.058\d* \/ 0\.4\)$/.test(root.background), 'fills the screen, the room stays as a shadow behind it');
   check(at, !l['.lc-result-column'].box, 'the column has no frame');
   if (w <= 520 || h > 520) check(at, l['.lc-result-column'].width <= 480, 'the column is at most 480px wide');
   for (const stray of await strays(page, '.lc-result')) check(at, false, stray);
@@ -131,7 +132,9 @@ async function result(w, h) {
   check(at, l['.lc-result-track'].height === 4, 'the line to the next rank is 4px high');
   const strip = [1, 2, 3].map((n) => l[`.lc-result-strip > div:nth-child(${n})`]);
   check(at, strip.every((s) => Math.abs(s.width - strip[0].width) <= 1.5 && s.height === strip[0].height), 'three equal figures side by side');
-  check(at, l['.lc-result-continue'].height >= 44 && l['.lc-result-continue'].width < l['.lc-result-column'].width * 0.8, 'a compact button');
+  const foot = l['.lc-result-continue'];
+  if (w < h && w <= 767) check(at, foot.height >= 48 && foot.width === l['.lc-result-column'].width, 'the button at the foot is as wide as the column');
+  else check(at, foot.height >= 44 && foot.width < l['.lc-result-column'].width * 0.8, 'a compact button');
   await page.context().close();
 }
 

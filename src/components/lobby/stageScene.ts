@@ -1,6 +1,6 @@
 /**
  * What lies on the lobby table right now. The docks report their live selection (tier, buy-in, blinds); this module
- * turns it into the props of `LobbyStageCanvas`: felt signet, open / face-down cards, the clay chip columns in front
+ * turns it into the props of `LobbyStageCanvas`: blinds on the felt, open / face-down cards, the clay chip columns in front
  * of the player and the light tint. Pure data, so "the table reacts" is a testable statement.
  */
 import { KYOTO_CLAY_CHIPS, type ChipColumn, type ChipDenomination } from '../../utils/chipBreakdown';
@@ -28,9 +28,8 @@ export interface StageScene {
   mode: 'casual' | 'competitive';
   /** `dimmed`: Rangliste / Atelier are in front, the room steps back. */
   focus: 'table' | 'dimmed';
-  /** Name woven into the felt; `signetBlinds` is the number part, set in the mono face. */
-  signetName: string;
-  signetBlinds: string;
+  /** The blinds, written on the felt. */
+  blinds: string;
   /** Soft tint of the overhead light (tier accent), null for the neutral casual lamp. */
   tint: string | null;
   cards: 'open' | 'hidden';
@@ -119,7 +118,8 @@ export function chipSignature(columns: readonly ChipColumn[]): string {
   return columns.map((c) => `${c.denomination}x${c.count}`).join('|');
 }
 
-const blinds = (sb: number, bb: number) => `${sb}/${bb}`;
+/** As at the top left of a table. */
+const blinds = (sb: number, bb: number) => `${sb} / ${bb}`;
 
 export function stageSceneFor(view: LobbyView, competitive: CompetitivePreview, casual: CasualPreview): StageScene {
   const focus = view === 'casual' || view === 'competitive' ? 'table' : 'dimmed';
@@ -128,8 +128,7 @@ export function stageSceneFor(view: LobbyView, competitive: CompetitivePreview, 
     return {
       mode: 'casual',
       focus,
-      signetName: 'Casual',
-      signetBlinds: blinds(casual.smallBlind, casual.bigBlind),
+      blinds: blinds(casual.smallBlind, casual.bigBlind),
       tint: null,
       cards: 'open',
       seats: casual.seats,
@@ -141,8 +140,7 @@ export function stageSceneFor(view: LobbyView, competitive: CompetitivePreview, 
   return {
     mode: 'competitive',
     focus,
-    signetName: tier.name,
-    signetBlinds: blinds(tier.smallBlind, tier.bigBlind),
+    blinds: blinds(tier.smallBlind, tier.bigBlind),
     tint: tier.accentColor,
     cards: competitive.locked ? 'hidden' : 'open',
     seats: COMPETITIVE_MAX_SEATS,

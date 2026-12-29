@@ -47,7 +47,7 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
     if (rect.width <= 0) return;
     const next = snapBuyIn(min, max, step, (clientX - rect.left) / rect.width);
     if (next === value) return;
-    feel('step');
+    feel(next === min || next === max ? 'place' : 'step');
     onChange(next);
   };
 
@@ -113,7 +113,10 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
             key={s.id}
             className={`lc-scale-stop is-${s.id}${value === s.value ? ' is-active' : ''}`}
             disabled={off}
-            onClick={() => onChange(s.value)}
+            onClick={() => {
+              if (s.value !== value) feel('step');
+              onChange(s.value);
+            }}
           >
             <span>{s.label}</span>
             <span className="lc-num">{fmtInt(s.value)}</span>

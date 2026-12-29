@@ -4,16 +4,17 @@ import { LineIcon } from './CompIcon';
 import { fmtInt } from '../../../shared/utils/format';
 
 function signedRp(n: number): string {
-  return `${n > 0 ? '+' : n < 0 ? '−' : '±'}${fmtInt(Math.abs(n))} RP`;
+  return `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtInt(Math.abs(n))} RP`;
 }
 
 /** Borderless orbit commitment / escrow readout beside the blinds (desktop corner and phone HUD). */
 export default function OrbitStatus({ comp, compact = false }: { comp: CompetitiveSeatState; compact?: boolean }) {
   const [open, setOpen] = useState(false);
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
+  const soFar = `Diese Runde bringt bisher ${signedRp(comp.escrowRp)}.`;
   const info = comp.commitmentFulfilled
-    ? `Pflicht erfüllt · du kannst straffrei gehen · bisher ${signedRp(comp.escrowRp)}`
-    : `Noch ${missing} aktive Hände bis zum straffreien Ausstieg · bisher ${signedRp(comp.escrowRp)}`;
+    ? `Du kannst ohne Strafe gehen. ${soFar}`
+    : `${missing === 1 ? 'Dir fehlt noch 1 Pflicht-Hand' : `Dir fehlen noch ${missing} Pflicht-Hände`}. ${soFar}`;
   return (
     <button
       type="button"
@@ -33,7 +34,7 @@ export default function OrbitStatus({ comp, compact = false }: { comp: Competiti
         </>
       ) : (
         <span>
-          <span className="kc-orbit-word">Pflicht </span>
+          <span className="kc-orbit-word">Pflicht-Hände </span>
           <span className="kc-num">{comp.activeHandsPlayed}/{comp.requiredActiveHands}</span>
         </span>
       )}

@@ -228,6 +228,12 @@ const SCENES = {
   },
   'lobby-rim-tryon': async (ctx) => { const page = await SCENES['lobby-rims'](ctx); await press(page, '[data-qa="equip-rim-rim_diamant"]'); await settle(page, 900); return page; },
   'lobby-account': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="account"]'); await settle(page, 900); return page; },
+  'lobby-account-in': async (ctx) => {
+    const page = await lobby(ctx, { account: { ...SIGNED_IN, providers: ['apple', 'google', 'discord'] }, seed: () => Object.defineProperty(Notification, 'permission', { get: () => 'default' }) });
+    await press(page, '[data-qa="account"]');
+    await settle(page, 900);
+    return page;
+  },
   'lobby-summary': async (ctx) => {
     const page = await lobby(ctx, { seed: () => sessionStorage.setItem('kyoto_comp_summary', JSON.stringify({
       settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 24, requiredActiveHands: 18, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 18, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0 },

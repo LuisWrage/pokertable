@@ -4,6 +4,7 @@ import { PLAN_AHEAD_MS } from '../../../shared/evening/types';
 import { LEVEL_MINUTES, PRESET_LEVEL_MINUTES } from '../../../shared/tournament/rules';
 import { fmtInt } from '../../../shared/utils/format';
 import { toLocalInput, usualStart } from '../../evening/words';
+import { feel } from '../../utils/feel';
 import { MAX_PLAYER_NAME } from './lobbyState';
 import { ChoiceRail, SetupRow, StepHead, withNumbers } from './SetupRows';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, tournamentOf, type TableSetup } from './tableSetup';
@@ -46,6 +47,12 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
   const skins = TABLE_SKIN_IDS.filter((id) => canEquip(id));
   const less = stepStack(stackBB, -1);
   const more = stepStack(stackBB, 1);
+
+  const setStack = (to: number | null) => {
+    if (to === null) return;
+    feel('step');
+    onChange({ stackBB: to });
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -132,14 +139,14 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
           {!tournament && (
           <SetupRow label="Startstack" id="setup-stack" note={withNumbers(`${fmtInt(stackBB)} Big Blinds`)}>
             <div className="lc-stepper" role="group" aria-labelledby="setup-stack">
-              <button type="button" className="lc-stepper-btn" data-qa="stack-less" aria-label="Weniger Chips" disabled={less === null} onClick={() => less !== null && onChange({ stackBB: less })}>
+              <button type="button" className="lc-stepper-btn" data-qa="stack-less" aria-label="Weniger Chips" disabled={less === null} onClick={() => setStack(less)}>
                 −
               </button>
               <output className="lc-qty lc-stepper-value" aria-live="polite">
                 <span className="lc-num" data-qa="stack-value">{fmtInt(stackBB * stake.bigBlind)}</span>
                 <span className="lc-qty-unit">Chips</span>
               </output>
-              <button type="button" className="lc-stepper-btn" data-qa="stack-more" aria-label="Mehr Chips" disabled={more === null} onClick={() => more !== null && onChange({ stackBB: more })}>
+              <button type="button" className="lc-stepper-btn" data-qa="stack-more" aria-label="Mehr Chips" disabled={more === null} onClick={() => setStack(more)}>
                 +
               </button>
             </div>
@@ -147,7 +154,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
           )}
 
           {skins.length > 1 && (
-            <SetupRow label="Tisch" id="setup-skin" note="für alle">
+            <SetupRow label="Tisch" id="setup-skin">
               <ChoiceRail
                 labelledBy="setup-skin"
                 value={tableSkin}
@@ -175,21 +182,21 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
           </button>
 
           <div id="setup-more" hidden={!moreOpen}>
-            <SetupRow label="Zug-Timer" id="setup-timer" note="in Sekunden">
+            <SetupRow label="Bedenkzeit" id="setup-timer" note="in Sekunden">
               <ChoiceRail labelledBy="setup-timer" value={timer} onChange={(n) => onChange({ timer: n })} options={TIMER_OPTIONS.map(number)} />
             </SetupRow>
             {!isPublic && (
-              <SetupRow label="Tempo" id="setup-pace" note="der Pausen">
+              <SetupRow label="Pausen" id="setup-pace">
                 <ChoiceRail
                   labelledBy="setup-pace"
                   value={fast}
                   onChange={(on) => onChange({ fast: on })}
-                  options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Schneller' }]}
+                  options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Kurz' }]}
                 />
               </SetupRow>
             )}
             {!isPublic && !tournament && (
-              <SetupRow label="Bei All-In" id="setup-twice" note="auf Wunsch">
+              <SetupRow label="Bei All-In" id="setup-twice">
                 <ChoiceRail
                   labelledBy="setup-twice"
                   value={runTwice}

@@ -52,14 +52,14 @@ for (const [w, h] of sizes) {
   const p = await page(browser, w, h, (path) => (path.endsWith('/list') ? LISTING : null));
   check((await p.locator('[data-qa="match-choice"]').count()) === 1, id, 'choice row visible');
   check((await p.locator('[data-qa="match-existing"]').getAttribute('aria-checked')) === 'true', id, 'default = An bestehenden Tisch setzen');
-  check((await text(p, 'match-status')) === '2 freie Plätze · sofort', id, `status existing: ${await text(p, 'match-status')}`);
-  check((await p.locator('.lc-hero-name').textContent())?.includes('· mit Bots') === false, id, 'no bot hint');
+  check((await text(p, 'match-status')) === '2 Plätze sind frei. Du sitzt sofort.', id, `status existing: ${await text(p, 'match-status')}`);
+  check(!/Bot/.test((await p.locator('[data-qa="competitive-lobby"]').textContent()) ?? ''), id, 'no bot hint');
   let problems = await p.evaluate(textAudit);
   check(!problems.length, id, `text audit existing ${problems.join(' | ')}`);
   await shot(p, `lobby-match/${id}-existing`);
   await p.tapOrClick(p.locator('[data-qa="match-fresh"]'));
   await settle(p, 300);
-  check((await text(p, 'match-status')) === 'Neuer Tisch · erster Gegner ca. 8 s', id, `status fresh: ${await text(p, 'match-status')}`);
+  check((await text(p, 'match-status')) === 'Neuer Tisch. Der erste Gegner kommt nach ca. 8 s.', id, `status fresh: ${await text(p, 'match-status')}`);
   problems = await p.evaluate(textAudit);
   check(!problems.length, id, `text audit fresh ${problems.join(' | ')}`);
   // Touch targets: every match control at least 44 px tall on touch layouts.
@@ -141,10 +141,10 @@ for (const [w, h] of [[393, 852], [852, 393], [1440, 900]]) {
     path.endsWith('/list') ? { ...LISTING, freeSeats: 0, existingWaitMs: 45000, tables: [{ ...LISTING.tables[0], freeSeats: 0, players: 6, waitMs: 45000 }] }
       : path.endsWith('/request') ? { status: 'waiting', roomCode: 'COMP-AIZOME-MPQ7K2PX', waitMs: 45000, reason: 'seat_after_hand' }
         : { ok: true });
-  check((await text(p, 'match-status')) === 'Alle Tische voll · Platz nach der Hand ca. 45 s', 'waiting', `listing: ${await text(p, 'match-status')}`);
+  check((await text(p, 'match-status')) === 'Alles voll. Nach der Hand wird ein Platz frei, ca. 45 s.', 'waiting', `listing: ${await text(p, 'match-status')}`);
   await p.tapOrClick(p.locator('[data-qa="competitive-start"]'));
   await settle(p, 400);
-  check((await text(p, 'match-status')) === 'Alle Plätze belegt · Platz nach der Hand ca. 45 s', 'waiting', `status: ${await text(p, 'match-status')}`);
+  check((await text(p, 'match-status')) === 'Alles voll. Nach der Hand wird ein Platz frei, ca. 45 s.', 'waiting', `status: ${await text(p, 'match-status')}`);
   check(await p.locator('[data-qa="competitive-start"]').isDisabled(), 'waiting', 'CTA disabled while waiting');
   await shot(p, 'lobby-match/393x852-waiting');
   await p.waitForTimeout(3300);

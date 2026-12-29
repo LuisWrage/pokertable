@@ -216,8 +216,8 @@ describe('post-match screen', () => {
       ),
     );
     expect(html).toContain('aria-label="0 RP"');
-    expect(html).toContain('Untergrenze erreicht · Strafe −15 RP');
-    expect(html).toContain('Vorzeitiger Abbruch');
+    expect(html).toContain('Die Strafe wäre 15 RP. Unter 0 fällst du nie.');
+    expect(html).toContain('Zu früh gegangen');
     // The big number never shows the deduction that did not land.
     expect(html).toMatch(/class="lc-result-rp is-zero"[^>]*><span[^>]*data-qa="summary-rp">0<\/span>/);
   });

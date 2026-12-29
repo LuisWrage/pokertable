@@ -5,7 +5,7 @@ import {
   strikesInWindow,
 } from '../../../shared/competitive/competitiveEngine';
 import { clearRefusal, readRefusal, saveJoinIntent } from '../../competitive/clientSession';
-import { formatMatchWait, matchStatusLine, type MatchPreference } from '../../competitive/matchClient';
+import { matchStatusLine, seatAfterHandLine, type MatchPreference } from '../../competitive/matchClient';
 import { isCompetitiveLocked, lastProfileDeadline, startSession, type CompetitiveProfile } from '../../competitive/profileStore';
 import { claimTable } from '../../competitive/tableLock';
 import { COMPETITIVE_MAX_SEATS, COMPETITIVE_TIERS, rpRates, type CompetitiveTier, type TierId } from '../../../shared/competitive/tiers';
@@ -19,6 +19,7 @@ import type { Navigate } from '../../hooks/useRoute';
 import { soundEngine } from '../../audio/soundEngine';
 import BuyInScale from '../lobby/BuyInScale';
 import { MAX_PLAYER_NAME } from '../lobby/lobbyState';
+import { feel } from '../../utils/feel';
 import { radioKeys } from '../../utils/radioKeys';
 import Qty from '../lobby/Qty';
 import type { CompetitivePreview } from '../lobby/stageScene';
@@ -52,8 +53,6 @@ const MATCH_TROUBLE: Partial<Record<SearchPhase, string>> = {
   failed: 'Keine Antwort von der Tischsuche. Bitte noch einmal.',
 };
 
-type TierStyle = CSSProperties & Record<'--tier-accent', string>;
-
 /** Why a tier cannot be played right now, or null when it is open. */
 export function tierLockReason(tier: CompetitiveTier, rp: number, bankroll: number, minBuyIn: number): 'rp' | 'bankroll' | null {
   if (rp < tier.unlockRp) return 'rp';
@@ -65,7 +64,7 @@ export function tierLockReason(tier: CompetitiveTier, rp: number, bankroll: numb
  * Competitive as an asymmetric game menu at the lower edge, floating on the room's shadow without a bar behind it:
  * bottom left the four stakes as a plain type list, bottom right the chosen stake in large type with the tactile
  * buy-in scale and the single primary action. Hovering or choosing a tier, and every move of the buy-in, is reported
- * upwards so the table shows that tier's chips and felt signet.
+ * upwards so the table shows that tier's chips and blinds.
  */
 export default function CompetitiveLobby({ navigate, active, profile, name, onNeedName, onPreview, leftTable }: Props) {
   const [selected, setSelected] = useState<TierId | null>(null);
@@ -162,11 +161,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
       </>
     );
   } else if (blocked === 'rp') {
-    cta = (
-      <span>
-        Ab <Qty value={fmtInt(tier.unlockRp)} unit="RP" /> freigeschaltet
-      </span>
-    );
+    cta = 'Noch gesperrt';
   } else if (blocked === 'bankroll') {
     cta = refill.action ?? 'Deine Chips reichen nicht';
   }
@@ -181,12 +176,11 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
 
   return (
     <section className="lc-dock lc-dock--competitive" data-qa="competitive-lobby" aria-label="Competitive">
-      {/* Left: the four stakes as a plain type list. No boxes; the active one carries a 2px mark in its colour. */}
+      {/* Left: the four stakes as a plain type list. No boxes; the chosen one is marked by a thicker piece of its line. */}
       <div className="lc-tiers" role="radiogroup" aria-label="Stufe" onKeyDown={radioKeys}>
         {COMPETITIVE_TIERS.map((t) => {
           const reason = tierLockReason(t, profile.rp, profile.bankroll, minFor(t));
           const isActive = t.id === tier.id;
-          const style: TierStyle = { '--tier-accent': t.accentColor };
           return (
             <button
               type="button"
@@ -196,9 +190,9 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               key={t.id}
               data-qa={`tier-${t.id}`}
               className={`lc-tier${isActive ? ' is-active' : ''}${reason ? ' is-locked' : ''}`}
-              style={style}
               onClick={() => {
                 soundEngine.unlock();
+                if (!isActive) feel('step');
                 setSelected(t.id);
               }}
               onPointerEnter={(e) => {
@@ -215,10 +209,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               </span>
               {reason && (
                 <span className="lc-tier-need">
-                  <LineIcon name="lock" size={11} />
-                  <span>
-                    Ab {reason === 'rp' ? <Qty value={fmtInt(t.unlockRp)} unit="RP" /> : <Qty value={fmtInt(minFor(t))} unit="Chips" />}
-                  </span>
+                  Ab {reason === 'rp' ? <Qty value={fmtInt(t.unlockRp)} unit="RP" /> : <Qty value={fmtInt(minFor(t))} unit="Chips" />}
                 </span>
               )}
             </button>
@@ -227,7 +218,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
       </div>
 
       {/* Right: the chosen stake in large type, the buy-in and the one action. */}
-      <div className="lc-hero" data-qa="buyin" style={{ '--tier-accent': tier.accentColor } as TierStyle}>
+      <div className="lc-hero" data-qa="buyin" style={{ '--tier-accent': tier.accentColor } as CSSProperties}>
         <div className="lc-hero-head">
           <p className="lc-hero-blinds" data-qa="hero-blinds" aria-label={`Blinds ${tier.smallBlind} / ${tier.bigBlind}`}>
             <span className="lc-num">{fmtInt(tier.smallBlind)}</span>
@@ -236,25 +227,22 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             </span>
             <span className="lc-num">{fmtInt(tier.bigBlind)}</span>
           </p>
-          <div className="lc-hero-id">
-            <p className="lc-hero-name">{tier.name}</p>
-            <p className="lc-hero-meta">
-              <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max · <span className="lc-num">{tier.requiredActiveHands}</span> Pflicht-Hände ·{' '}
-              <Qty value={fmtFactor(rates.rpMultiplier)} unit="RP" />
-            </p>
-          </div>
+          <p className="lc-hero-meta">
+            <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max, <span className="lc-num">{tier.requiredActiveHands}</span> Pflicht-Hände,{' '}
+            <span className="lc-num">{fmtFactor(rates.rpMultiplier)}</span> RP
+          </p>
           <p className="lc-hero-note" data-qa="hero-note">
             {locked ? (
               <span className="lc-context-note is-alert" role="status" data-qa="competitive-lock">
-                Competitive pausiert · Casual bleibt frei spielbar
+                Du bist kurz gesperrt. Casual geht weiter.
               </span>
             ) : blocked === 'rp' ? (
               <span className="lc-context-note" data-qa="tier-locked-note">
-                Noch <Qty value={fmtInt(Math.max(0, tier.unlockRp - profile.rp))} unit="RP" /> · Vorschau auf dem Tisch
+                Dir fehlen noch <span className="lc-num">{fmtInt(tier.unlockRp - profile.rp)}</span> RP.
               </span>
             ) : refill.offer?.kind === 'paid' ? (
               <span className="lc-context-note" data-qa="refill-note">
-                Auf <Qty value={fmtInt(refill.offer.chips)} unit="Chips" /> für <Qty value={fmtInt(refill.offer.price)} unit="RP" />
+                Auffüllen auf <span className="lc-num">{fmtInt(refill.offer.chips)}</span> Chips kostet <span className="lc-num">{fmtInt(refill.offer.price)}</span> RP.
               </span>
             ) : refill.offer?.kind === 'free' ? (
               <span className="lc-context-note" data-qa="refill-note">
@@ -264,24 +252,24 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
                   </>
                 ) : (
                   <>
-                    Einmal am Tag kostenlos auf <Qty value={fmtInt(DAILY_RELOAD_AMOUNT)} unit="Chips" />
+                    Einmal am Tag füllst du kostenlos auf <span className="lc-num">{fmtInt(DAILY_RELOAD_AMOUNT)}</span> Chips auf.
                   </>
                 )}
               </span>
             ) : refill.offer?.kind === 'short' ? (
               <span className="lc-context-note" data-qa="refill-note">
-                Auffüllen ab <Qty value={fmtInt(refill.offer.needRp)} unit="RP" />
+                Auffüllen geht ab <span className="lc-num">{fmtInt(refill.offer.needRp)}</span> RP.
               </span>
             ) : blocked === 'bankroll' ? (
               <span className="lc-context-note" data-qa="tier-locked-note">
-                Mindestens <Qty value={fmtInt(effMin)} unit="Chips" /> nötig
+                Du brauchst mindestens <span className="lc-num">{fmtInt(effMin)}</span> Chips.
               </span>
             ) : effMin > tier.minBuyIn ? (
               <span className="lc-context-note">
-                Nach Gewinn-Ausstieg: mindestens <Qty value={fmtInt(effMin)} unit="Chips" />
+                Nach deinem Gewinn brauchst du mindestens <span className="lc-num">{fmtInt(effMin)}</span> Chips.
               </span>
             ) : rates.rpMultiplier < tier.rpMultiplier ? (
-              <span className="lc-context-note" data-qa="below-league">Unter deiner Liga zählen Gewinne halb</span>
+              <span className="lc-context-note" data-qa="below-league">Unter deiner Liga zählen Gewinne halb.</span>
             ) : null}
           </p>
         </div>
@@ -314,7 +302,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             {market.phase === 'waiting' ? (
               <>
                 <p className="lc-match-status" role="status" data-qa="match-status">
-                  Alle Plätze belegt · Platz nach der Hand {formatMatchWait(market.waitMs)}
+                  {seatAfterHandLine(market.waitMs)}
                 </p>
                 <button type="button" className="lc-text-btn" data-qa="match-cancel" onClick={market.cancel}>
                   Abbrechen
@@ -337,7 +325,10 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
                       tabIndex={preference === id ? 0 : -1}
                       data-qa={`match-${id}`}
                       className={`lc-match-option${preference === id ? ' is-active' : ''}`}
-                      onClick={() => setPreference(id)}
+                      onClick={() => {
+                        if (preference !== id) feel('step');
+                        setPreference(id);
+                      }}
                     >
                       {label}
                     </button>

@@ -1,4 +1,4 @@
-import { getRankForRp, rankProgress } from '../../../shared/competitive/tiers';
+import { getRankForRp, MEISTER_TOP_N, rankProgress } from '../../../shared/competitive/tiers';
 import { fmtInt } from '../../../shared/utils/format';
 import Qty from '../lobby/Qty';
 import { Emblem } from './CompIcon';
@@ -13,15 +13,17 @@ export default function SeasonStanding({ rp, position }: { rp: number; position:
       <Emblem src={rank.iconPath} size={28} alt={rank.name} />
       <div className="lc-standing-body">
         <p className="lc-standing-rank">
-          {rank.name} · <Qty value={fmtInt(rp)} unit="RP" />
+          {rank.name} <Qty className="lc-standing-rp" value={fmtInt(rp)} unit="RP" />
         </p>
         <p className="lc-standing-next">
           {progress.next ? (
             <>
-              Noch <Qty value={fmtInt(progress.missingRp)} unit="RP" /> bis {progress.next.name}
+              Noch <span className="lc-num">{fmtInt(progress.missingRp)}</span> RP bis {progress.next.name}
             </>
+          ) : rank.id === 'meister' ? (
+            'Das ist die höchste Liga.'
           ) : (
-            'Höchste RP-Liga · Meister über die Top 25'
+            `Meister wirst du unter den besten ${MEISTER_TOP_N}.`
           )}
         </p>
         <div className="lc-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>

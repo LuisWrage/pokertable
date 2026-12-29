@@ -10,6 +10,7 @@ import { eveningPath } from '../../hooks/useRoute';
 import { useSocial } from '../../social/socialStore';
 import { companionsOf, listNames } from '../../social/socialWords';
 import { watchCasual } from '../../room/watchCasual';
+import { feel } from '../../utils/feel';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { createTable } from './createTable';
 import JoinByCode from './JoinByCode';
@@ -90,10 +91,12 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
       if (asksName) onName(hostName);
       const answer = await planEvening({ code: inviteCode, startMs, seats, sb: stake.smallBlind, bb: stake.bigBlind, stack: stackBB * stake.bigBlind, name: hostName });
       setOpening(false);
+      feel(answer.kind === 'ok' ? 'done' : 'no');
       if (answer.kind === 'ok') return navigate(eveningPath((answer.body as PlannedEvening).id));
       return setPlanError(answer.kind === 'refused' && answer.code === 'FULL' ? 'Du hast schon zehn Abende geplant.' : 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.');
     }
     setOpening(false);
+    feel('done');
     setCreated(inviteCode);
     // Whoever went back in the meantime stays there: the table waits under "Mit Code beitreten".
     setStep((now) => (now === 'create' ? 'ready' : now));
@@ -113,7 +116,7 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
     return true;
   };
 
-  // Whoever leads a party takes it along, to a table of their own as well as into a public round.
+  // Whoever leads a party takes it along, to a table of their own as well as into a public round: said once.
   const { party } = useSocial();
   const companions = party?.leads ? companionsOf(party) : [];
   const along = companions.length > 0 ? `${listNames(companions)} ${companions.length === 1 ? 'kommt' : 'kommen'} mit, sobald du sitzt.` : null;
@@ -125,7 +128,6 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
           {active && <TodayList {...today} navigate={navigate} />}
           <div className="lc-pane">
             <h2 className="lc-pane-title">Eigener Tisch</h2>
-            <p className="lc-pane-note">{along ?? 'Privat mit Freunden oder offen für alle.'}</p>
             <div className="lc-paths-pair">
               <button type="button" className="lc-ghost" data-qa="casual-create-open" disabled={finding} onClick={() => setStep('create')}>
                 Tisch erstellen
@@ -136,8 +138,7 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
             </div>
           </div>
           <div className="lc-pane">
-            <h2 className="lc-pane-title">Öffentliche Runde</h2>
-            <p className="lc-pane-note">{along ?? 'Erst zuschauen, dann mit 100 BB einsteigen.'}</p>
+            <p className="lc-pane-note">{along ?? 'Du schaust erst zu und steigst ein, wann du willst.'}</p>
             {watchError && <p className="lc-error" role="alert">{watchError}</p>}
             <button type="button" className="lc-cta" data-qa="casual-public" disabled={finding} onClick={() => void watch()}>
               {finding ? 'Tisch wird gesucht …' : 'Öffentlicher Runde beitreten'}

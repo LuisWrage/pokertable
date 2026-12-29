@@ -16,7 +16,7 @@ export interface MatchListing {
   existingWaitMs: number | null;
   freshWaitMs: number | null;
   occupancyPct: number;
-  tables: { roomCode: string; freeSeats: number; players: number; waitMs: number | null }[];
+  tables: { roomCode: string; freeSeats: number; players: number; humans: number; waitMs: number | null }[];
 }
 
 /** Why there is no answer of the matchmaker itself. */
@@ -77,24 +77,28 @@ export async function cancelMatchSeat(): Promise<void> {
   await askServer('/api/match/cancel', { method: 'POST', body: { playerId: matchPlayerId() } });
 }
 
-/** "sofort" / "ca. 12 s" / "ca. 2 min" / "offen". Never rounds a real wait down to "sofort". */
-export function formatMatchWait(ms: number | null): string {
-  if (ms === null || !Number.isFinite(ms)) return 'offen';
-  if (ms <= 0) return 'sofort';
+/** "ca. 12 s" / "ca. 2 min". */
+export function formatMatchWait(ms: number): string {
   const s = Math.max(1, Math.ceil(ms / 1000));
   if (s < 90) return `ca. ${s} s`;
   return `ca. ${Math.ceil(s / 60)} min`;
 }
 
+/** Every chair is taken, one is promised. An unknown wait stays unsaid. */
+export const seatAfterHandLine = (waitMs: number | null): string =>
+  `Alles voll. Nach der Hand wird ein Platz frei${waitMs ? `, ${formatMatchWait(waitMs)}` : ''}.`;
+
+const firstOpponent = (waitMs: number | null) => (waitMs ? ` Der erste Gegner kommt nach ${formatMatchWait(waitMs)}.` : '');
+
 /** One line under the choice: what the chosen option will honestly do. */
-export function matchStatusLine(listing: MatchListing, preference: MatchPreference): string {
-  if (preference === 'fresh') {
-    return listing.freshWaitMs === null ? 'Neuer Tisch · Wartezeit offen' : `Neuer Tisch · erster Gegner ${formatMatchWait(listing.freshWaitMs)}`;
+export function matchStatusLine({ tables, freeSeats, existingWaitMs, freshWaitMs }: MatchListing, preference: MatchPreference): string {
+  if (preference === 'fresh') return `Neuer Tisch.${firstOpponent(freshWaitMs)}`;
+  if (freeSeats > 0) {
+    const free = freeSeats === 1 ? '1 Platz ist frei' : `${freeSeats} Plätze sind frei`;
+    if (existingWaitMs === null) return `${free}.`;
+    return existingWaitMs > 0 ? `${free}, ${formatMatchWait(existingWaitMs)}.` : `${free}. Du sitzt sofort.`;
   }
-  if (listing.freeSeats > 0) {
-    const n = listing.freeSeats;
-    return `${n} ${n === 1 ? 'freier Platz' : 'freie Plätze'} · ${formatMatchWait(listing.existingWaitMs)}`;
-  }
-  if (listing.tables.length === 0) return `Noch kein Tisch offen · neuer Tisch ${formatMatchWait(listing.freshWaitMs)}`;
-  return `Alle Tische voll · Platz nach der Hand ${formatMatchWait(listing.existingWaitMs)}`;
+  // A spare table without players is one nobody sits at yet.
+  if (tables.every((t) => t.players === 0)) return `Noch niemand da.${firstOpponent(freshWaitMs)}`;
+  return tables.some((t) => t.players > t.humans) ? seatAfterHandLine(existingWaitMs) : 'Alles voll. Du bekommst einen neuen Tisch.';
 }

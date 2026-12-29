@@ -7,14 +7,15 @@ import {
   useAccount,
   type ReturnResult,
 } from '../../account/accountStore';
+import AccountGate from './AccountGate';
 import PushSwitches from './PushSwitches';
-import SignIn, { joinNames, PrivacyLink, PROVIDER_NAME } from './SignIn';
+import { PrivacyLink, PROVIDER_NAME, providerNames } from './SignIn';
 
 /** One line after coming back from Google / Discord. */
 const RETURN_LINE: Record<ReturnResult, string> = {
   neu: 'Konto angelegt. Name und Look von diesem Gerät sind jetzt darin.',
   angemeldet: 'Angemeldet. Name und Look kommen jetzt aus deinem Konto.',
-  verbunden: 'Verbunden. Du kannst dich jetzt mit beiden Wegen anmelden.',
+  verbunden: 'Verbunden. Du kannst dich jetzt auch damit anmelden.',
   abgebrochen: 'Anmeldung abgebrochen. Du spielst weiter als Gast.',
   vergeben: 'Dieser Login gehört schon zu einem anderen Konto.',
   fehler: 'Das hat nicht geklappt. Bitte versuch es noch einmal.',
@@ -60,19 +61,12 @@ export default function AccountSheet() {
 
   if (status === 'guest' || !account) {
     return (
-      <section className="lc-sheet lc-account" data-qa="account-sheet" data-status="guest">
-        <header className="lc-sheet-head">
-          <div className="lc-sheet-heading">
-            <h2 className="lc-sheet-title">Konto</h2>
-            <p className="lc-sheet-sub">
-              Mit einem Konto spielst du auf jedem Gerät mit deinem Namen und deinem Look. Was du hier als Gast eingestellt
-              hast, kommt beim ersten Anmelden mit.
-            </p>
-          </div>
-        </header>
-        {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
-        <SignIn providers={providers} />
-      </section>
+      <AccountGate
+        qa="account-sheet"
+        title="Konto"
+        text="Mit einem Konto spielst du auf jedem Gerät mit deinem Namen und deinem Look. Was du hier als Gast eingestellt hast, kommt beim ersten Anmelden mit."
+        line={line}
+      />
     );
   }
 
@@ -82,7 +76,7 @@ export default function AccountSheet() {
       <header className="lc-sheet-head">
         <div className="lc-sheet-heading">
           <h2 className="lc-sheet-title">{account.name}</h2>
-          <p className="lc-sheet-sub">Angemeldet mit {joinNames(account.logins)}. Name und Look gelten auf allen deinen Geräten.</p>
+          <p className="lc-sheet-sub">Angemeldet mit {providerNames(account.logins)}. Name und Look gelten auf allen deinen Geräten.</p>
         </div>
       </header>
       {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
@@ -90,20 +84,20 @@ export default function AccountSheet() {
       <div className="lc-account-rows">
         {missing.map((p) => (
           <div className="lc-account-row" key={p}>
-            <span>{PROVIDER_NAME[p]} als zweiten Weg verbinden</span>
+            <span>{PROVIDER_NAME[p]}</span>
             <button type="button" className="lc-ghost" onClick={() => signInWith(p, true)} data-qa={`link-${p}`}>
               Verbinden
             </button>
           </div>
         ))}
         <div className="lc-account-row">
-          <span>Auf diesem Gerät abmelden</span>
+          <span>Dieses Gerät</span>
           <button type="button" className="lc-ghost" disabled={busy} onClick={() => void signOut().then(outcome('Abgemeldet. Du spielst als Gast weiter.'))} data-qa="signout">
             Abmelden
           </button>
         </div>
         <div className="lc-account-row">
-          <span>{confirmDelete ? 'Konto und alle Anmeldungen endgültig löschen?' : 'Konto löschen'}</span>
+          <span>{confirmDelete ? 'Konto und alle Anmeldungen endgültig löschen?' : 'Dein Konto'}</span>
           {confirmDelete ? (
             <span className="lc-account-confirm">
               <button type="button" className="lc-ghost" onClick={() => setConfirmDelete(false)}>

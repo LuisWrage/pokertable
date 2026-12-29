@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { extractRoomCode } from '../../../shared/utils/tableCodes';
+import { feel } from '../../utils/feel';
 import { readRecentRooms, smartExtractRoomCode } from '../../utils/recentRooms';
 import { StepHead, withNumbers } from './SetupRows';
 
@@ -39,6 +40,7 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
     setAsking(false);
     if (found) return;
     setInput(code);
+    feel('no');
     setError('table');
     if (mouse) fieldRef.current?.focus();
   };
@@ -46,8 +48,9 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const code = smartExtractRoomCode(input) ?? extractRoomCode(input);
-    if (code) void join(code);
-    else setError('code');
+    if (code) return void join(code);
+    feel('no');
+    setError('code');
   };
 
   return (
@@ -94,7 +97,7 @@ export default function JoinByCode({ onBack, onJoin }: Props) {
                 {recent.map((r) => (
                   <li key={r.code}>
                     <button type="button" className="lc-set lc-recent-row" disabled={asking} onClick={() => void join(r.code)}>
-                      <span>{withNumbers(r.label.replace(/\s*\/\s*/, '/'))}</span>
+                      <span>{withNumbers(r.label.replace(/\s*\/\s*/, '/').replace(' · ', ', '))}</span>
                       <span className="lc-recent-code lc-num">{r.code}</span>
                       <span className="kyoto-ui-icon kyoto-ui-icon--chevron-down" aria-hidden="true" />
                     </button>

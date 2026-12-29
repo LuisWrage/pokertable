@@ -90,7 +90,7 @@ for (const [w, h] of sizes) {
   await hit(qa('stack-more'));
   await step('create-9-public', 'casual-create', [
     ...expect((await qa('stack-value').textContent()) === '15.000', 'start stack is not 150 x 100'),
-    ...expect((await qa('lobby-stage').getAttribute('data-stage-signet')) === 'Casual · 50/100', 'the table does not show the blinds'),
+    ...expect((await qa('lobby-stage').getAttribute('data-stage-blinds')) === '50 / 100', 'the table does not show the blinds'),
     ...expect((await page.locator('.lc-stool:not(.is-away)').count()) === 9, 'the table does not show the seats'),
   ]);
   await hit(qa('access-private'));

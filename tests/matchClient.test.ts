@@ -2,27 +2,33 @@ import { describe, expect, it, vi } from 'vitest';
 import { fetchMatchListing, formatMatchWait, matchPlayerId, matchStatusLine, requestMatchSeat, type MatchListing } from '../src/competitive/matchClient';
 
 const listing = (over: Partial<MatchListing> = {}): MatchListing => ({
-  tables: [{ roomCode: 'COMP-BASALT-MPAAAAAA', freeSeats: 2, players: 4, waitMs: 0 }],
+  tables: [{ roomCode: 'COMP-BASALT-MPAAAAAA', freeSeats: 2, players: 4, humans: 1, waitMs: 0 }],
   freeSeats: 2, existingWaitMs: 0, freshWaitMs: 8000, occupancyPct: 66.67, ...over,
 });
 
 describe('match client', () => {
-  it('formats honest waits and never rounds a real wait down to "sofort"', () => {
-    expect(formatMatchWait(0)).toBe('sofort');
+  it('formats honest waits and never rounds a real one down to nothing', () => {
     expect(formatMatchWait(1)).toBe('ca. 1 s');
     expect(formatMatchWait(8000)).toBe('ca. 8 s');
     expect(formatMatchWait(45_000)).toBe('ca. 45 s');
     expect(formatMatchWait(120_000)).toBe('ca. 2 min');
-    expect(formatMatchWait(null)).toBe('offen');
   });
 
   it('says what each choice will do', () => {
-    expect(matchStatusLine(listing(), 'existing')).toBe('2 freie Plätze · sofort');
-    expect(matchStatusLine(listing({ freeSeats: 1 }), 'existing')).toBe('1 freier Platz · sofort');
-    expect(matchStatusLine(listing(), 'fresh')).toBe('Neuer Tisch · erster Gegner ca. 8 s');
-    expect(matchStatusLine(listing({ freshWaitMs: null }), 'fresh')).toBe('Neuer Tisch · Wartezeit offen');
-    expect(matchStatusLine(listing({ freeSeats: 0, existingWaitMs: 45_000 }), 'existing')).toBe('Alle Tische voll · Platz nach der Hand ca. 45 s');
-    expect(matchStatusLine(listing({ tables: [], freeSeats: 0 }), 'existing')).toBe('Noch kein Tisch offen · neuer Tisch ca. 8 s');
+    expect(matchStatusLine(listing(), 'existing')).toBe('2 Plätze sind frei. Du sitzt sofort.');
+    expect(matchStatusLine(listing({ freeSeats: 1 }), 'existing')).toBe('1 Platz ist frei. Du sitzt sofort.');
+    expect(matchStatusLine(listing({ existingWaitMs: 12_000 }), 'existing')).toBe('2 Plätze sind frei, ca. 12 s.');
+    expect(matchStatusLine(listing({ existingWaitMs: null }), 'existing')).toBe('2 Plätze sind frei.');
+    expect(matchStatusLine(listing(), 'fresh')).toBe('Neuer Tisch. Der erste Gegner kommt nach ca. 8 s.');
+    expect(matchStatusLine(listing({ freshWaitMs: null }), 'fresh')).toBe('Neuer Tisch.');
+    expect(matchStatusLine(listing({ freeSeats: 0, existingWaitMs: 45_000 }), 'existing')).toBe('Alles voll. Nach der Hand wird ein Platz frei, ca. 45 s.');
+    expect(matchStatusLine(listing({ tables: [], freeSeats: 0 }), 'existing')).toBe('Noch niemand da. Der erste Gegner kommt nach ca. 8 s.');
+  });
+
+  it('knows a spare table nobody sits at from a full one, and a full one without a chair to give', () => {
+    const table = { roomCode: 'COMP-BASALT-MPAAAAAA', freeSeats: 6, players: 0, humans: 0, waitMs: 0 };
+    expect(matchStatusLine(listing({ freeSeats: 0, tables: [table] }), 'existing')).toBe('Noch niemand da. Der erste Gegner kommt nach ca. 8 s.');
+    expect(matchStatusLine(listing({ freeSeats: 0, tables: [{ ...table, freeSeats: 0, players: 6, humans: 6 }] }), 'existing')).toBe('Alles voll. Du bekommst einen neuen Tisch.');
   });
 
   it('keeps one anonymous id per browser', () => {

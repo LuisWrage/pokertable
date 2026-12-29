@@ -57,14 +57,15 @@
 .lc-nav-item.is-locked:hover,
 .lc-nav-item.is-locked.is-active { color: color-mix(in srgb, var(--washi-bright) 60%, transparent); }
 
-/* Where the line gets tight the player's own name gives way, nothing else. */
-.lc-status { display: flex; align-items: center; justify-content: flex-end; gap: clamp(14px, 1.8vw, 24px); min-width: 0; }
+/* Every word and number stands on one line of type, the pictures on its middle. Two distances: inside a group, and
+   between friends, chips, player and account. Where the line gets tight the player's own name gives way, nothing else. */
+.lc-status { --pair-gap: 8px; --group-gap: clamp(16px, 1.8vw, 24px); display: flex; align-items: baseline; justify-content: flex-end; gap: var(--group-gap); min-width: 0; }
 .lc-status > * { flex: none; }
 .lc-bankroll .lc-num { font-size: var(--text-14); font-weight: 500; color: var(--washi-bright); }
-.lc-bankroll .lc-qty-unit { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
-.lc-status > .lc-identity { flex: 0 1 auto; display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.lc-bankroll .lc-qty-unit { font-size: var(--text-11); font-weight: 500; color: var(--ink-secondary); }
+.lc-status > .lc-identity { flex: 0 1 auto; display: inline-flex; align-items: baseline; gap: var(--pair-gap); min-width: 0; }
 .lc-identity > * { flex: none; }
-.lc-identity-rank { display: block; flex: none; }
+.lc-identity-rank { display: block; flex: none; align-self: center; }
 .lc-identity > .lc-name {
   flex: 0 1 auto;
   min-width: 4ch;
@@ -100,7 +101,7 @@
   outline: none;
 }
 .lc-name-edit::placeholder { color: var(--ink-muted); font-weight: 500; }
-.lc-identity-rp { color: var(--ink-muted); }
+.lc-identity-rp { color: var(--ink-secondary); }
 .lc-identity-rp .lc-num { font-size: var(--text-12); }
 .lc-identity-rp .lc-qty-unit { font-size: var(--text-11); }
 
@@ -115,11 +116,12 @@
   .lc-top {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: 50px 40px;
+    column-gap: 12px;
     height: auto;
   }
   .lc-nav { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; justify-content: space-between; gap: 8px; }
   .lc-nav-item { padding: 8px 4px; }
-  .lc-status { gap: 12px; }
+  .lc-status { --group-gap: 14px; }
 }
 /* An iPhone zooms into any field below 16px and the page stays zoomed. */
 @media (pointer: coarse), (max-width: 900px) {

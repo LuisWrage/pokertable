@@ -22,22 +22,19 @@ export const CATEGORY_LABEL: Record<string, string> = {
 const eurNum = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const eurNumber = (cents: number) => eurNum.format(cents / 100);
 
-export function priceLabel(cents: number | null): ReactNode {
-  if (cents === null) return '';
-  return cents === 0 ? 'Gratis' : <Qty value={eurNumber(cents)} unit="€" />;
-}
-
 /**
  * How an item will be sold (luis, 2026-12-21): alone only from 0,99 €; cheaper pieces come in a set or the week pass.
+ * Empty for what costs nothing today: the head of the Atelier says that once for all.
  */
 export function saleLabel(id: string): ReactNode {
   const item = catalogItem(id);
-  if (!item || item.priceCents === null) return '';
-  if (item.priceCents === 0 || item.priceCents >= SINGLE_SALE_MIN_CENTS) return priceLabel(item.priceCents);
+  if (!item?.priceCents) return '';
+  const price = <Qty value={eurNumber(item.priceCents)} unit="€" />;
+  if (item.priceCents >= SINGLE_SALE_MIN_CENTS) return equipState(id) === 'preview' ? '' : price;
   const set = bundlesOf(id).find((b) => b.kind === 'set') ?? bundlesOf(id)[0];
   if (set) return `Set ${set.nameDe.replace('Sticker-Paket ', '')}`;
   if (item.weekPassIncluded) return 'Wochenpass';
-  return priceLabel(item.priceCents);
+  return price;
 }
 
 const monthDe = new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' });
@@ -84,14 +81,11 @@ export function lockNote(state: EquipState, id: string): string | undefined {
   return undefined;
 }
 
-/** Price line of one piece, as its compartment shows it. */
+/** Where one piece comes from: its price, or how it is earned. Empty for what costs nothing today. */
 export function itemPrice(id: string | undefined): ReactNode {
-  if (!id) return priceLabel(0);
-  const item = catalogItem(id);
-  if (!item) return null;
-  const single = item.priceCents !== null && item.priceCents >= SINGLE_SALE_MIN_CENTS;
-  if (equipState(id) === 'preview' && single) return <span className="is-gold">Gratis in der Vorschau</span>;
-  return saleLabel(id) || (item.sources.includes('season') ? 'Saison' : item.sources.includes('milestone') ? 'Meilenstein' : item.sources.includes('league') ? 'Verdient in der Rangliste' : 'Wochenpass');
+  const item = id ? catalogItem(id) : undefined;
+  if (!item || item.isFreeBase || item.sources.includes('purchase')) return item ? saleLabel(item.id) : '';
+  return item.sources.includes('season') ? 'Saison' : item.sources.includes('milestone') ? 'Meilenstein' : item.sources.includes('league') ? 'Verdient in der Rangliste' : 'Wochenpass';
 }
 
 /** Where a set stands today: sold now, or waiting for its season ("Ab April" / "Nächstes Jahr"). */
