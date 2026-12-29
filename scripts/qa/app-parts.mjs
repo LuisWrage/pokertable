@@ -51,7 +51,7 @@ const browser = await launch();
   await page.locator('[data-qa="error-gate"]').waitFor({ timeout: 10_000 }).catch(() => undefined);
   await settle(page, 2500);
   check(opened === 2, `a missing table file does not loop (${opened - 1} reload)`);
-  check(await page.locator('[data-qa="error-gate"]').isVisible(), 'and shows the error page with "Neu laden" and "Zur Lobby"');
+  check(await page.locator('[data-qa="error-gate"]').isVisible(), 'and shows the error page with a way on and "Zur Lobby"');
   await page.close();
 }
 await browser.close();

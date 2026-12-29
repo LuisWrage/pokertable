@@ -24,7 +24,7 @@ export default function App() {
     <ErrorBoundary>
       <TableSwipe roomCode={route.name === 'room' ? route.roomCode : null} />
       {route.name === 'room' ? (
-        <Suspense fallback={<TableGate roomCode={route.roomCode} onLobby={() => navigate('/')} />}>
+        <Suspense fallback={<TableGate onLobby={() => navigate('/')} />}>
           <RoomShell key={route.roomCode} roomCode={route.roomCode} inviteKey={route.inviteKey} navigate={navigate} />
         </Suspense>
       ) : route.name === 'hand' ? (

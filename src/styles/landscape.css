@@ -51,6 +51,15 @@
 }
 .hud-room .kyoto-col .kyoto-btn { width: 100%; height: 48px; flex: none; font-size: var(--text-15); }
 .hud-room .kyoto-col-size { display: flex; flex-direction: column; gap: 6px; }
+/* What the empty table says (RoomGate.tsx) when its cloth is too low for it: where the buttons will be. */
+.hud-room .table-aside {
+  position: fixed;
+  inset: var(--safe-t) calc(var(--safe-r) + 8px) var(--safe-b) auto;
+  width: calc(var(--col-w) - 4px);
+  display: grid;
+  align-content: center;
+}
+.hud-room .table-aside .hud-btn { width: 100%; padding-inline: 8px; }
 /* Three sizes a row; the last row is always full, whatever the street, the minimum and the stack leave (one to five). */
 .hud-room .kyoto-col-presets {
   display: grid;
@@ -146,8 +155,8 @@
 .hud-room.is-mobile-landscape .kyoto-col.is-quick .kyoto-col-amount { display: none; }
 .hud-room.is-mobile-landscape .kyoto-col-presets { grid-auto-rows: 45px; }
 .hud-room.is-mobile-landscape .kyoto-col .kyoto-preset-btn { height: 45px; }
-/* A third of the short column is 44px wide: six digits and the share of a full pot stay whole. */
-.hud-room.is-mobile-landscape .quick-size-share { letter-spacing: -0.04em; }
+/* A third of the short column is 44px wide: six digits and the share of a full pot stay whole, with air beside them. */
+.hud-room.is-mobile-landscape .quick-size-share { letter-spacing: -0.04em; word-spacing: -0.06em; }
 .hud-room.is-mobile-landscape .quick-size-amount.is-mid { font-size: var(--text-11); letter-spacing: -0.03em; }
 .hud-room.is-mobile-landscape .quick-size-amount.is-long { font-size: var(--text-10); letter-spacing: -0.06em; }
 .hud-room.is-mobile-landscape .kyoto-col .kyoto-btn { height: clamp(44px, 13.4vh, 52px); }
@@ -279,6 +288,13 @@
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { font-size: var(--text-14); }
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-phase { font-size: var(--text-13); }
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; }
+
+/* Before a hand there is only one line of cloth between the board and the own chips: the empty places of the cards step
+   back, and what the table waits for stands in the middle of the ring. */
+.hud-room .kyoto-card-slot { transition: opacity var(--dur-slow) var(--ease-glide); }
+.hud-room .kyoto-stage:has(.kyoto-slot-overlay) .kyoto-card-slot:not(.has-hunt) { opacity: 0; }
+.hud-room .kyoto-slot-overlay { translate: -50% calc(-50% - 5.9cqw); }
+.hud-room.is-mobile-landscape .hud-waiting.is-invite { gap: 8px; }
 
 /* Stool radius of the table stage (callouts and the hand strength keep their distance from it). */
 .hud-room .kyoto-stage { --seat-r: calc(var(--seat-d) / 2); }

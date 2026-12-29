@@ -16,7 +16,6 @@ import {
   ROOMY_SHOW,
   SEAT_D,
   STAGE_AIR_TOP,
-  TABLE_CORNER,
   betChipsAt,
   cssAt,
   minStageH,
@@ -31,7 +30,6 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
-import { useTableArt } from '../../hooks/useTableArt';
 import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
@@ -59,6 +57,7 @@ import MobileHeroCards, { HERO_LAND, HERO_THROW_S } from './MobileHeroCards';
 import MobileStickerBubble from './MobileStickerBubble';
 import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
 import PortraitOppCards from './PortraitOppCards';
+import PortraitTableTop from './PortraitTableTop';
 import { boardGeom, stickerSpot, toSlotLayout, useStageFit, useStageLift } from './portraitStage';
 
 /** Stage width (px) at which one chip unit (--s) is 1px. */
@@ -117,7 +116,6 @@ export default function MobilePortraitTable({
 }: MobilePortraitTableProps) {
   const zoneRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const table = useTableArt(state.config.tableSkinId);
   const n = Math.min(9, Math.max(2, state.config.maxSeats));
   const fit = useStageFit(zoneRef, minStageH(n));
   const g = useMemo(() => portraitGeometry(fit.h, n), [fit.h, n]);
@@ -157,7 +155,7 @@ export default function MobilePortraitTable({
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
-  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
+  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null, felt: !!betDraft });
   // No `ownGlide` here: only the 16:9 table draws the hero's own commit glide (HeroChipBetting). On the phone the
   // own bet flies like every other one.
   const { flights, winLabels, betHold, stackHold, betChips, potPile, potSkin, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER);
@@ -253,24 +251,9 @@ export default function MobilePortraitTable({
           ['--opp-show' as string]: g.roomy ? ROOMY_SHOW.scale : OPP_SHOW.scale,
         }}
       >
-        {/* The desktop table on its long axis: upper cap, straight run (as long as the oval needs), lower cap */}
-        <div
-          className={`m-table${state.config.tableSkinId ? ' has-skin' : ''}`}
-          style={{
-            left: `${t.left}cqw`,
-            top: `${t.top}cqw`,
-            width: `${t.right - t.left}cqw`,
-            height: `${t.bottom - t.top}cqw`,
-            borderRadius: `${TABLE_CORNER.rx}cqw`,
-          }}
-          aria-hidden
-        >
-          <img className="m-table-piece is-mid" src={table.art.mid} onError={table.onError} alt="" draggable={false} style={{ top: `calc(${TABLE_CORNER.ry}cqw - 2px)`, height: `calc(${t.bottom - t.top - 2 * TABLE_CORNER.ry}cqw + 4px)` }} />
-          <img className="m-table-piece is-top" src={table.art.top} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
-          <img className="m-table-piece is-bottom" src={table.art.bottom} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
-          <span className="m-table-light" />
+        <PortraitTableTop table={t} skin={state.config.tableSkinId}>
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="m-table-jade" />}
-        </div>
+        </PortraitTableTop>
 
         <BoardSlots
           board={state.board}

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import RoomGate from './RoomGate';
 
 interface Props {
-  roomCode: string;
   /** Why the server closed the connection for good. */
   fatal?: string | null;
   onRetry?: () => void;
@@ -12,8 +11,9 @@ interface Props {
 /** A table that needs longer than this to answer gets an explanation instead of an endless "wird geladen". */
 const SLOW_AFTER_MS = 6000;
 
-/** Everything that can stand between the player and the table: loading, no answer, closed. Always with a way back. */
-export default function TableGate({ roomCode, fatal, onRetry, onLobby }: Props) {
+/** Everything that can stand between the player and the table: loading, no answer, closed. Always with a way back.
+    A table that answers at once needs no word: the note comes in late (`is-loading`, hud.css). */
+export default function TableGate({ fatal, onRetry, onLobby }: Props) {
   const [slow, setSlow] = useState(false);
   const loading = !fatal;
   useEffect(() => {
@@ -27,9 +27,9 @@ export default function TableGate({ roomCode, fatal, onRetry, onLobby }: Props) 
 
   return (
     <RoomGate>
-      <div className="hud-gate" data-qa="table-gate">
+      <div className={`hud-gate${loading ? ' is-loading' : ''}`} data-qa="table-gate">
         <p className="hud-note hud-note--lg" role="status">
-          {fatal ?? (slow ? 'Der Tisch antwortet gerade nicht. Wir versuchen es weiter …' : `Tisch ${roomCode} wird geladen …`)}
+          {fatal ?? (slow ? 'Der Tisch antwortet noch nicht …' : 'Der Tisch wird geladen …')}
         </p>
         <div className="hud-btn-row">
           {fatal && (

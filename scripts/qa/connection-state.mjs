@@ -160,7 +160,7 @@ const scenes = {
     const field = page.locator('input[type="password"]');
     await field.fill('sommer');
     const same = await field.elementHandle();
-    await page.getByRole('button', { name: 'Tisch öffnen' }).click();
+    await page.getByRole('button', { name: 'Beitreten' }).click();
     check(await until(async () => (await page.getByRole('alert').textContent({ timeout: 100 }).catch(() => ''))?.includes('stimmt nicht')), `${id} a wrong password is named`);
     check((await field.inputValue()) === 'sommer' && (await same.evaluate((el) => el.isConnected)), `${id} the typed password stays`);
     await shot(page, `connection/${size.w}-password`);
