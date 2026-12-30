@@ -115,7 +115,6 @@
   .lc-paths { grid-template-columns: auto minmax(0, 1fr); row-gap: var(--space-8); }
   .lc-paths .lc-pane.lc-today { grid-column: 1 / -1; }
   .lc-today ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-11); }
-  /* Where it only says a sentence, title and sentence stand on one line. */
 }
 
 /* A phone held upright: one column on the tray, parted by space alone. */

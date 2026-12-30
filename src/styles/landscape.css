@@ -14,8 +14,9 @@
   --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px);
   /* The 16:9 stage keeps ~5 % of empty floor around its outermost stools: that floor may run under the head
-     zone and off the edges, the stools themselves never do. */
-  --land-hud: 0px;
+     zone and off the edges, the stools themselves never do. In a low window the upper stool stays clear of the
+     status line by this much. */
+  --land-hud: calc(var(--hud-mid) - 14px);
   --avail-w: calc(100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px);
   --avail-h: calc(var(--app-h) - var(--land-hud) - var(--safe-t) - var(--safe-b));
   --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) * 16 / 9);
