@@ -129,13 +129,13 @@
 }
 /* A phone held upright: everything in the line shares the air evenly, the identity group dissolves for that. */
 @media (max-width: 767px) and (orientation: portrait) {
-  .lc-top .lc-status { justify-content: space-between; gap: var(--space-4); }
+  .lc-top .lc-status { justify-content: space-between; gap: var(--pair-gap); }
   /* Without friends in front there are too few groups to fill the line: they stay together on the right. */
   .lc-top .lc-status:not(:has(.lc-friends)) { justify-content: flex-end; gap: var(--group-gap); }
   /* The picture alone takes room in the line; its 44px target reaches over the air and the number beside it. */
   .lc-top .lc-friends { position: relative; min-width: 0; margin: 0 var(--space-2) 0 var(--space-3); }
   .lc-top .lc-friends::after { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-7)) 0 calc(-1 * var(--space-6)); }
-  .lc-identity { display: contents; }
+  .lc-status > .lc-identity { display: contents; }
   .lc-status .lc-account-link { padding-left: 0; }
   /* While the name is typed it needs the room of its neighbours to the right. */
   .lc-top.is-editing :is(.lc-identity-rp, .lc-account-link) { display: none; }
@@ -155,8 +155,10 @@
   .lc-top:has(.lc-bankroll.is-long) .lc-brand { display: none; }
   .lc-top:has(.lc-bankroll.is-long) .lc-status { grid-column: 1 / -1; }
 }
-@media (max-width: 374px) {
-  .lc-bankroll .lc-num { font-size: var(--text-lead); }
+/* The small phones: the line steps its type down as a whole, so a name of ten letters stays whole. */
+@media (max-width: 389px) {
+  .lc-bankroll .lc-num,
+  .lc-identity > .lc-name { font-size: var(--text-lead); }
   .lc-bankroll .lc-qty-unit { font-size: var(--text-small); }
   .lc-top .lc-account-link { font-size: var(--text-note); }
 }
@@ -195,6 +197,9 @@
   /* On the shortest line the air beside the capsule comes out of the distances between the numbers. */
   .lc-top { grid-template-columns: auto minmax(max-content, 1fr) minmax(0, max-content); column-gap: var(--space-4); }
   .lc-status { --group-gap: 8px; }
+  /* The picture takes its own width, its 44px target reaches over the air beside it. */
+  .lc-top .lc-friends { position: relative; min-width: 0; }
+  .lc-top .lc-friends::after { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-8)) 0 calc(-1 * var(--space-4)); }
   .lc-nav.rail > button { padding-inline: var(--space-1); font-size: var(--text-small); }
   .lc-identity-rp { display: none; }
 }

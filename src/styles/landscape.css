@@ -144,7 +144,7 @@
 .hud-room .kyoto-col-value {
   min-width: 0;
   text-align: center;
-  font-family: var(--font-figure);
+  font-family: var(--font-ui);
   font-size: var(--text-lead);
   font-weight: var(--weight-strong);
   color: var(--white);
@@ -172,7 +172,7 @@
 .hud-room.is-mobile-landscape .kyoto-col.is-quick .kyoto-col-amount { display: none; }
 .hud-room.is-mobile-landscape .kyoto-col-presets { --row: 45px; }
 /* A third of the short column is 44px wide: six digits and the share of a full pot stay whole, with air beside them. */
-.hud-room.is-mobile-landscape .quick-size-share { letter-spacing: -0.04em; word-spacing: -0.06em; }
+.hud-room.is-mobile-landscape .quick-size-share { letter-spacing: -0.03em; }
 .hud-room.is-mobile-landscape .quick-size-amount.is-mid { font-size: var(--text-mini); letter-spacing: -0.03em; }
 .hud-room.is-mobile-landscape .quick-size-amount.is-long { font-size: var(--text-micro); letter-spacing: -0.06em; }
 .hud-room.is-mobile-landscape .kyoto-col .kyoto-btn { height: clamp(44px, 13.4vh, 52px); }

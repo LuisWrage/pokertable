@@ -47,7 +47,7 @@ const Bar = ({ of, goal }: { of: number; goal: number }) =>
     </div>
   ) : null;
 
-const Reward = ({ rp, got }: { rp: number; got: boolean }) => <Qty className={`lc-goal-rp${got ? ' is-got' : ''}`} numClassName="tabular-nums" value={`+${fmtInt(rp)}`} unit="RP" />;
+const Reward = ({ rp, got }: { rp: number; got: boolean }) => <Qty className={`lc-goal-rp${got ? ' is-got' : ''}`} value={`+${fmtInt(rp)}`} unit="RP" />;
 
 function Group({ title, note, className = '', children }: { title: string; note: ReactNode; className?: string; children: ReactNode }) {
   return (

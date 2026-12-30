@@ -86,7 +86,6 @@
 /* ---------------------------------------------------------------- table: orbit readout */
 /* A key of the corner capsule like the others. */
 .kc-orbit {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
@@ -114,6 +113,7 @@
 .kc-orbit.is-compact { font-size: var(--text-mini); }
 .kc-orbit.is-compact .kc-num { font-size: var(--text-mini); }
 .kc-orbit.is-compact .kc-orbit-word { display: none; }
+/* It hangs below the whole capsule, from its left end: there it lies on the wall and not on the stools. */
 .kc-orbit-tip {
   position: absolute;
   top: calc(100% + 8px);
@@ -122,10 +122,10 @@
   width: max-content;
   /* On the narrowest phone it ends before the edge of the screen. */
   max-width: min(260px, 100vw - 108px);
-  padding: var(--space-4) var(--space-5);
+  padding: var(--space-5) var(--space-8);
   /* It hangs in a capsule of glass, and glass in glass blurs nothing: its ground is solid. */
   background: var(--glass-window), var(--surface-0);
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-sheet);
   color: var(--washi-soft);
   font-size: var(--text-small);
   font-weight: var(--weight-soft);

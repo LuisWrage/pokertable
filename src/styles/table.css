@@ -374,7 +374,7 @@
   padding: 0 var(--space-odd-3);
   background: var(--plate);
   border-radius: var(--radius-tag);
-  font-family: var(--font-figure);
+  font-family: var(--font-ui);
   font-size: var(--text-micro);
   font-weight: var(--weight-text);
   line-height: 13px;

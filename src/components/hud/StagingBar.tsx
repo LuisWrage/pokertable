@@ -37,7 +37,7 @@ export default function StagingBar() {
           >
             −
           </button>
-          <span className="kyoto-stage-bar-val tabular-nums" data-qa="stage-value" aria-live="polite">
+          <span className="kyoto-stage-bar-val" data-qa="stage-value" aria-live="polite">
             <AmountText text={ctl.fmt(ctl.draft)} />
             <span className="kyoto-stage-bar-step" aria-label={`Schrittweite ${ctl.fmt(ctl.stepDenom)}`}>
               ±{ctl.fmt(ctl.stepDenom)}

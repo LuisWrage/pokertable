@@ -176,7 +176,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
                   <path d="M6 12h12" />
                 </svg>
               </button>
-              <span className={`kyoto-col-value tabular-nums ${fmt(sliderValue).length >= 9 ? 'is-long' : ''}`} data-qa="col-amount">{fmt(sliderValue)}</span>
+              <span className={`kyoto-col-value ${fmt(sliderValue).length >= 9 ? 'is-long' : ''}`} data-qa="col-amount">{fmt(sliderValue)}</span>
               <button type="button" className="kyoto-col-step" aria-label="Mehr" data-qa="col-plus" disabled={sliderValue >= maxTo} onClick={() => nudge(1)}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
                   <path d="M6 12h12M12 6v12" />

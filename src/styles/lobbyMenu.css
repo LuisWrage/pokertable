@@ -111,7 +111,7 @@
 .lc-match-status.is-open { color: var(--ink-soft); white-space: normal; }
 .lc-hero-buyin { display: flex; align-items: center; }
 .lc-buyin-value { min-width: 96px; }
-.lc-buyin-number { font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--washi-bright); }
+.lc-buyin-value .lc-num { font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--washi-bright); }
 .lc-buyin-value .lc-qty-unit { font-size: var(--text-mini); color: var(--washi-quiet); }
 /* One quiet line beside the stake (reload, floor after a winning exit, why a stake is locked): the block never jumps. */
 .lc-hero-note { min-width: 0; margin: 0; font-size: var(--text-note); line-height: 18px; text-wrap: balance; }
@@ -121,6 +121,8 @@
 .lc-context-note { color: var(--washi-quiet); }
 .lc-context-note.is-alert { color: var(--signal-loss-soft); }
 .lc-context-note.is-asked { color: var(--washi-bright); }
+/* What goes with it, in lines of its own below. */
+.lc-context-note + .lc-context-note { display: block; }
 
 /* Tactile scale: a round hollow, a light drop on it, three stops. Not a browser range input. The track is the way of the
    drop's centre, the hollow reaches --scale-end further; fill and drop only move (--frac). */
@@ -369,13 +371,12 @@
   /* Competitive is one grid: the wrappers step aside, their pieces take their places in its columns. */
   .lc-dock--competitive { display: grid; column-gap: var(--space-6); }
   .lc-dock--competitive :is(.lc-hero, .lc-hero-head, .lc-hero-play) { display: contents; }
-  /* What is being said (a left table, a refusal, the RP for chips) and the choice of the table each take a whole row
+  /* What is being said (a left table, a refusal) and the choice of the table each take a whole row
      above the columns. An empty row has no height. */
   .lc-hero > .lc-match-status,
   .lc-hero > .lc-match { grid-column: 1 / -1; margin-bottom: var(--space-8); }
   .lc-hero > .lc-match-status { grid-row: 1; }
   .lc-hero > .lc-match { grid-row: 3; }
-  .lc-hero > .lc-match.lc-match--said { grid-row: 2; }
   /* The blinds with what belongs to the stake beside them in two short lines, the quiet note over the button. */
   .lc-hero-blinds,
   .lc-hero-meta { grid-row: 5; align-self: center; }

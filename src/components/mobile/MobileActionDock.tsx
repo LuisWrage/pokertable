@@ -134,7 +134,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
           {raising && (
             <RaiseTray key="tray">
               <div className="m-raise-top">
-                <span className={`m-raise-amount tabular-nums ${trayType(amount)}`} data-qa="raise-amount">{amount}</span>
+                <span className={`m-raise-amount ${trayType(amount)}`} data-qa="raise-amount">{amount}</span>
                 <div className={`m-raise-presets rail is-${presets.length}`} role="group" aria-label="Schnellwahl" data-qa="raise-presets">
                   {/* The amount as written: chips or BB change the width of the cells, not of the rail. */}
                   <GlideMark at={`${amount} ${presetsOpen}`} />
@@ -192,7 +192,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
             onClick={tap(draft.checkCall)}
           >
             {callWord}
-            {callAmt && <span className={`m-btn-amt tabular-nums ${buttonType(callAmt)}`}>{callAmt}</span>}
+            {callAmt && <span className={`m-btn-amt ${buttonType(callAmt)}`}>{callAmt}</span>}
           </button>
           {opts.canRaise && (
             <button
@@ -204,7 +204,7 @@ export default function MobileActionDock({ state, me, showBB, onMoreTime }: Prop
               onClick={tap(onRaise, raiseOpen ? 'confirm' : 'action')}
             >
               {raiseOpen ? view.word : aggressiveLabel}
-              {raiseOpen && <span className={`m-btn-amt tabular-nums ${buttonType(raiseAmt)}`} data-qa="raise-button-amount">{raiseAmt}</span>}
+              {raiseOpen && <span className={`m-btn-amt ${buttonType(raiseAmt)}`} data-qa="raise-button-amount">{raiseAmt}</span>}
             </button>
           )}
         </div>

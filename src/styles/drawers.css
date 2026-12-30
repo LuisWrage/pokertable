@@ -370,7 +370,7 @@
 .kd-grip { position: absolute; top: var(--space-4); left: 50%; translate: -50% 0; width: 36px; height: 4px; border-radius: var(--radius-round); background: var(--washi-off); }
 .kyoto-drawer-panel.is-sheet .hud-drawer-body { padding: var(--space-2) var(--pane-side) var(--space-10); }
 .kyoto-drawer-panel.is-sheet .hud-drawer-body:last-child { border-radius: 0 0 var(--radius-float) var(--radius-float); }
-.kyoto-drawer-panel.is-sheet .hud-section h3 { padding-left: var(--space-2); }
+.kyoto-drawer-panel.is-sheet :is(.hud-section h3, .kd-hint) { padding-left: var(--space-2); }
 /* A group is a well in the pane, its corner the pane's minus the distance. */
 .kyoto-drawer-panel.is-sheet .kd-card { border-radius: calc(var(--radius-float) - var(--pane-side)); }
 .kyoto-drawer-panel.is-sheet .kyoto-drawer-foot { padding: var(--space-4) var(--pane-side) var(--space-6); }

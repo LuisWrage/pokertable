@@ -20,7 +20,7 @@ button { font: inherit; }
 :where(:focus-visible) { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 
 /* ---------- Icons and helpers ---------- */
-/* Numbers that run, or stand under each other. */
+/* Clocks, and numbers under each other. */
 .tabular-nums { font-family: var(--font-figure); }
 .kyoto-sr-only {
   position: absolute;

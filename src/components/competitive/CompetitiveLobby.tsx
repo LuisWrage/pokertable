@@ -288,6 +288,11 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             ) : rates.rpMultiplier < tier.rpMultiplier ? (
               <span className="lc-context-note" data-qa="below-league">Unter deiner Liga zählen Gewinne halb.</span>
             ) : null}
+            {refill.line && !buying && (
+              <span className="lc-context-note" role="status" data-qa="refill-line">
+                {refill.line}
+              </span>
+            )}
           </p>
         </div>
 
@@ -301,13 +306,6 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               {refusal} Dein Buy-In ist zurück bei deinen Chips.
             </p>
           )
-        )}
-        {refill.line && !buying && (
-          <div className="lc-match lc-match--said" data-qa="refill-line">
-            <p className="lc-match-status is-open" role="status">
-              {refill.line}
-            </p>
-          </div>
         )}
         {(market.offered || matchTrouble) && !leftTable && !blocked && !locked && (
           <div className="lc-match" data-qa="match-choice">
@@ -356,7 +354,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
 
         <div className="lc-hero-play">
           <div className="lc-hero-buyin">
-            <Qty className="lc-buyin-value" numClassName="lc-buyin-number tabular-nums" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
+            <Qty className="lc-buyin-value" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
             <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setBuyIn} disabled={!!blocked || !!leftTable} />
           </div>
           <div className="lc-hero-actions">

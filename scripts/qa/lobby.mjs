@@ -65,9 +65,10 @@ const audit = (page, minTarget) => page.evaluate((minTarget) => {
       return !!t && (t === el || el.contains(t) || t.contains(el) && t.tagName === 'LABEL');
     };
     if (!reach(0, 0)) continue; // covered or scrolled under something: not reachable here at all
-    // From the middle to where it stops answering, each way: the text need not sit in the middle of its row.
-    const run = (dx, dy) => { let d = 0; while (d < 40 && reach(dx * (d + 0.5), dy * (d + 0.5))) d += 1; return d; };
-    const r = { width: run(1, 0) + run(-1, 0), height: run(0, 1) + run(0, -1) };
+    // From the middle to where it stops answering, each way: the text need not sit in the middle of its row. Whole
+    // steps, the middle once: the browser rounds a half pixel into the neighbour.
+    const run = (dx, dy, from) => { let d = 0; while (d < 40 && reach(dx * (d + from), dy * (d + from))) d += 1; return d; };
+    const r = { width: run(1, 0, 0) + run(-1, 0, 1), height: run(0, 1, 0) + run(0, -1, 1) };
     if (r.width < minTarget - 0.5 || r.height < minTarget - 0.5) out.push(`target ${Math.round(r.width)}x${Math.round(r.height)}: "${(el.getAttribute('aria-label') || el.textContent || el.placeholder || '').trim().slice(0, 28)}" .${el.className.toString().slice(0, 28)}`);
   }
   const de = document.documentElement;

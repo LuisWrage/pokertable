@@ -336,7 +336,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
         </svg>
       </div>
       <div className="pt-at kyoto-z-plaque" style={at(DROP_PLAQUE)}>
-        <div className={`kyoto-drop-plaque tabular-nums is-${tone} ${zoneOver ? 'is-on' : ''}`} data-qa="drop-plaque" aria-hidden={!zoneOver}>
+        <div className={`kyoto-drop-plaque is-${tone} ${zoneOver ? 'is-on' : ''}`} data-qa="drop-plaque" aria-hidden={!zoneOver}>
           {plaque}
         </div>
       </div>

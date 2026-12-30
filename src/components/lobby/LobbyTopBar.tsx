@@ -141,7 +141,7 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, rank, rp, name
             {friends.online > 0 && <span className="lc-num lc-friends-online">{friends.online}</span>}
           </button>
         )}
-        <Qty className={`lc-bankroll${fmtInt(bankroll).length > 6 ? ' is-long' : ''}`} numClassName="tabular-nums" value={<CountUp value={bankroll} />} unit="Chips" qa="bankroll" />
+        <Qty className={`lc-bankroll${fmtInt(bankroll).length > 6 ? ' is-long' : ''}`} value={<CountUp value={bankroll} />} unit="Chips" qa="bankroll" />
         <span className="lc-identity">
           {rp !== null && <img className="lc-identity-rank" src={rank.iconPath} width={22} height={22} alt={rank.name} draggable={false} />}
           {editing ? (
@@ -168,7 +168,7 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, rank, rp, name
               {name || 'Name wählen'}
             </button>
           )}
-          {rp !== null && <Qty className="lc-identity-rp" numClassName="tabular-nums" value={<CountUp value={rp} />} unit="RP" qa="rp" />}
+          {rp !== null && <Qty className="lc-identity-rp" value={<CountUp value={rp} />} unit="RP" qa="rp" />}
           {accountLabel && (
             <button
               type="button"

@@ -173,8 +173,8 @@
   --text-shadow-soft: 0 1px 6px rgba(0, 0, 0, 0.7);
   --text-shadow-strong: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0.65);
 
-  /* Type: DM Sans for words and numbers. A number that runs or stands in a column takes its figures of equal width
-     (fonts.css). IBM Plex Mono only for room codes. */
+  /* Type: DM Sans for words and numbers. Clocks and columns of numbers take figures of equal width (fonts.css).
+     IBM Plex Mono only for room codes. */
   --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-figure: 'DM Sans Figures', 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
