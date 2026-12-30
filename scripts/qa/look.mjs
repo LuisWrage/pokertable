@@ -47,8 +47,8 @@ const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(li
 
 /** The corners there are (--radius-* in design-tokens.css): everything visible has one of them or round ends. Glass that
     blurs is dear on an old phone, so only what floats over the room is made of it. */
-const CORNERS = [0, 3, 4, 5, 10, 14, 18, 24, 26, 28, 34];
-const GLASS = '.lc-dock-wrap, .lc-nav, .lc-tabs';
+const CORNERS = [0, 3, 4, 5, 10, 14, 18, 24, 26, 28, 30, 34];
+const GLASS = '.lc-dock-wrap, .lc-nav, .lc-tabs, .lc-result-sheet';
 const strays = (page, root) => page.evaluate(({ selector, corners, glass }) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
@@ -116,9 +116,9 @@ async function lobby(w, h) {
 
   for (const [view, width] of [['rangliste', 960], ['shop', 960]]) {
     await open(view);
-    l = await looks(page, ['.lc-sheet', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
+    l = await looks(page, ['.lc-sheet', '.lc-sheet-head', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
     check(`${at} ${view}`, !l['.lc-sheet'].box, 'no sheet stands in front of the room');
-    check(`${at} ${view}`, l['.lc-sheet'].width <= width, `at most ${width}px wide`);
+    check(`${at} ${view}`, l['.lc-sheet-head'].width <= width, `its text is at most ${width}px wide`);
     check(`${at} ${view}`, l['.lc-room'].filter === 'brightness(0.46)' && l['.lc-room'].transform === 'none', `the room behind only gets darker (${l['.lc-room'].filter}, ${l['.lc-room'].transform})`);
     if (view === 'rangliste') {
       check(at, l['.lc-row:not(.is-you)'].radius === 0 && l['.lc-row:not(.is-you)'].shadow === 'none', 'a place in the ranking is a line, not a card');
@@ -135,15 +135,19 @@ async function result(w, h) {
   const at = `summary ${w}x${h}`;
   const page = await openLobby(w, h, SUMMARY);
   await settle(page, 2500);
-  const l = await looks(page, ['.lc-result', '.lc-result-column', '.lc-result-rp', '.lc-result-rp-value', '.lc-result-rp-unit', '.lc-result-track', '.lc-result-continue', '.lc-result-strip > div:nth-child(1)', '.lc-result-strip > div:nth-child(2)', '.lc-result-strip > div:nth-child(3)']);
+  const l = await looks(page, ['.lc-result', '.lc-result-column', '.lc-result-rp', '.lc-result-rp-value', '.lc-result-rp-unit', '.lc-result-track', '.lc-result-sheet', '.lc-result-continue', '.lc-result-strip > div:nth-child(1)', '.lc-result-strip > div:nth-child(2)', '.lc-result-strip > div:nth-child(3)']);
   const root = l['.lc-result'];
   check(at, root.position === 'fixed' && root.width === w && root.height === h && /^color\(srgb 0\.035\d* 0\.043\d* 0\.058\d* \/ 0\.4\)$/.test(root.background), 'fills the screen, the room stays as a shadow behind it');
   check(at, !l['.lc-result-column'].box, 'the column has no frame');
-  if (w <= 520 || h > 520) check(at, l['.lc-result-column'].width <= 480, 'the column is at most 480px wide');
+  const upright = w < h && w <= 767;
+  const sheet = l['.lc-result-sheet'];
+  if (upright) check(at, sheet.ground && sheet.left <= 0 && sheet.right >= w && sheet.radius === 28, `what was counted lies on a sheet docked to the sides (${sheet.left}, ${sheet.radius})`);
+  else check(at, sheet.width === 0, 'only the upright phone has a sheet');
+  if (!upright && h > 520) check(at, l['.lc-result-column'].width <= 480, 'the column is at most 480px wide');
   for (const stray of await strays(page, '.lc-result')) check(at, false, stray);
   const glow = await page.evaluate(() => [...document.querySelectorAll('.lc-result *')].filter((el) => {
     const cs = getComputedStyle(el);
-    return cs.boxShadow !== 'none' || cs.backgroundImage.includes('radial-gradient') || cs.filter.includes('blur');
+    return (cs.boxShadow !== 'none' && !el.matches('.lc-result-sheet')) || cs.backgroundImage.includes('radial-gradient') || cs.filter.includes('blur');
   }).map((el) => el.className));
   check(at, glow.length === 0, `no glow and no shadow (${glow})`);
   check(at, l['.lc-result-rp-value'].size === '56px' && l['.lc-result-rp-unit'].size === '16px', 'a 56px figure with a 16px unit');
@@ -152,7 +156,7 @@ async function result(w, h) {
   const strip = [1, 2, 3].map((n) => l[`.lc-result-strip > div:nth-child(${n})`]);
   check(at, strip.every((s) => Math.abs(s.width - strip[0].width) <= 1.5 && s.height === strip[0].height), 'three equal figures side by side');
   const foot = l['.lc-result-continue'];
-  if (w < h && w <= 767) check(at, foot.height >= 48 && foot.width === l['.lc-result-column'].width, 'the button at the foot is as wide as the column');
+  if (upright) check(at, foot.height >= 48 && Math.abs(foot.left - 20) <= 1 && Math.abs(w - foot.right - 20) <= 1, `the button at the foot stands on both edges (${foot.left}, ${w - foot.right})`);
   else check(at, foot.height >= 44 && foot.width < l['.lc-result-column'].width * 0.8, 'a compact button');
   await page.context().close();
 }

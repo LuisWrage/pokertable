@@ -69,6 +69,7 @@ const CHECKS = [
   ['', 'seat-names', '700x900f,1024x768,768x1024,375x667,393x852,440x956,667x375,844x390,956x440', '6,9', 'seat-names-touch'],
   ['', 'gallery', '393x852,1366x768', 'table-2,table-6,table-9,table-raise,table-allin-9,table-challenge,table-gone,table-host,table-menu,table-player,table-notice', 'readable-table', 'read'],
   ['', 'gallery', '393x852,1366x768', 'lobby-casual-guest,lobby-create-public,lobby-competitive,lobby-competitive-guest,lobby-challenges,lobby-ranking,lobby-friends-party,lobby-shop,lobby-account,lobby-summary-league', 'readable-lobby', 'read'],
+  [CORE, 'gallery', '393x702,844x390,1440x900', 'table-menu,table-host,table-raise,table-join,table-invite,table-player,lobby-tryon,lobby-own-week,lobby-summary-league,lobby-competitive', 'panes', 'read'],
   ['', 'type-sizes', '681x390,844x390,1024x768,1366x768,360x740,393x852', '9'],
   [CORE, 'showdown', '393x852,1366x768'],
   ['', 'showdown', '844x390'],

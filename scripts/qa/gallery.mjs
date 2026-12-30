@@ -1,7 +1,8 @@
 /**
  * One picture of every main screen in every supported size, for before/after comparisons and design reviews.
  *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag] [read]   scene "blueprint": the drawn benchmark
- * "read" also measures every text against what lies behind it and looks for buttons without a name (contrast.mjs).
+ * "read" also measures every text against what lies behind it, looks for buttons without a name (contrast.mjs) and for panes
+ * and corners out of form (form.mjs).
  * Pictures land in <QA_OUT>/<tag>/<scene>/<WxH>.png. A page error or a missing screen fails the run.
  * The iPhone sizes keep the room of notch, Dynamic Island and home bar free as in the app (harness.mjs, IPHONE_EDGES);
  * QA_SAFE=off shows them as in a browser.
@@ -9,6 +10,7 @@
  */
 import { launch, openPage, MockRoom, BASE, SHARED_ID, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
 import { hardToRead } from './contrast.mjs';
+import { outOfForm } from './form.mjs';
 import { CAREER, FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 
 process.env.QA_SAFE ??= 'iphone';
@@ -16,7 +18,7 @@ const ALL_SIZES = '360x740,375x667,393x852,402x874,440x956,667x375,844x390,852x3
 const arg = (i, all) => (!process.argv[i] || process.argv[i] === 'all' ? all : process.argv[i]);
 const sizes = arg(2, ALL_SIZES).split(',').map((s) => s.split('x').map(Number));
 const tag = process.argv[4] ?? 'gallery';
-const measuresText = process.argv[5] === 'read';
+const measures = process.argv[5] === 'read';
 
 const LONG = ['Maximilian-Alexan', 'Dr. Friederike W.', 'xX_RiverRat_Xx99', 'Jo', 'Wolfgang Amadeus', 'Li', 'Bartholomäus K.', 'Ann-Kathrin'].map((n) => n.slice(0, 16));
 const press = async (page, selector) => {
@@ -468,7 +470,7 @@ async function lane() {
     try {
       const page = await inTime({ ...SCENES, blueprint }[name](ctx));
       await inTime(shot(page, `${tag}/${name}/${id}`));
-      if (measuresText) fails.push(...(await inTime(hardToRead(page))).map((line) => `${name} ${id}: ${line}`));
+      if (measures) fails.push(...[...(await inTime(hardToRead(page))), ...(await inTime(outOfForm(page)))].map((line) => `${name} ${id}: ${line}`));
       const errors = page.errors.filter((e) => !/404/.test(e));
       if (errors.length) fails.push(`${name} ${id}: ${errors[0].slice(0, 160)}`);
     } catch (e) {
