@@ -171,7 +171,10 @@ await mina.waitForURL(/\/room\/CLUB-/);
 await ole.waitForURL(/\/room\/CLUB-/, { timeout: 15_000 }).catch(() => {});
 check(ole.url() === mina.url(), 'the party follows to the same table');
 await shows(ole.locator('[data-qa="seat"].is-hero, .kyoto-hero-anchor [data-qa="seat"]'), 'and sits down by itself');
-check((await seats(mina).count()) === 2, 'two people at the table');
+// The one who sits down sees it first, the leader a moment later.
+await seats(mina).nth(1).waitFor({ timeout: 12_000 }).catch(() => {});
+const together = await seats(mina).allTextContents();
+check(together.length === 2, `two people at the table (${together.join(', ')})`);
 
 // ---- simulated players, asked from the season table ----
 await mina.goto(`${BASE}/`);
