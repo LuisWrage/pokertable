@@ -1,25 +1,39 @@
 /* ---------- Drawer frame ---------- */
 .hud-drawer-scrim { position: fixed; inset: 0; z-index: var(--layer-drawer); background: var(--scrim); }
+/* At the side: the box reaches the edge of the screen and keeps the gap to it inside itself, so a drawer that is moved
+   out by its own width is gone as a whole. */
 .hud-drawer {
+  --float: var(--space-4);
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: var(--layer-drawer);
-  width: min(calc(420px + env(safe-area-inset-right, 0px)), 100vw);
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
+  width: min(calc(420px + var(--float) + env(safe-area-inset-right, 0px)), 100vw);
+  padding: max(var(--float), env(safe-area-inset-top, 0px)) calc(var(--float) + env(safe-area-inset-right, 0px)) max(var(--float), env(safe-area-inset-bottom, 0px)) 0;
   display: flex;
   flex-direction: column;
 }
 
-/* Host-Steuerung, Menü und Abrechnung: beside the table one solid tray, on the upright phone a pane of glass (below).
-   Groups are sunk into it, keys lie raised on it. Words and numbers in DM Sans, in the washi inks. */
+/* Host-Steuerung, Menü und Abrechnung: a pane of glass that floats, beside the table or (below) above the foot of the
+   upright phone. Groups are sunk into it, keys lie raised on it. Words and numbers in DM Sans, in the washi inks. */
 .hud-drawer.kyoto-drawer-panel {
-  background: var(--tray);
-  box-shadow: var(--shadow-drawer);
   color: var(--washi-bright);
   font-family: var(--font-ui);
 }
+/* The pane is drawn behind what lies on it. */
+.hud-drawer.kyoto-drawer-panel::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--float) calc(var(--float) + env(safe-area-inset-right, 0px)) var(--float) 0;
+  border-radius: var(--radius-window);
+  background: var(--glass-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.kyoto-drawer-panel .hud-drawer-body:last-child { border-radius: 0 0 var(--radius-window) var(--radius-window); }
 
 /* ---------- Head: bold DM Sans title + quiet icon close ---------- */
 .kyoto-drawer-panel .hud-drawer-head {
@@ -321,12 +335,10 @@
 }
 .kd-exit-question { margin: 0 0 var(--space-4); font-size: var(--text-note); color: var(--washi-soft); }
 
-/* ---------- Phone bottom sheet: a pane of glass that floats above the foot of the screen, taken by the head and
-   pulled away ---------- */
-/* The box reaches the foot of the screen and keeps the gap inside itself, so a sheet that is moved down by its own
-   height is gone as a whole. The pane is drawn behind what lies on it. */
+/* ---------- Phone bottom sheet: the pane floats above the foot of the screen, taken by the head and pulled away
+   ---------- */
+/* As at the side, the box reaches the foot of the screen and keeps the gap inside itself. */
 .hud-drawer.kyoto-drawer-panel.is-sheet {
-  --float: var(--space-4);
   --pane-side: var(--space-6);
   --sheet-foot: max(var(--space-2), env(safe-area-inset-bottom, 0px) - var(--float) - var(--space-6));
   top: auto;
@@ -338,23 +350,14 @@
   height: auto;
   max-height: calc(var(--app-h) - var(--space-10) - env(safe-area-inset-top, 0px));
   padding: 0 var(--float) calc(var(--float) + var(--sheet-foot));
-  background: none;
-  box-shadow: none;
   overscroll-behavior: contain;
 }
 .hud-drawer.kyoto-drawer-panel.is-sheet::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
   inset: 0 var(--float) var(--float);
   border-radius: var(--radius-float);
   /* Parallel to the round corners of the screen, where it has them. */
   border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
   border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
-  background: var(--glass-window);
-  box-shadow: var(--shadow-glass-tray);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
 }
 /* The finger pulls here; inside the sheet it only scrolls. The cross stands flush right. */
 .kyoto-drawer-panel.is-sheet .hud-drawer-head { padding: var(--space-7) var(--space-2) var(--space-2) var(--space-8); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }

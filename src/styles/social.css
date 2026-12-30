@@ -106,6 +106,9 @@
 .pw-close:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 
 .pw-figures { display: flex; flex-direction: column; margin: var(--space-5) 0 0; padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+@media (max-height: 520px) {
+  .pw-figures { padding-block: var(--space-1); }
+}
 /* The lines move together on a short screen, so the own cards stay free below the window. */
 .pw-figures > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-6); padding: clamp(1px, (var(--app-h) - 600px) / 50, 3px) 0; }
 .pw-figures dt { font-size: var(--text-note); line-height: 1.4; color: var(--washi-soft); }
@@ -301,7 +304,7 @@
 .friend-bar.is-short { width: 56px; height: var(--space-5); }
 .friend-bar.is-key { width: 88px; height: 34px; border-radius: var(--radius-round); }
 /* Lines come one after the other, the first eight of them. */
-:is(.friends-group, .invite-list) > li:not(.friend-wait) { animation: friend-row-in var(--dur-slow) var(--ease-glide) backwards; animation-delay: calc(var(--stagger-row) * var(--in-line, 0)); }
+:is(.friends-group, .invite-list) > li:not(.friend-wait) { animation: lc-row-in var(--dur-slow) var(--ease-glide) backwards; animation-delay: calc(var(--stagger-row) * var(--in-line, 0)); }
 :is(.friends-group, .invite-list) > :nth-child(2) { --in-line: 1; }
 :is(.friends-group, .invite-list) > :nth-child(3) { --in-line: 2; }
 :is(.friends-group, .invite-list) > :nth-child(4) { --in-line: 3; }
@@ -309,9 +312,6 @@
 :is(.friends-group, .invite-list) > :nth-child(6) { --in-line: 5; }
 :is(.friends-group, .invite-list) > :nth-child(7) { --in-line: 6; }
 :is(.friends-group, .invite-list) > :nth-child(n + 8) { --in-line: 7; }
-@keyframes friend-row-in {
-  from { opacity: 0; transform: translateY(6px); }
-}
 @media (prefers-reduced-motion: reduce) {
   :is(.friends-group, .invite-list) > li:not(.friend-wait), .friend-bar, .pw-figures dd:empty::before { animation: none; }
 }
@@ -428,6 +428,11 @@
 @media (max-width: 640px) {
   .notice:has(.notice-buttons) { gap: var(--space-5); padding-left: var(--space-7); }
   .notice .friend-btn { min-width: 80px; padding: 0 var(--space-6); }
+}
+/* The narrowest phones: the buttons stand below the sentence. */
+@media (max-width: 359px) {
+  .notice:has(.notice-buttons) { flex-direction: column; align-items: stretch; gap: var(--space-4); padding: var(--space-5) var(--space-6); }
+  .notice-buttons .friend-btn { flex: 1; }
 }
 
 /* ---------- Friends over to this table ---------- */

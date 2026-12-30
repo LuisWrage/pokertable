@@ -51,6 +51,10 @@
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
+/* While a number counts, its end value holds the place unseen and the count runs over it (CountUp.tsx). */
+.lc-count { position: relative; }
+.lc-count-end { opacity: 0; }
+.lc-count-now { position: absolute; top: 0; right: 0; white-space: nowrap; }
 /* Codes of rooms are read letter by letter. */
 .lc-num.is-code { font-family: var(--font-mono); }
 .lc-num.is-pos { color: var(--signal-win); }

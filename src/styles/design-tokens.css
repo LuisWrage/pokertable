@@ -159,7 +159,6 @@
   --size-action: 60px;
 
   /* The tray with its wooden edge on top, and whatever lies raised on it */
-  --shadow-tray: inset 0 1.5px 0 var(--tray-edge), 0 -12px 32px rgba(0, 0, 0, 0.5);
   --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.45);
   /* Glass: a thin light on the upper edge and a breath of it all around; then the same on a tray, a capsule, a key, a
      coloured or light button, and the hollow of a rail */
@@ -174,12 +173,6 @@
   --shadow-mid: 0 6px 14px rgba(0, 0, 0, 0.45);
   --shadow-float: 0 10px 26px rgba(0, 0, 0, 0.5);
   --shadow-dialog: 0 18px 44px rgba(0, 0, 0, 0.55);
-  --shadow-notice: 0 10px 24px rgba(0, 0, 0, 0.4);
-  --shadow-drawer: -16px 0 42px rgba(0, 0, 0, 0.55);
-  --shadow-sheet: 0 -16px 42px rgba(0, 0, 0, 0.55);
-  /* A raised key with a thick edge, and the same key pushed in */
-  --shadow-key: inset 0 1px 0 var(--wash-2), 0 2px 0 var(--surface-deep), 0 8px 18px rgba(0, 0, 0, 0.5);
-  --shadow-key-pressed: inset 0 1px 0 var(--wash-2), 0 0.5px 0 var(--surface-deep), 0 3px 8px rgba(0, 0, 0, 0.4);
   /* A hollow that something slides in */
   --shadow-well: inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
   --shadow-well-on: inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
@@ -237,7 +230,6 @@
   --weight-strong: 600;
   --weight-title: 700;
   --weight-paper: 430;
-  --weight-paper-link: 480;
 
   --track-figure: -0.04em;
   --track-dense: -0.03em;
@@ -269,18 +261,13 @@
   --space-odd-7: 7px;
   --space-odd-9: 9px;
   --space-odd-11: 11px;
-  --space-odd-13: 13px;
-  --space-odd-15: 15px;
   --space-odd-18: 18px;
   --space-odd-22: 22px;
-  --space-odd-26: 26px;
   --space-odd-28: 28px;
   --space-odd-30: 30px;
   --space-odd-36: 36px;
-  --space-odd-44: 44px;
   --space-odd-72: 72px;
   --space-odd-88: 88px;
-  --space-odd-96: 96px;
 
   /* Motion of the interface: one curve, quick start and a long calm end, no overshoot. What falls, pops or is thrown
      on the table keeps its own curve beside its keyframes. */

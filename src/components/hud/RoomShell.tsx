@@ -8,7 +8,7 @@ import { feel, setFeelsOn, useFeelsOn } from '../../utils/feel';
 import { requestRebuy } from '../../room/rebuy';
 import { useTimeReserve } from '../../hooks/useTimeReserve';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
-import { useRoomConnection } from '../../hooks/useRoomConnection';
+import { useRoomConnection, type RoomConnection } from '../../hooks/useRoomConnection';
 import { useCompetitiveSession } from '../../hooks/useCompetitiveSession';
 import { useNextTable } from '../../hooks/useNextTable';
 import { useSwipeArrival } from '../../room/tableSwipe';
@@ -92,9 +92,21 @@ interface Props {
   navigate: Navigate;
 }
 
+/** A table and its connection. The question for the password lies above whatever the room shows, so it can go while the table is already there. */
+export default function RoomShell(props: Props) {
+  const conn = useRoomConnection(props.roomCode, props.inviteKey);
+  return (
+    <>
+      <Room {...props} conn={conn} />
+      <AnimatePresence>
+        {conn.passwordPrompt && <PasswordGate key="password" prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} onLobby={() => props.navigate('/')} />}
+      </AnimatePresence>
+    </>
+  );
+}
+
 /** Page frame of a table: table stage, floating corner HUD, console, drawers, dialogs. */
-export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
-  const conn = useRoomConnection(roomCode, inviteKey);
+function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConnection }) {
   /** Code people share: with its key at a public table, so whoever uses it counts as invited. */
   const inviteCode = inviteKey ? `${roomCode}-${inviteKey}` : roomCode;
   const search = useNextTable(roomCode, conn.disconnect, navigate);
@@ -461,7 +473,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   if (!state && nextTableOnItsWay) return null;
   if (!state) {
     return conn.passwordPrompt ? (
-      <RoomGate dialog={<PasswordGate prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} onLobby={() => navigate('/')} />} />
+      <RoomGate />
     ) : (
       <TableGate fatal={conn.fatal} onRetry={conn.retry} onLobby={() => navigate('/')} />
     );

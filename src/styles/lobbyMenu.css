@@ -104,25 +104,18 @@
 .lc-hero-meta { margin: 0; font-size: var(--text-note); color: var(--ink-secondary); white-space: nowrap; }
 .lc-hero-meta .lc-num { font-size: var(--text-small); }
 .lc-hero-play { display: flex; align-items: center; gap: var(--space-odd-28); }
-/* Public tables: two plain text choices and one honest status line. No pills, no boxes. */
-.lc-match { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: var(--space-odd-22); row-gap: var(--space-2); min-width: 0; }
-.lc-match-options { display: flex; gap: var(--space-odd-18); }
-.lc-match-option {
-  padding: 0 0 var(--space-odd-3);
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--ink-secondary);
-  font-family: var(--font-ui);
-  font-size: var(--text-note);
-  font-weight: var(--weight-strong);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+/* Public tables: sit down at one that runs, or look for a fresh one, in a rail; one honest status line beside it. */
+.lc-match { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--space-8); row-gap: var(--space-4); min-width: 0; }
+.lc-match-options { flex: 0 1 420px; }
+/* The words are of unequal length: each cell gets the same air, not the same width. */
+.lc-match-options > button { flex: 1 1 auto; padding-inline: var(--space-4); font-size: var(--text-note); }
+@media (max-width: 389px) {
+  .lc-match-options > button { padding-inline: var(--space-2); font-size: var(--text-small); letter-spacing: 0; }
 }
-.lc-match-option:hover { color: var(--ink-soft); }
-.lc-match-option.is-active { color: var(--washi-bright); border-bottom-color: var(--lc-line); }
+/* The narrowest phones: each choice in two short lines. */
+@media (max-width: 359px) {
+  .lc-match-options > button { flex-basis: 0; line-height: 1.15; white-space: normal; text-wrap: balance; }
+}
 .lc-match-status { margin: 0; font-size: var(--text-small); line-height: 16px; color: var(--ink-secondary); white-space: nowrap; }
 .lc-match-status.is-open { color: var(--ink-soft); white-space: normal; }
 .lc-hero-buyin { display: flex; align-items: center; gap: var(--space-odd-22); }

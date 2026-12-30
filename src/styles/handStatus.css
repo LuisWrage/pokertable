@@ -139,10 +139,11 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   padding-left: var(--space-1);
   font-family: var(--font-ui);
   font-size: var(--text-small);
-  font-weight: var(--weight-text);
+  font-weight: var(--weight-strong);
   line-height: 1;
   letter-spacing: 0;
-  color: var(--ink-muted);
+  /* It lies straight on the floor: 4.5:1 there needs the washi ink. */
+  color: var(--washi-soft);
   text-shadow: var(--text-shadow-soft);
   background: none;
 }
@@ -158,17 +159,16 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   justify-content: center;
   height: 76px;
   margin: 0;
-  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-key);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
   color: inherit;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
-    background-color var(--dur-base) var(--ease-glide),
-    border-color var(--dur-base) var(--ease-glide),
-    box-shadow var(--dur-base) var(--ease-glide),
-    transform var(--dur-base) var(--ease-glide),
+    background-color var(--dur-press) var(--ease-glide),
+    transform var(--dur-press) var(--ease-glide),
     opacity var(--dur-base) var(--ease-glide);
   -webkit-tap-highlight-color: transparent;
 }
@@ -191,27 +191,24 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 /* Slight fan that keeps rank + suit of both top-left corners fully readable. */
 .kyoto-reveal-card.is-left { z-index: 1; transform: rotate(-7deg); }
 .kyoto-reveal-card.is-right { z-index: 2; margin-left: calc(-1 * var(--space-6)); transform: rotate(7deg); }
-.kyoto-reveal-btn:focus-visible { outline: 1px solid color-mix(in srgb, var(--wood-hinoki) 72%, transparent); outline-offset: 2px; }
-.kyoto-reveal-btn:not(:disabled):active {
-  transform: translateY(1.5px);
-  box-shadow: var(--shadow-key-pressed);
-}
+.kyoto-reveal-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
+.kyoto-reveal-btn:not(:disabled):active { background: var(--glass-key-press); transform: scale(0.97); }
 /* Already on the felt: calm, disabled, small check top right. */
 .kyoto-reveal-btn.is-shown {
   opacity: 0.42;
-  border-color: color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
   pointer-events: none;
   cursor: default;
 }
+/* It sits on the curve of the round end. */
 .kyoto-reveal-check {
   position: absolute;
-  top: -5px;
-  right: -5px;
+  top: 0;
+  right: 0;
   width: 17px;
   height: 17px;
   border-radius: 50%;
   background: var(--surface-0);
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
+  box-shadow: var(--shadow-rim);
 }
 /* check.svg strokes currentColor: tint it hinoki through a mask */
 .kyoto-reveal-check::after {
@@ -223,10 +220,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   mask: url('/assets/ui/icons/check.svg') center / contain no-repeat;
 }
 @media (hover: hover) {
-  .kyoto-reveal-btn:not(:disabled):hover {
-    background: color-mix(in srgb, var(--surface-2) 94%, transparent);
-    border-color: color-mix(in srgb, var(--wood-hinoki) 48%, transparent);
-  }
+  .kyoto-reveal-btn:not(:disabled):hover { background: color-mix(in srgb, var(--glass) 90%, var(--washi-bright)); }
   .kyoto-reveal-btn:not(:disabled):hover .kyoto-reveal-lift { transform: translateY(-4px) scale(1.04); }
 }
 @container (max-width: 1360px) {

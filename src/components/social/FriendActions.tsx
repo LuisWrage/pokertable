@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { social, useSocial, type SocialProblem } from '../../social/socialStore';
 import type { Navigate } from '../../hooks/useRoute';
-import { watchFriend } from '../../hooks/useSocialLink';
-import type { PlayerRef, Relation } from '../../../shared/social/types';
+import { goToParty, watchFriend } from '../../hooks/useSocialLink';
+import type { PartyInvite, PlayerRef, Relation } from '../../../shared/social/types';
 import { problemText, stateWord } from '../../social/socialWords';
 import { feel } from '../../utils/feel';
 import HudIcon from '../hud/HudIcon';
@@ -45,6 +45,19 @@ export function useAsk(name: string) {
     return !failed;
   };
   return { busy, problem: problem ?? (refused?.name === name ? problemText(refused.problem, name) : null), run };
+}
+
+/** Yes leads straight to the table when the party is at one. */
+export function useAcceptInvite(invite: PartyInvite, navigate: Navigate, onJoined?: () => void) {
+  const { busy, problem, run } = useAsk(invite.from);
+  const answer = (yes: boolean) =>
+    void run(() => social.answerInvite(invite.id, yes)).then((ok) => {
+      if (!ok || !yes) return;
+      const table = social.get().party?.table;
+      if (table) goToParty(table, navigate);
+      else onJoined?.();
+    });
+  return { busy, problem, answer };
 }
 
 /** The lower end of a player window: what the two are to each other and the one thing to do about it. */

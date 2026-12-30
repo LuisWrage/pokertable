@@ -317,13 +317,14 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
                 <p className="lc-match-status" role="status" data-qa="match-status">
                   {seatAfterHandLine(market.waitMs)}
                 </p>
-                <button type="button" className="lc-text-btn" data-qa="match-cancel" onClick={market.cancel}>
+                <button type="button" className="lc-ghost" data-qa="match-cancel" onClick={market.cancel}>
                   Abbrechen
                 </button>
               </>
             ) : (
               <>
-                <div className="lc-match-options" role="radiogroup" aria-label="Tisch" onKeyDown={radioKeys}>
+                <div className="lc-match-options rail" role="radiogroup" aria-label="Tisch" onKeyDown={radioKeys}>
+                  <GlideMark at={preference} />
                   {(
                     [
                       ['existing', 'An bestehenden Tisch setzen'],
@@ -337,7 +338,6 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
                       aria-checked={preference === id}
                       tabIndex={preference === id ? 0 : -1}
                       data-qa={`match-${id}`}
-                      className={`lc-match-option${preference === id ? ' is-active' : ''}`}
                       onClick={() => {
                         if (preference !== id) feel('step');
                         setPreference(id);

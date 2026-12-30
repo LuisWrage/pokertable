@@ -88,8 +88,8 @@ async function lobby(w, h) {
   check(at, l['.lc-nav-item.is-active'].color !== l['.lc-nav-item:not(.is-active)'].color, 'the open room is brighter than the others');
 
   await open('competitive');
-  l = await looks(page, ['.lc-brand', '.lc-tier.is-active', '.lc-dock-wrap .rail-mark', '.lc-tier.is-locked', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
-  if (!upright) check(at, !l['.lc-tier.is-locked'].ground && l['.lc-tier.is-locked'].edges === 'Bottom', 'a stake is a plain line with a hairline below, not a box');
+  l = await looks(page, ['.lc-brand', '.lc-tier.is-active', '.lc-dock-wrap .rail-mark', '.lc-tier.is-locked', '.lc-tier.is-locked::before', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
+  if (!upright) check(at, !l['.lc-tier.is-locked'].ground && l['.lc-tier.is-locked::before'].cssHeight === '1px', 'a stake is a plain line with a hairline below, not a box');
   check(at, l['.lc-tier.is-active'].ground || l['.lc-dock-wrap .rail-mark']?.ground, 'the chosen stake lies on a plate');
   check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
   check(at, /^"?DM Sans/.test(l['.lc-qty .lc-num'].font) && /^"?DM Sans/.test(l['.lc-qty-unit'].font), 'number and unit in DM Sans');

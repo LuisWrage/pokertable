@@ -3,23 +3,10 @@
 /* ============================================================================ phones and touch: targets, rotation */
 
 @media (max-width: 900px), (pointer: coarse) {
-  /* Match choice: 44px touch rows; on narrow phones the two choices share the line and the status sits below. */
-  .lc-match { column-gap: var(--space-8); row-gap: 0; }
-  .lc-match-options { gap: var(--space-7); flex-wrap: wrap; }
-  .lc-match-option { display: inline-flex; align-items: center; min-height: 44px; padding: 0; font-size: var(--text-body); border-bottom: 0; text-decoration: none; }
-  .lc-match-option.is-active { text-decoration: underline 2px var(--lc-line); text-underline-offset: 7px; }
-  .lc-match .lc-text-btn { min-height: 44px; }
-}
-@media (max-width: 440px) {
-  /* Both choices on one line even at 375 px; the status line follows below. */
-  .lc-match-options { flex-wrap: nowrap; gap: var(--space-6); }
-  .lc-match-option { font-size: var(--text-note); letter-spacing: 0; }
-}
-@media (max-width: 900px), (pointer: coarse) {
   /* Every control answers on at least 44 x 44 CSS px; neighbouring targets never share a point. */
   .lc-text-btn { min-height: 44px; }
   /* Above the lines around them, whose letters reach a little past their own box. */
-  .lc-text-btn, .lc-match-option { position: relative; }
+  .lc-text-btn { position: relative; }
   /* The 44px target takes the air above and below the line, not extra height. */
   .lc-board-line .lc-text-btn { margin-block: -13px; }
   .lc-tier { min-height: 46px; }
@@ -123,7 +110,7 @@
 }
 /* Sticker tray: a hollow with its eight places. The chosen one is a key of glass that glides there. */
 .lc-emote-bar { flex: none; position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 72px; padding: var(--space-2); border-radius: var(--radius-sheet); background: var(--glass-well); box-shadow: var(--shadow-glass-well); }
-.lc-emote-mark { position: absolute; top: var(--space-2); left: var(--space-2); width: calc((100% - 2 * var(--space-2)) / 8); height: calc(100% - 2 * var(--space-2)); border-radius: calc(var(--radius-sheet) - var(--space-2)); background: var(--glass-key); box-shadow: var(--shadow-glass-key); transform: translateX(calc(var(--pick) * 100%)); transition: transform var(--dur-slow) var(--ease-glide); pointer-events: none; }
+.lc-emote-mark { position: absolute; top: var(--space-2); left: var(--space-2); width: calc((100% - 2 * var(--space-2)) / 8); height: calc(100% - 2 * var(--space-2)); border-radius: var(--radius-sheet); background: var(--glass-key); box-shadow: var(--shadow-glass-key); transform: translateX(calc(var(--pick) * 100%)); transition: transform var(--dur-slow) var(--ease-glide); pointer-events: none; }
 .lc-emote-slot {
   position: relative;
   display: grid;
@@ -132,7 +119,7 @@
   padding: 0;
   background: none;
   border: 0;
-  border-radius: calc(var(--radius-sheet) - var(--space-2));
+  border-radius: var(--radius-sheet);
   cursor: pointer;
 }
 .lc-emote-slot img { width: 48px; height: 48px; transition: transform var(--dur-press) var(--ease-glide); }

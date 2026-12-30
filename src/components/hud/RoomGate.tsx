@@ -12,17 +12,14 @@ const SEATS = 6;
 interface Props {
   /** A message, written on the free cloth; beside a table that is too low for it. */
   children?: ReactNode;
-  /** A window in front of the table. */
-  dialog?: ReactNode;
 }
 
 /**
  * The room before its table has answered: the bare table lies where the real one will lie, so stools and cards only
  * join it (`data-bare` tells the two apart). Loading, password, no answer and a closed table all speak from here.
  */
-export default function RoomGate({ children, dialog }: Props) {
+export default function RoomGate({ children }: Props) {
   const mode = useTableLayoutMode(9);
-  const front = dialog && <div className="hud-center-note">{dialog}</div>;
   if (mode === 'portrait') {
     return (
       <div className="m-room" data-layout="portrait">
@@ -32,7 +29,6 @@ export default function RoomGate({ children, dialog }: Props) {
           <PortraitTable>{children}</PortraitTable>
         </main>
         <div className="m-dock-zone" />
-        {front}
       </div>
     );
   }
@@ -48,7 +44,6 @@ export default function RoomGate({ children, dialog }: Props) {
         </div>
       </div>
       {mode === 'landscape' && <div className="table-aside">{children}</div>}
-      {front}
     </div>
   );
 }

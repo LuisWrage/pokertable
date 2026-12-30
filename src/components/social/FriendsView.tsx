@@ -9,10 +9,9 @@ import { inviteText, presenceLight, sortFriends, stateWord } from '../../social/
 import { fmtInt } from '../../../shared/utils/format';
 import { Emblem } from '../competitive/CompIcon';
 import Qty from '../lobby/Qty';
-import { useAsk } from './FriendActions';
+import { useAcceptInvite, useAsk } from './FriendActions';
 import PartyPanel from './PartyPanel';
 import PlayerName from './PlayerName';
-import { useAcceptInvite } from './SocialNotices';
 
 interface Props {
   navigate: Navigate;
@@ -101,7 +100,7 @@ function FriendRow({ friend: f, state, navigate, onOpen }: { friend: KnownFriend
 
 function RequestRow({ request: r, onOpen }: { request: FriendRequest; onOpen: OpenRow }) {
   return (
-    <Row id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Freundschaftsanfrage" onOpen={onOpen}>
+    <Row id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Neue Anfrage" onOpen={onOpen}>
       {(ask, busy) => (
         <>
           <button type="button" className="friend-btn is-quiet" data-qa="row-no" disabled={busy} onClick={() => ask(() => social.answerFriend(r.id, false))}>

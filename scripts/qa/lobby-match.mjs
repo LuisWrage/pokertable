@@ -62,10 +62,10 @@ for (const [w, h] of sizes) {
   check((await text(p, 'match-status')) === 'Neuer Tisch. Der erste Gegner kommt nach ca. 8 s.', id, `status fresh: ${await text(p, 'match-status')}`);
   problems = await p.evaluate(textAudit);
   check(!problems.length, id, `text audit fresh ${problems.join(' | ')}`);
-  // Touch targets: every match control at least 44 px tall on touch layouts.
+  // Touch targets: at least 44 px tall on touch layouts. A cell of a rail carries its target on ::after.
   const small = await p.evaluate(() =>
     matchMedia('(max-width: 900px), (pointer: coarse)').matches
-      ? [...document.querySelectorAll('.lc-match button')].filter((b) => b.getBoundingClientRect().height < 44).length
+      ? [...document.querySelectorAll('.lc-match button')].filter((b) => Math.max(b.getBoundingClientRect().height, parseFloat(getComputedStyle(b, '::after').height) || 0) < 44).length
       : 0,
   );
   check(small === 0, id, `touch targets >= 44 px (${small} too small)`);

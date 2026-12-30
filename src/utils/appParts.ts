@@ -1,6 +1,7 @@
 /**
- * The table, a shared hand, a planned evening and the shop are files of their own, so the start page loads only what it shows. A deploy replaces these
- * files under new names: a page that was open before asks for one that no longer exists. Then one reload brings the
+ * The table, a shared hand, a planned evening, the reading views of the lobby and the windows over it are files of
+ * their own, so the start page loads only what it shows. framer-motion comes with the first of them that needs it: no
+ * file of the start page may import it (scripts/qa/app-parts.mjs). A deploy replaces these files under new names: a page that was open before asks for one that no longer exists. Then one reload brings the
  * new version. If the file is missing again, the error page takes over (ErrorBoundary).
  */
 
@@ -43,12 +44,31 @@ export const roomPart = part(() => import('../components/hud/RoomShell'));
 export const handPart = part(() => import('../components/replay/ReplayPage'));
 export const eveningPart = part(() => import('../components/evening/EveningPage'));
 export const shopPart = part(() => import('../components/lobby/CosmeticShopView'));
+export const rankingPart = part(() => import('../components/competitive/SeasonLeaderboard'));
+export const challengesPart = part(() => import('../components/challenges/ChallengesView'));
+export const friendsPart = part(() => import('../components/social/FriendsView'));
+export const accountPart = part(() => import('../components/lobby/AccountSheet'));
+export const playerPart = part(() => import('../components/social/PlayerWindow'));
+export const linkPart = part(() => import('../components/common/LinkQuestion'));
 
-export function afterPageLoad(run: () => void): () => void {
-  if (document.readyState === 'complete') {
-    run();
-    return () => undefined;
+/** The page is busy again and again: later than this nothing waits for a quiet moment. */
+const QUIET_WITHIN_MS = 1000;
+/** iOS knows no quiet moment: there this long after the page has loaded. */
+const QUIET_AFTER_MS = 200;
+
+/** Once the page has loaded and has nothing else to do. */
+export function whenQuiet(run: () => void): () => void {
+  let stop = () => window.removeEventListener('load', wait);
+  function wait() {
+    if (typeof window.requestIdleCallback === 'function') {
+      const id = window.requestIdleCallback(run, { timeout: QUIET_WITHIN_MS });
+      stop = () => window.cancelIdleCallback(id);
+    } else {
+      const id = window.setTimeout(run, QUIET_AFTER_MS);
+      stop = () => window.clearTimeout(id);
+    }
   }
-  window.addEventListener('load', run, { once: true });
-  return () => window.removeEventListener('load', run);
+  if (document.readyState === 'complete') wait();
+  else window.addEventListener('load', wait, { once: true });
+  return () => stop();
 }

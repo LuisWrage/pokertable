@@ -165,7 +165,7 @@ html:has(.m-room) body {
 /* The own turn is as large as the blinds beside it; a name in "... ist am Zug" needs the smaller step. */
 .m-hud .kyoto-turn-text.is-hero { font-size: var(--text-name); }
 @media (max-width: 359px) {
-  .m-hud .kyoto-turn-text.is-hero { padding-inline: 0; font-size: var(--text-note); }
+  .m-hud .kyoto-turn-text.is-hero { padding-inline: 0; font-size: var(--text-small); }
 }
 /* Between the two capsules of a narrow phone "Benedikt ist am Zug" still stands in one line. */
 @media (max-width: 389px) {

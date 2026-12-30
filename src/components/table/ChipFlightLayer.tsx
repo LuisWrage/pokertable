@@ -97,6 +97,9 @@ interface Result {
   removeFlight: (id: number) => void;
 }
 
+/** An empty pot, always the same one: setting it again draws nothing again. */
+const NO_CHIPS: ChipCount = {};
+
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
 
 /**
@@ -134,7 +137,7 @@ export function useChipFlights(
   const [winLabels, setWinLabels] = useState<WinLabel[]>([]);
   const [betHold, setBetHold] = useState<Record<number, number>>({});
   const [stackHold, setStackHold] = useState<Record<number, number>>({});
-  const [potShown, setPotShown] = useState<ChipCount>(() => (collected > 0 ? book.pot : {}));
+  const [potShown, setPotShown] = useState<ChipCount>(() => (collected > 0 ? book.pot : NO_CHIPS));
   const [potSkin, setPotSkin] = useState(book.potSkin);
   const [potPulse, setPotPulse] = useState(0);
   const seenRef = useRef(0);
@@ -365,12 +368,12 @@ export function useChipFlights(
         setPotPulse((n) => n + 1);
       }, potLandS * 1000);
     } else if (potTimer.current === null && !sweepComing && !paid.current) {
-      showPot(returnS >= 0 ? book.potWithReturn ?? book.pot : winS >= 0 || collected > 0 ? book.pot : {});
+      showPot(returnS >= 0 ? book.potWithReturn ?? book.pot : winS >= 0 || collected > 0 ? book.pot : NO_CHIPS);
     }
     if (returnS >= 0) later(Math.max(potLandS, returnS) * 1000 + 1, () => showPot(book.pot));
     if (winS >= 0) {
       paid.current = true;
-      later(Math.max(potLandS, winS) * 1000 + 1, () => showPot({}));
+      later(Math.max(potLandS, winS) * 1000 + 1, () => showPot(NO_CHIPS));
     }
   }, [events, collected, state]);
 

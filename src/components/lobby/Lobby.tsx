@@ -1,6 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { useMobileLayout } from '../../hooks/useMobileLayout';
-import { afterPageLoad, roomPart, shopPart } from '../../utils/appParts';
+import { accountPart, challengesPart, friendsPart, playerPart, rankingPart, roomPart, shopPart, whenQuiet } from '../../utils/appParts';
 import { preloadTableSprites, preloadClubAssets } from '../../utils/assetPreloader';
 import { soundEngine } from '../../audio/soundEngine';
 import { clearSummary, readSummary, type CompetitiveSummary } from '../../competitive/clientSession';
@@ -11,23 +11,18 @@ import { updateProfile, useCompetitiveProfile } from '../../hooks/useCompetitive
 import { useLeftTable } from '../../hooks/useLeftTable';
 import type { Navigate } from '../../hooks/useRoute';
 import { useAccountProgress } from '../../challenges/challengeStore';
-import ChallengesView from '../challenges/ChallengesView';
 import CompetitiveLobby from '../competitive/CompetitiveLobby';
 import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
-import SeasonLeaderboard from '../competitive/SeasonLeaderboard';
-import FriendsView from '../social/FriendsView';
-import PlayerWindow from '../social/PlayerWindow';
-import SocialNotices from '../social/SocialNotices';
+import type { SocialNoticesProps } from '../social/SocialNotices';
 import { togglePlayer, type OpenPlayer } from '../../social/openPlayer';
 import { useSocial } from '../../social/socialStore';
 import AccountGate from './AccountGate';
 import CasualDock from './CasualDock';
-import AccountSheet from './AccountSheet';
 import { renameAccount, useAccount } from '../../account/accountStore';
 import type { AccountStatus } from '../../account/accountSync';
 import LobbyStageCanvas from './LobbyStageCanvas';
 import LobbyTopBar from './LobbyTopBar';
-import { commitPlayerName, isTableView, readLobbyView, readPlayerName, writeLobbyView, type LobbyView } from './lobbyState';
+import { commitPlayerName, isTableView, LOBBY_VIEWS, readLobbyView, readPlayerName, writeLobbyView, type LobbyView } from './lobbyState';
 import {
   DEFAULT_CASUAL_PREVIEW,
   DEFAULT_COMPETITIVE_PREVIEW,
@@ -37,6 +32,29 @@ import {
 } from './stageScene';
 
 const CosmeticShopView = lazy(shopPart.open);
+const SeasonLeaderboard = lazy(rankingPart.open);
+const ChallengesView = lazy(challengesPart.open);
+const FriendsView = lazy(friendsPart.open);
+const AccountSheet = lazy(accountPart.open);
+const PlayerWindow = lazy(playerPart.open);
+/** They come by themselves: a lobby without them still works, so a missing file stops nothing. */
+const SocialNotices = lazy<ComponentType<SocialNoticesProps>>(() => import('../social/SocialNotices').catch(() => ({ default: () => null })));
+
+const viewName = (view: LobbyView) => LOBBY_VIEWS.find((v) => v.id === view)?.label ?? (view === 'freunde' ? 'Freunde' : 'Konto');
+
+/** A reading view whose file is still on its way: its name stands where it will stand. */
+function ViewOnItsWay({ view }: { view: LobbyView }) {
+  return (
+    <section className="lc-sheet" aria-label={viewName(view)} aria-busy="true">
+      <header className="lc-sheet-head">
+        <div className="lc-sheet-heading">
+          <h2 className="lc-sheet-title">{viewName(view)}</h2>
+          <p className="lc-sheet-sub" role="status">Wird geladen</p>
+        </div>
+      </header>
+    </section>
+  );
+}
 
 /** Least free height (px) between top line and menu in which the table still reads as a table. */
 const MIN_ROOM_PX = 128;
@@ -109,12 +127,11 @@ export default function Lobby({ navigate }: Props) {
     setTableView('competitive');
   });
 
-  // The start page comes first; then the table, the Atelier and their pictures, so nothing pops in later.
+  // The start page comes first; then, while it rests, what can be opened from it and the pictures of the table.
   useEffect(
     () =>
-      afterPageLoad(() => {
-        roomPart.preload();
-        shopPart.preload();
+      whenQuiet(() => {
+        for (const part of [roomPart, rankingPart, challengesPart, shopPart, friendsPart, accountPart, playerPart]) part.preload();
         preloadTableSprites();
         preloadClubAssets();
       }),
@@ -221,15 +238,13 @@ export default function Lobby({ navigate }: Props) {
             text="Melde dich an, dann findet ihr euch wieder, ladet euch an einen Tisch ein und seht, wie ihr spielt."
           />
         )}
-        {signedIn && view === 'freunde' && <FriendsView navigate={navigate} onOpenPlayer={openPlayer} onRanking={() => setView('rangliste')} />}
-        {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
-        {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
-        {view === 'shop' && (
-          <Suspense fallback={null}>
-            <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />
-          </Suspense>
-        )}
-        {view === 'konto' && <AccountSheet />}
+        <Suspense fallback={<ViewOnItsWay view={view} />}>
+          {signedIn && view === 'freunde' && <FriendsView navigate={navigate} onOpenPlayer={openPlayer} onRanking={() => setView('rangliste')} />}
+          {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
+          {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
+          {view === 'shop' && <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />}
+          {view === 'konto' && <AccountSheet />}
+        </Suspense>
       </main>
 
       {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. A guest
@@ -253,10 +268,14 @@ export default function Lobby({ navigate }: Props) {
         </div>
       </div>
 
-      {player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} lobby={{ onSignIn: () => setView('konto'), navigate }} />}
+      <Suspense fallback={null}>
+        {player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} lobby={{ onSignIn: () => setView('konto'), navigate }} />}
+      </Suspense>
       {signedIn && !summary && (
         <div className="lc-notices" aria-live="polite">
-          <SocialNotices navigate={navigate} listed={view === 'freunde'} onJoined={() => setView('freunde')} />
+          <Suspense fallback={null}>
+            <SocialNotices navigate={navigate} listed={view === 'freunde'} onJoined={() => setView('freunde')} />
+          </Suspense>
         </div>
       )}
 

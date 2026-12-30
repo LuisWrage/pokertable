@@ -1,17 +1,16 @@
 import { useId, useRef } from 'react';
-import { motion, useIsPresent } from 'framer-motion';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import { useDialog } from '../../hooks/useDialog';
 import { DIALOG, FADE } from '../../config/motion';
 
-interface Props {
+interface QuestionProps {
   /** The link leads to another table, not to a hand or an evening. */
   toTable: boolean;
   onGo: () => void;
   onStay: () => void;
 }
 
-/** A link was opened while the player is at a table: nobody is carried away from a hand without being asked. */
-export default function LinkQuestion({ toTable, onGo, onStay }: Props) {
+function Question({ toTable, onGo, onStay }: QuestionProps) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
   // While it goes, the focus is back already and nothing on it answers any more.
@@ -33,4 +32,9 @@ export default function LinkQuestion({ toTable, onGo, onStay }: Props) {
       </motion.div>
     </motion.div>
   );
+}
+
+/** A link was opened while the player is at a table: nobody is carried away from a hand without being asked. */
+export default function LinkQuestion({ open, ...question }: QuestionProps & { open: boolean }) {
+  return <AnimatePresence>{open && <Question key="link-question" {...question} />}</AnimatePresence>;
 }

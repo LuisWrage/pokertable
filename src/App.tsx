@@ -1,7 +1,5 @@
-import { lazy, Suspense, useCallback } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import ErrorBoundary from './components/common/ErrorBoundary';
-import LinkQuestion from './components/common/LinkQuestion';
 import RoomGate from './components/hud/RoomGate';
 import TableArrival from './components/hud/TableArrival';
 import TableGate from './components/hud/TableGate';
@@ -11,11 +9,14 @@ import { useAwakeAtTable, useDeviceLinks } from './hooks/useDeviceLinks';
 import { parseRoute, useRoute, type Navigate } from './hooks/useRoute';
 import { useSocialLink } from './hooks/useSocialLink';
 import { changeRooms } from './room/tableArrival';
-import { eveningPart, handPart, roomPart } from './utils/appParts';
+// It listens from the start, or what happens before the first plate can be drawn would be lost.
+import './social/notices';
+import { eveningPart, handPart, linkPart, roomPart } from './utils/appParts';
 
 const RoomShell = lazy(roomPart.open);
 const ReplayPage = lazy(handPart.open);
 const EveningPage = lazy(eveningPart.open);
+const LinkQuestion = lazy(linkPart.open);
 
 export default function App() {
   const { route, navigate: go } = useRoute();
@@ -31,6 +32,13 @@ export default function App() {
   useSocialLink(atTable, navigate);
   useAwakeAtTable(atTable);
   const link = useDeviceLinks(route, navigate);
+  const asks = !!link.asked && atTable;
+  useEffect(() => {
+    if (atTable) linkPart.preload();
+  }, [atTable]);
+  // From the first question on it stays mounted, so that it can also go.
+  const [asked, setAsked] = useState(false);
+  if (asks && !asked) setAsked(true);
   return (
     <ErrorBoundary>
       <TableArrival roomCode={route.name === 'room' ? route.roomCode : null} />
@@ -50,9 +58,11 @@ export default function App() {
       ) : (
         <Lobby navigate={navigate} />
       )}
-      <AnimatePresence>
-        {link.asked && atTable && <LinkQuestion key="link-question" toTable={link.asked.name === 'room'} onGo={link.go} onStay={link.stay} />}
-      </AnimatePresence>
+      {asked && (
+        <Suspense fallback={null}>
+          <LinkQuestion open={asks} toTable={!!link.asked && link.asked.name === 'room'} onGo={link.go} onStay={link.stay} />
+        </Suspense>
+      )}
     </ErrorBoundary>
   );
 }

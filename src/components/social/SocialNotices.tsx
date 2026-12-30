@@ -7,9 +7,9 @@ import { notices, useNotices, type Line } from '../../social/notices';
 import { social } from '../../social/socialStore';
 import type { FriendRequest, PartyInvite } from '../../../shared/social/types';
 import { inviteText, noteText } from '../../social/socialWords';
-import { useAsk } from './FriendActions';
+import { useAcceptInvite, useAsk } from './FriendActions';
 
-interface Props {
+export interface SocialNoticesProps {
   navigate: Navigate;
   /** Invite code of the table somebody is at. */
   table?: string;
@@ -88,21 +88,8 @@ function InvitePlate({ invite, navigate, atTable, onJoined }: { invite: PartyInv
   );
 }
 
-/** Yes leads straight to the table when the party is at one. */
-export function useAcceptInvite(invite: PartyInvite, navigate: Navigate, onJoined?: () => void) {
-  const { busy, problem, run } = useAsk(invite.from);
-  const answer = (yes: boolean) =>
-    void run(() => social.answerInvite(invite.id, yes)).then((ok) => {
-      if (!ok || !yes) return;
-      const table = social.get().party?.table;
-      if (table) goToParty(table, navigate);
-      else onJoined?.();
-    });
-  return { busy, problem, answer };
-}
-
 /** Lines and plates about friends and parties. The screen decides where they stand. */
-export default function SocialNotices({ navigate, table, listed = false, onJoined }: Props) {
+export default function SocialNotices({ navigate, table, listed = false, onJoined }: SocialNoticesProps) {
   const { lines, requests, invites } = useNotices();
   return (
     <AnimatePresence>

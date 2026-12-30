@@ -15,8 +15,9 @@ interface Props {
 }
 
 /**
- * Borderless top-left corner info lying directly on the basalt floor.
- * Line 1: blinds + BB toggle. Line 2: borderless "Freunde einladen · CODE" button for friends and the invite link.
+ * Top-left corner info. On a desktop table it lies directly on the basalt floor: blinds + BB toggle on line 1, a
+ * borderless "Freunde einladen · CODE" button for friends and the invite link on line 2. On a phone on its side the
+ * same parts stand in one capsule of glass, the invite as its sign alone (landscape.css).
  */
 export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onInvite, onToggleBB, status, hideInvite = false }: Props) {
   return (

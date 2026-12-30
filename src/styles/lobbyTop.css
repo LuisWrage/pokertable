@@ -57,7 +57,7 @@
   min-width: 4ch;
   max-width: 16ch;
   overflow: hidden;
-  padding: var(--space-odd-1) 0;
+  padding: var(--space-1) 0;
   background: none;
   border: 0;
   border-bottom: 1px solid transparent;
@@ -69,13 +69,16 @@
   white-space: nowrap;
   cursor: text;
 }
-.lc-name:hover { border-bottom-color: var(--ivory-36); }
+@media (hover: hover) {
+  .lc-name:hover { border-bottom-color: var(--ivory-36); }
+}
+.lc-name:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .lc-name.is-empty { color: var(--washi-quiet); }
 /* The name becomes editable in place: same type, one underline, no box. Never below 16px, iOS would zoom. */
 .lc-identity > .lc-name-edit {
   flex: 0 1 auto;
   min-width: 6ch;
-  padding: var(--space-odd-1) 0;
+  padding: var(--space-1) 0;
   background: none;
   border: 0;
   border-bottom: 1px solid var(--lc-line);
@@ -175,16 +178,19 @@
   .lc-identity-rank { display: none; }
 }
 /* Between the notch and the other edge the line is shorter than the screen: the room between the groups gives way, the
-   words themselves stay whole down to a line of 700px. */
+   words themselves stay whole down to a line of 700px. The capsule of the views keeps 12px to the emblem and to the
+   numbers. */
 @media (max-height: 520px) and (orientation: landscape) {
   @container lobby-top (max-width: 780px) {
-    .lc-top { column-gap: var(--space-4); }
+    .lc-top { column-gap: var(--space-6); }
     .lc-nav { justify-self: stretch; }
     .lc-status { --pair-gap: 6px; --group-gap: 12px; }
   }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
-  .lc-top { grid-template-columns: auto max-content minmax(0, 1fr); }
-  .lc-nav.rail > button { padding-inline: 0; font-size: var(--text-small); }
+  /* On the shortest line the air beside the capsule comes out of the distances between the numbers. */
+  .lc-top { grid-template-columns: auto minmax(max-content, 1fr) minmax(0, max-content); column-gap: var(--space-4); }
+  .lc-status { --group-gap: 8px; }
+  .lc-nav.rail > button { padding-inline: var(--space-1); font-size: var(--text-small); }
   .lc-identity-rp { display: none; }
 }

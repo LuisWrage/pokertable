@@ -214,6 +214,8 @@ await openLink(app, 'pokerclub://room/CLUB-QAZZZ');
 await shows(qa(app, 'link-question'), 'a link to another table asks first');
 await shot(app, `${tag}/393x852-link`);
 await press(app, 'Hier bleiben');
+// The window fades out before it is gone.
+await qa(app, 'link-question').waitFor({ state: 'detached', timeout: 2000 }).catch(() => undefined);
 check(app.url().endsWith(code) && (await qa(app, 'link-question').count()) === 0, 'whoever stays, stays');
 await openLink(app, 'pokerclub://room/CLUB-QAZZZ');
 await press(app, 'Wechseln');

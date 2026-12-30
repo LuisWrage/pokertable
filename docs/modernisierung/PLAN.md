@@ -33,11 +33,12 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - 2026-12-30, 01:07, luis zum Pilot: „bisschen in eine Art Liquid Glass Design anpassen“. 01:18 zum ersten Glas: „Ja, aber zarter“. 01:28 zu den neuen Bildern: „Ja, passt“. Eingebaut in Tokens (`--glass*`, `--shadow-rim`, `--shadow-glass*`, `--radius-float`, `--radius-round`) und in die Dateien der Dinge, der Lock hat den Absatz „Glass“. Der Name im Satz „… ist am Zug“ steht auf schmalen iPhones kleiner, damit er zwischen die Kapseln passt; unter 360px steht nur der Name.
 - Glas mit Weichzeichner nur, wo etwas schwebt (Tablett, Schiene der Lobby, Kapseln, Vorwahl). Die drei Antworten sind volle Farbe mit einem Hauch Licht, das spart Rechenzeit. Safari kann das Bild hinter dem Glas nicht verbiegen. Offen: Tempo auf dem echten iPhone.
 
-## Für Phase 5 aufgeschrieben
-- Glas fehlt noch: Menü, Abrechnung und Host-Steuerung, Fenster, Atelier und die übrigen Ansichten. Danach `--tray`, `--radius-sheet` und `--shadow-tray` aufräumen.
-- Noch im alten Stil: Competitive, Challenges, Rangliste, Atelier, Fenster am Tisch (Freunde, Spieler), Menü zur Hälfte (Kartenfarben mit Unterstrich, kühle Hinweise, 20px Rand, X zu weit innen).
-- `LinkQuestion` und `PasswordGate` kommen, aber gehen noch ohne Bewegung. Fläche der Schiene rechts 3 statt 4px, wenn die letzte Zelle gewählt ist.
-- „Heute“ verspricht Gästen „+2 RP“, RP gibt es nur mit Konto. Am Desktop ragt der untere Hocker in den Satz unter „Eigener Tisch“. Beides war schon vorher so.
+## Phase 5, Stand 2026-12-30
+- 01:55 luis: „Bilder reichen, weiterbauen“. Auf dem echten iPhone ist das Glas noch nicht gelaufen, das Tempo dort ist offen.
+- Gebaut nach `AUSROLLEN.md`: erst alles hochkant, dann das quer gehaltene Telefon, dazu das kleinere Startpaket (440 statt 461 KB) und weniger Neurechnen am Tisch je Nachricht.
+- Durchgesehen: alle Szenen in 320x568, 375x667, 393x852, 440x956, 667x375, 852x393, dazu 1366x768 auf Bruch.
+- `table-floppy` meldet Kontrast: Floppy dunkelt den Tisch mit Absicht ab. Alles andere ist lesbar.
+- Übrig aus dem Pilot: „Heute“ verspricht Gästen „+2 RP“, RP gibt es nur mit Konto. Am Desktop ragt der untere Hocker in den Satz unter „Eigener Tisch“ (Phase 7).
 
 ## Pilot auf dem iPhone von luis
 - Ganz getrennt von der echten Seite: auf dem MacBook `npm run dev`, statt des Vite darin `npx vite --host`; das iPhone öffnet im selben WLAN in Safari `http://<Adresse des Mac>:5173`. Probiert mit Chromium über eine Heimnetz-Adresse, nicht auf dem echten iPhone. Safari kann nicht vibrieren, und ohne https geht „Link kopieren“ nur auf dem alten Weg.

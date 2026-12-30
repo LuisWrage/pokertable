@@ -43,8 +43,8 @@ const MAX_ROWS = 6;
 const MIN_ROWS = 5;
 /** n rows of 26 plus the padding above and below them (the soft edge fades need a little air). */
 const listHeight = (rows: number) => rows * 26 + 8;
-/** Padding 20 + head 22 + gap 6 + list + 2 border. */
-const expandedHeight = (rows: number) => 20 + 22 + 6 + listHeight(rows) + 2;
+/** Padding 20 + head 22 + gap 6 + list. */
+const expandedHeight = (rows: number) => 20 + 22 + 6 + listHeight(rows);
 
 /** True when the box reaches onto the table: its rail is a pill, two half circles joined by straight sides. */
 function touchesTable(box: { left: number; right: number; top: number; bottom: number }): boolean {

@@ -6,8 +6,8 @@ const COUNT_MS = 600;
 
 /**
  * A number that counts to its new value when it changes. The first showing is the value itself, a new value in the
- * middle of a count goes on from where it is, and with reduced motion it stands at once. While it counts, a screen
- * reader gets the end value only.
+ * middle of a count goes on from where it is, and with reduced motion it stands at once. While it counts, the end value
+ * holds the place, so nothing beside it moves with a figure more or less, and a screen reader gets that one only.
  */
 export default function CountUp({ value }: { value: number }) {
   const [shown, setShown] = useState(value);
@@ -34,9 +34,9 @@ export default function CountUp({ value }: { value: number }) {
 
   if (shown === value) return fmtInt(value);
   return (
-    <>
-      <span aria-hidden="true">{fmtInt(shown)}</span>
-      <span className="lc-visually-hidden">{fmtInt(value)}</span>
-    </>
+    <span className="lc-count">
+      <span className="lc-count-end">{fmtInt(value)}</span>
+      <span className="lc-count-now" aria-hidden="true">{fmtInt(shown)}</span>
+    </span>
   );
 }

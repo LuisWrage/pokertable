@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MOTION, diffSeatActions, slideSeconds } from '../hooks/useSeatActionEvents';
 import type { PublicSeatState, PublicTableState } from '../../shared/types/protocol';
 
@@ -163,39 +163,27 @@ export function stageSnapshot(prev: PublicTableState | null, next: PublicTableSt
  */
 export function useStagedTableState(live: PublicTableState | null, mySeatIndex: number | null, reduced: boolean): PublicTableState | null {
   const [, rerender] = useState(0);
-  const last = useRef<PublicTableState | null>(null);
-  const shown = useRef<PublicTableState | null>(live);
-  const timers = useRef<number[]>([]);
+  const at = useRef<{ live: PublicTableState | null; stages: ShowdownStage[] | null; shown: PublicTableState | null }>({ live, stages: null, shown: live });
 
-  // The seat and the motion setting are read when a snapshot arrives; a change of them alone never restages.
-  const play = useEffectEvent(() => {
-    for (const t of timers.current) window.clearTimeout(t);
-    timers.current = [];
-    const prev = last.current;
-    last.current = live;
-    const stages = live && !reduced && document.visibilityState !== 'hidden' ? stageSnapshot(prev, live, mySeatIndex) : null;
-    if (!live || !stages) {
-      shown.current = live;
-      rerender((n) => n + 1);
-      return;
-    }
-    shown.current = stages[0].state;
-    rerender((n) => n + 1);
-    for (const st of stages.slice(1)) {
-      timers.current.push(window.setTimeout(() => {
-        shown.current = st.state;
-        rerender((n) => n + 1);
-      }, st.atMs));
-    }
-  });
-  useEffect(() => play(), [live]);
-
-  useEffect(() => () => { for (const t of timers.current) window.clearTimeout(t); }, []);
-
-  // Render with a new snapshot, before the effect ran: show its first view at once (never a frame of the result).
-  if (live !== last.current) {
-    const stages = live && !reduced ? stageSnapshot(last.current, live, mySeatIndex) : null;
-    return stages ? stages[0].state : live;
+  // Decided in the very render that brings a snapshot: its first view stands at once (never a frame of the result), and
+  // a snapshot costs the table one render. The seat and the motion setting are read then; a change of them alone never
+  // restages.
+  if (at.current.live !== live) {
+    const stages = live && !reduced && document.visibilityState !== 'hidden' ? stageSnapshot(at.current.live, live, mySeatIndex) : null;
+    at.current = { live, stages, shown: stages ? stages[0].state : live };
   }
-  return shown.current;
+
+  const { stages } = at.current;
+  useEffect(() => {
+    if (!stages) return;
+    const timers = stages.slice(1).map((st) => window.setTimeout(() => {
+      at.current = { ...at.current, shown: st.state };
+      rerender((n) => n + 1);
+    }, st.atMs));
+    return () => {
+      for (const t of timers) window.clearTimeout(t);
+    };
+  }, [stages]);
+
+  return at.current.shown;
 }
