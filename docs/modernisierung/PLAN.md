@@ -40,6 +40,13 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - `table-floppy` meldet Kontrast: Floppy dunkelt den Tisch mit Absicht ab. Alles andere ist lesbar.
 - Übrig aus dem Pilot: „Heute“ verspricht Gästen „+2 RP“, RP gibt es nur mit Konto. Am Desktop ragt der untere Hocker in den Satz unter „Eigener Tisch“ (Phase 7).
 
+## Phase 6, Stand 2026-12-30
+- Sicherheit: die Content-Security-Policy der App ist heil, `party/`, `worker/`, `migrations/` und die Engine sind unberührt. Drei Kleinigkeiten behoben (Fehlerfang je Ansicht der Lobby, hängender Schritt bei Freunden, „Zurückziehen“ ohne Anfrage).
+- Bilder: zwei Runden mit frischem Blick, zuletzt keine Stelle mehr im alten Look. Alle Funde sind behoben, nur zwei Geschmacksfragen bleiben, wie sie sind (Raster der Vorwahl im Querformat, gedämpftes Grün in Listen).
+- Referenz für Phase 7: alle Szenen in 320x568, 375x667, 393x852, 440x956, 667x375, 852x393 unter `.claude/qa-screenshots/phase6/` (nur lokal, sonst aus dem Commit dieser Zeile neu bauen).
+- Am simulierten iPhone war in 3 von 6 Läufen das erste Bild nach dem Start kurz dunkel, das gab es dort auch vor der Modernisierung. Die Seite hebt das Logo jetzt erst nach einem gemalten Bild ab. Ob das auf dem echten iPhone je zu sehen ist, ist offen.
+- `scripts/qa/fields.mjs` wird auf langsamen Rechnern bei GitHub manchmal rot (feste Wartezeit, „password“). Die Korrektur liegt auf Wunsch von luis zurück; hier grün, nach einem Fehlschlag nur diesen Lauf wiederholen.
+
 ## Pilot auf dem iPhone von luis
 - Ganz getrennt von der echten Seite: auf dem MacBook `npm run dev`, statt des Vite darin `npx vite --host`; das iPhone öffnet im selben WLAN in Safari `http://<Adresse des Mac>:5173`. Probiert mit Chromium über eine Heimnetz-Adresse, nicht auf dem echten iPhone. Safari kann nicht vibrieren, und ohne https geht „Link kopieren“ nur auf dem alten Weg.
 - Als App mit Vibration: neue Fassung über die Test-App legen (`ios-mac-install.md` im Projekt-Memory). Ohne Deploy und TestFlight, aber die App spielt am echten Server, wie die jetzige Test-App. Eine App gegen den Mac als Server geht nicht: `APP_SERVER` verlangt https.

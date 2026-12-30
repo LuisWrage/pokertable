@@ -264,12 +264,19 @@
   /* The settings take the whole height of their half; the button stands below the question on the left. */
   .lc-setup:has(.lc-set-list) { grid-template-rows: minmax(0, 1fr) auto; }
   .lc-setup-body:has(.lc-set-list) { display: contents; }
-  .lc-set-list { grid-area: 1 / 2 / span 2; margin-inline: 0; padding-inline: clamp(var(--space-9), 3.4vw, var(--space-13)) var(--space-4); border-left: 1px solid var(--lc-hair); }
-  .lc-set-list { -webkit-mask-image: linear-gradient(180deg, transparent, var(--shade) var(--space-7), var(--shade) calc(100% - var(--space-7)), transparent); mask-image: linear-gradient(180deg, transparent, var(--shade) var(--space-7), var(--shade) calc(100% - var(--space-7)), transparent); }
+  /* 44px a row, the least a finger needs: all seven rows stand in the low room. */
+  .lc-set-list { --size-row: 44px; grid-area: 1 / 2 / span 2; margin-inline: 0; padding-inline: clamp(var(--space-9), 3.4vw, var(--space-13)) var(--space-4); border-left: 1px solid var(--lc-hair); }
+  /* With the options open the list scrolls and its rows fade out at both edges; folded it fits as a whole. */
+  .lc-set-list:has(.lc-set--fold.is-open) {
+    -webkit-mask-image: linear-gradient(180deg, transparent, var(--shade) var(--space-5), var(--shade) calc(100% - var(--space-5)), transparent);
+    mask-image: linear-gradient(180deg, transparent, var(--shade) var(--space-5), var(--shade) calc(100% - var(--space-5)), transparent);
+  }
   .lc-set-list + .lc-setup-actions { grid-area: 2 / 1; margin-right: clamp(var(--space-9), 3.4vw, var(--space-13)); }
   .lc-set-list + .lc-setup-actions .lc-cta { flex: 1 1 0; }
   /* One line, so the last row of the list is seen whole. */
-  .lc-fold-text { flex-direction: row; align-items: baseline; gap: var(--space-5); white-space: nowrap; }
+  .lc-fold-text { flex-direction: row; align-items: center; gap: var(--space-5); }
+  .lc-fold-text .lc-set-name { white-space: nowrap; }
+  .lc-set-summary { text-wrap: balance; }
   .lc-set--fold.is-open .lc-set-name { transform: none; }
 }
 

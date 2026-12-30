@@ -79,6 +79,8 @@ for (const [w, h] of sizes) {
   };
   const step = async (name, main, extra = []) => {
     await settle(page, 700);
+    // On a slow machine the table is still on its way up: judged is the picture once it stands.
+    await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));
     await station(name, [...(await page.evaluate(stepAudit, { main, touch })), ...extra]);
   };
   const expect = (ok, text) => (ok ? [] : [text]);
