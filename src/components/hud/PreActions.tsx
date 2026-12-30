@@ -13,11 +13,7 @@ interface Props {
 /** Idle bottom-right: ONLY two slim pre-action toggles (Check / Fold, Auto-Check). */
 export default function PreActions({ pre, onChange, allIn, column = false }: Props) {
   if (allIn) {
-    return (
-      <div className={`kyoto-pre kyoto-pre--whisper${column ? ' is-column' : ''}`} role="status">
-        All-In. Karten werden aufgedeckt.
-      </div>
-    );
+    return <p className="hud-line" role="status">All-In. Karten werden aufgedeckt.</p>;
   }
   const toggle = (action: PreAction) => {
     feel('step');

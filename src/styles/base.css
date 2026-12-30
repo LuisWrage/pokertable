@@ -20,7 +20,8 @@ button { font: inherit; }
 :where(:focus-visible) { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 
 /* ---------- Icons and helpers ---------- */
-.tabular-nums, .hud-room .tabular-nums { font-family: var(--font-figure); font-variant-numeric: tabular-nums; }
+/* Numbers that run, or stand under each other. */
+.tabular-nums { font-family: var(--font-figure); }
 .kyoto-sr-only {
   position: absolute;
   width: 1px;

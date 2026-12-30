@@ -15,7 +15,6 @@
 }
 
 /* ---------- Two or three cards ---------- */
-.deal-choice { font-variant-numeric: tabular-nums; }
 .deal-choice.m-dock .deal-time { margin-bottom: var(--space-4); }
 .kyoto-action-dock.deal-choice .kyoto-action-row { grid-template-columns: 1fr 1fr; }
 .deal-choice-column { display: grid; gap: var(--space-3); }

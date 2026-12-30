@@ -35,7 +35,7 @@ export default function MobileTopHud({
       <div className="m-hud-left">
         <button
           type="button"
-          className={`m-hud-blinds tabular-nums ${showBB ? 'is-bb' : ''} ${blindsLabel.length > 11 ? 'is-long' : ''}`}
+          className={`m-hud-blinds ${showBB ? 'is-bb' : ''} ${blindsLabel.length > 11 ? 'is-long' : ''}`}
           aria-pressed={showBB}
           aria-label="Zwischen Chips und BB umschalten"
           data-qa="bb-toggle"
@@ -64,7 +64,7 @@ export default function MobileTopHud({
         )}
       </div>
       {/* Waiting / spectating between hands: the centre stays empty instead of "Warte auf Spieler". */}
-      <div className="m-hud-mid">{state && (lost || state.street !== 'waiting' || state.dealChoice) && <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} showPause challengeSteps={challengeSteps} />}</div>
+      <div className="m-hud-mid">{state && (lost || state.street !== 'waiting' || state.dealChoice || state.isPaused) && <TurnBanner state={state} mySeatIndex={mySeatIndex} lost={lost} challengeSteps={challengeSteps} />}</div>
       <nav className="m-hud-right" aria-label="Tischsteuerung">
         <button type="button" className="m-icon" data-qa="ranking" aria-label="Rangliste öffnen" onClick={onRanking}>
           <span className="kyoto-ui-icon kyoto-ui-icon--ranking" aria-hidden />

@@ -46,7 +46,7 @@
 .lc-signin.is-discord:active { background: #3C45A5; }
 .lc-signin:active { transform: scale(0.975); }
 .lc-signin-mark { flex: none; width: 20px; height: 20px; }
-.lc-account-fine { margin: 0; font-size: var(--text-small); line-height: 1.45; color: var(--washi-quiet); }
+.lc-account-fine { margin: 0; text-wrap: pretty; font-size: var(--text-small); line-height: 1.45; color: var(--washi-quiet); }
 /* A quiet deed on a line of its own, 44px to hit; its words stand at the edge of the text. */
 .lc-account-privacy {
   display: flex;

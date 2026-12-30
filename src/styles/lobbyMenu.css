@@ -125,7 +125,7 @@
 /* Tactile scale: a round hollow, a light drop on it, three stops. Not a browser range input. The track is the way of the
    drop's centre, the hollow reaches --scale-end further; fill and drop only move (--frac). */
 .lc-scale { --scale-end: var(--space-8); }
-.lc-scale-track { position: relative; height: 28px; margin: 0 var(--scale-end); border-radius: var(--radius-round); cursor: pointer; touch-action: none; }
+.lc-scale-track { position: relative; height: var(--scale-h); margin: 0 var(--scale-end); border-radius: var(--radius-round); cursor: pointer; touch-action: none; }
 .lc-scale-line {
   position: absolute;
   top: 50%;
@@ -384,7 +384,7 @@
   .lc-hero-note { grid-row: 5; align-self: start; }
   /* The number stands on the line of the scale. */
   .lc-hero-buyin { grid-row: 6; align-items: flex-start; align-self: end; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-4) var(--space-8) 0 0; }
-  .lc-buyin-value { min-width: 84px; line-height: 28px; }
+  .lc-buyin-value { min-width: 84px; line-height: var(--scale-h); }
   .lc-hero-buyin .lc-scale { flex: 1 1 148px; }
   .lc-hero-actions { grid-row: 6; align-self: end; margin-top: var(--space-4); }
   .lc-hero-actions .lc-cta { flex: 1 1 auto; min-width: 0; padding-inline: var(--space-8); line-height: 1.2; white-space: normal; text-wrap: balance; }

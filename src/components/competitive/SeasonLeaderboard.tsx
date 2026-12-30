@@ -146,7 +146,7 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
                 onAnimationEnd={comes && (at === ARRIVING - 1 || index === rows.length - 1) ? () => setArriving(null) : undefined}
               >
                 <span role="cell" className="lc-col-pos">
-                  <span className="lc-num lc-place">
+                  <span className="lc-num lc-place tabular-nums">
                     {r.position === 1 ? (
                       <span className="lc-crown" title="Platz 1">
                         <LineIcon name="crown-minimal" size={14} />
@@ -174,13 +174,13 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
                   <Emblem src={r.rank.iconPath} size={18} />
                   {r.rank.name}
                 </span>
-                <span role="cell" className="lc-col-num lc-col-hands lc-num">
+                <span role="cell" className="lc-col-num lc-col-hands lc-num tabular-nums">
                   {fmtInt(r.hands)}
                 </span>
-                <span role="cell" className={`lc-col-num lc-col-bb lc-num ${r.netBb > 0 ? 'is-pos' : r.netBb < 0 ? 'is-neg' : ''}`}>
+                <span role="cell" className={`lc-col-num lc-col-bb lc-num tabular-nums ${r.netBb > 0 ? 'is-pos' : r.netBb < 0 ? 'is-neg' : ''}`}>
                   {fmtSignedTenth(r.netBb)}
                 </span>
-                <span role="cell" className="lc-col-num lc-num">
+                <span role="cell" className="lc-col-num lc-num tabular-nums">
                   {fmtInt(r.rp)}
                 </span>
               </div>

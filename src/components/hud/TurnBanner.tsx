@@ -13,8 +13,6 @@ interface Props {
   mySeatIndex: number | null;
   /** The connection is gone: what the table last said may be over. */
   lost: boolean;
-  /** Phone portrait: the host's break is named here, the cloth stays free. */
-  showPause?: boolean;
   /** What the hand on the table counted for, shown under its result. */
   challengeSteps?: ChallengeSteps | null;
 }
@@ -29,8 +27,13 @@ interface Banner {
 }
 
 const LOST: Banner = { key: 'lost', parts: ['Verbinde neu …'], tone: 'quiet' };
+const BREAK: Banner = { key: 'pause', parts: ['Pizzapause'], tone: 'quiet' };
 
-function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPause: boolean): Banner | null {
+function bannerFor(state: PublicTableState, mySeatIndex: number | null): Banner | null {
+  /** The break of the host. A halt of the settlement has its own line on the felt (settlementNotice.ts). */
+  const hostBreak = state.isPaused && !state.settlementError;
+  // Between two hands it stands before the result of the last one.
+  if (hostBreak && state.street === 'waiting') return BREAK;
   const seated = state.seats.filter((s) => s !== null).length;
   // Hand decided: who wins and with what, in the free status area (the table itself stays clear).
   if (state.lastHandLog?.handId === state.handId) {
@@ -65,7 +68,7 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
   if (state.street === 'showdown') return { key: `sd-${state.handId}`, parts: ['Showdown'], tone: 'phase' };
   // Everybody who sits, and every private or competitive table, reads this on the cloth already.
   if (state.street === 'waiting') return seated < 2 && mySeatIndex === null && isPublicTable(state) ? { key: 'wait', parts: ['Warte auf Spieler'], tone: 'phase' } : null;
-  if (showPause && state.isPaused && !state.settlementError) return { key: 'pause', parts: ['Pizzapause'], tone: 'quiet' };
+  if (hostBreak) return BREAK;
   const active = state.activeSeatIndex;
   if (active === null || state.isPaused) return null;
   const seat = state.seats[active];
@@ -79,9 +82,9 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
  * Calm hierarchy: the hero's own turn is white bold with a soft pulse, another player's turn is static warm ink,
  * phase texts (Showdown, Warte auf Spieler) are quieter still. A text change fades in over 180ms.
  */
-export default function TurnBanner({ state, mySeatIndex, lost, showPause = false, challengeSteps = null }: Props) {
+export default function TurnBanner({ state, mySeatIndex, lost, challengeSteps = null }: Props) {
   const reduce = useReducedMotion();
-  const b = lost ? LOST : bannerFor(state, mySeatIndex, showPause);
+  const b = lost ? LOST : bannerFor(state, mySeatIndex);
   const hero = b?.tone === 'hero';
   return (
     <div className="kyoto-turn-banner-slot">

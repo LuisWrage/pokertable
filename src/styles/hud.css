@@ -67,7 +67,6 @@
 .hud-field::placeholder { color: var(--washi-quiet); opacity: 1; }
 .hud-field[aria-invalid='true'] { outline: 2px solid var(--signal-loss); outline-offset: -2px; }
 .hud-field:focus-visible { outline-offset: -2px; }
-.hud-field.tabular-nums { font-family: var(--font-figure); }
 .hud-label { display: block; }
 .hud-label > span {
   display: block;
@@ -100,6 +99,7 @@
 .hud-room .kyoto-pre,
 .hud-room .kyoto-leaderboard,
 .hud-room .casual-watch,
+.hud-room .hud-line,
 .kyoto-stage:not(.is-portrait) .kyoto-reveal,
 .hud-room .hud-top-center { zoom: var(--hud-zoom); }
 @media (min-width: 2400px) and (min-height: 1200px) { .hud-room { --hud-zoom: 1.3; } }
@@ -130,7 +130,6 @@
   padding-left: var(--space-5);
   font-size: var(--text-lead);
   font-weight: var(--weight-title);
-  font-variant-numeric: tabular-nums;
   line-height: 1.2;
   color: var(--washi-bright);
   white-space: nowrap;
@@ -352,7 +351,7 @@
 .kyoto-leaderboard-rank.is-first { color: var(--hinoki-pale); }
 .kyoto-leaderboard-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-note); color: var(--washi-dim); }
 .kyoto-leaderboard-row.is-hero .kyoto-leaderboard-name { color: var(--white); }
-.kyoto-leaderboard-amount { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-size: var(--text-small); color: var(--washi-ivory); text-align: right; white-space: nowrap; }
+.kyoto-leaderboard-amount { font-family: var(--font-figure); font-size: var(--text-small); color: var(--washi-ivory); text-align: right; white-space: nowrap; }
 .kyoto-leaderboard-amount.is-zero { color: var(--washi-quiet); }
 .kyoto-leaderboard-amount .kyoto-unit { margin-left: var(--space-1); font-size: 0.82em; color: var(--washi-quiet); }
 

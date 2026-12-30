@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useState, type RefObject } from 'react';
 import { placeWindow, type Box, type Zone } from '../../social/placeWindow';
 
-/** What a player needs to see while a window is open: selector and how much it hurts to cover it. */
-export type KeepClear = ReadonlyArray<readonly [selector: string, weight: number]>;
+/** What a player needs to see while a window is open: selector, how much it hurts to cover it, and the air around it in px. */
+export type KeepClear = ReadonlyArray<readonly [selector: string, weight: number, air?: number]>;
 
 /** The second tap of a double tap does not close what the first one opened. */
 const SETTLED_MS = 250;
@@ -19,10 +19,10 @@ export function useWindowPlace(panel: RefObject<HTMLElement | null>, anchor: Box
   const place = useEffectEvent(() => {
     const el = panel.current;
     if (!el) return;
-    const zones: Zone[] = keepClear.flatMap(([selector, weight]) =>
+    const zones: Zone[] = keepClear.flatMap(([selector, weight, air = 0]) =>
       [...document.querySelectorAll(selector)].map((z) => {
         const { left, top, width, height } = z.getBoundingClientRect();
-        return { left, top, width, height, weight };
+        return { left: left - air, top: top - air, width: width + 2 * air, height: height + 2 * air, weight };
       }),
     );
     // On very large screens the controls around the table are enlarged, and lengths inside count in enlarged pixels.

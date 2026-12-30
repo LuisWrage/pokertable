@@ -51,7 +51,7 @@ export function readScreen(layout: TableLayoutMode): Screen {
     // the room kept free for the action column, down to the first thing that stands in it at the moment
     const table = document.querySelector('.kyoto-viewport--live');
     const free = table ? parseFloat(getComputedStyle(table).paddingRight) : 0;
-    const top = around(all('.kyoto-col, .kyoto-pre, .kyoto-col-reveal, .casual-watch'), boxOf)?.top ?? height;
+    const top = around(all('.kyoto-col, .kyoto-pre, .kyoto-col-reveal, .casual-watch, .hud-line'), boxOf)?.top ?? height;
     dock = { left: width - free + 8, top, right: width, bottom: height };
   }
   return { layout, width, height, dock, cards: around(all(HERO_CARDS)), stool: around(all('.kyoto-seat.is-hero')), menu: around([...document.querySelectorAll('.kyoto-reveal')]) };

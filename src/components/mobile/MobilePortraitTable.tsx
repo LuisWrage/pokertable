@@ -33,7 +33,7 @@ import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../h
 import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
-import { pauseNotice } from '../../utils/pauseNotice';
+import { settlementNotice } from '../../utils/settlementNotice';
 import { boxAt } from '../../utils/handNamePlace';
 import { potWord } from '../../utils/potLine';
 import type { SentSticker } from '../../utils/stickerRow';
@@ -226,7 +226,7 @@ export default function MobilePortraitTable({
     };
   }, [g]);
   const canDragFold = !!betDraft?.opts.isMyTurn && live && !state.isPaused;
-  const pause = pauseNotice(state);
+  const halt = settlementNotice(state);
 
   const t = g.table;
   const seated = state.seats.flatMap((s) => (s ? [{ s, slot: slotOf(s.seatIndex) }] : [])).filter((x) => !!x.slot);
@@ -291,7 +291,7 @@ export default function MobilePortraitTable({
               <motion.div className="m-pot-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
                 <div className="m-pot" data-qa="pot">
                   <span className="m-pot-label">{potWord(state.sidePots)}</span>
-                  <span className="m-pot-value tabular-nums">
+                  <span className="m-pot-value">
                     <AmountText text={fmt(state.potTotal)} />
                   </span>
                 </div>
@@ -300,10 +300,10 @@ export default function MobilePortraitTable({
           </AnimatePresence>
         </div>
 
-        {/* The host's break is named in the status line; only a halt that needs attention lies on the cloth. */}
-        {pause?.alert && (
+        {/* The host's break stands in the status line; only a halt that needs attention lies on the cloth. */}
+        {halt && (
           <div className="pt-at kyoto-z-win-plus" style={cssAt({ x: 50, y: g.pot.y + 11 })}>
-            <div className="m-pause is-alert" role="alert">{pause.text}</div>
+            <div className="m-pause" role="alert">{halt}</div>
           </div>
         )}
 
@@ -393,7 +393,7 @@ export default function MobilePortraitTable({
               {label && !isMe && (
                 <div className={`pt-at kyoto-z-win m-win-at is-${winAt.side}`} style={cssAt(winAt.at)}>
                   <motion.span
-                    className="kyoto-win m-win tabular-nums"
+                    className="kyoto-win m-win"
                     data-qa="win-amount"
                     initial={{ opacity: 0, y: 0 }}
                     animate={{ opacity: [0, 1, 1, 0], y: reduce ? [0, 0, 0, 0] : [3, 0, 0, 0] }}

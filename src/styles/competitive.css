@@ -1,5 +1,5 @@
 /* Competitive: season table, exit and summary dialogs, orbit readout, "abwesend" tag, kick popover and the
-   "Noch da?" card. Words in DM Sans, only numbers in IBM Plex Mono. */
+   "Noch da?" card. */
 
 /* ---------------------------------------------------------------- line icons (currentColor mask) */
 .kc-line-icon {
@@ -16,11 +16,7 @@
 .kc-line-icon--crown-minimal { --kc-icon: url('/assets/ui/icons/crown-minimal.svg'); }
 .kc-emblem { display: block; flex: none; }
 
-.kc-num {
-  font-family: var(--font-figure);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
+.kc-num { letter-spacing: 0; }
 .kc-num.is-pos, .is-pos > .kc-num { color: var(--signal-win); }
 .kc-num.is-neg, .is-neg > .kc-num { color: var(--signal-loss); }
 

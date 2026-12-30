@@ -49,7 +49,7 @@ export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, on
           <span className="kyoto-ui-icon kyoto-ui-icon--user-plus" aria-hidden="true" />
           <span>Freunde einladen</span>
           <span className="kyoto-hud-invite-dot" aria-hidden="true">·</span>
-          <span className="kyoto-hud-code tabular-nums">{roomCode}</span>
+          <span className="kyoto-hud-code">{roomCode}</span>
         </span>
         <span className="kyoto-hud-invite-face is-done" aria-hidden={!copied} aria-live="polite">
           <span className="kyoto-ui-icon kyoto-ui-icon--check" aria-hidden="true" />

@@ -62,7 +62,7 @@ export default function AfkKickPopover({ seat, rect, myPlayerId, onVote, onClose
       </p>
       {comp.pendingAfkKick || left !== null ? (
         <button type="button" className="kc-popover-btn" disabled>
-          {left === null ? 'Platz wird gleich frei' : <>Platz frei in <span className="kc-num">{left}</span> s</>}
+          {left === null ? 'Platz wird gleich frei' : <>Platz frei in <span className="kc-num tabular-nums">{left}</span> s</>}
         </button>
       ) : (
         <button ref={vote} type="button" className="kc-popover-btn" data-qa="afk-kick" disabled={voted} onClick={onVote}>

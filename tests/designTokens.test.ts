@@ -113,7 +113,7 @@ describe('design tokens', () => {
 
   it('a letter reads size, weight and spacing from the tokens', () => {
     expect(loose((prop, value) => /^font(-size)?$/.test(prop) && /\d(px|vw)/.test(value) && !/cqw|em\b|var\(--(s|type)\)|\d\/\d/.test(value)).filter((line) => !line.includes('.kyoto-stage .kyoto-win-plus {'))).toEqual([]);
-    expect(loose((prop, value, selector) => prop === 'font-weight' && /^\d/.test(value) && !DRAWN.test(selector))).toEqual([]);
+    expect(loose((prop, value, selector) => prop === 'font-weight' && selector !== '@font-face' && /^\d/.test(value) && !DRAWN.test(selector))).toEqual([]);
     expect(loose((prop, value, selector) => prop === 'letter-spacing' && /[1-9]/.test(value) && !DRAWN.test(selector) && !SQUEEZED.test(selector))).toEqual([]);
   });
 

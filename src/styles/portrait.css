@@ -38,6 +38,9 @@ html:has(.m-room) body {
   font-family: var(--font-ui);
   background: var(--surface-sheet);
 }
+@media (min-width: 768px) {
+  .m-room { --m-foot: max(var(--space-10), env(safe-area-inset-bottom, 0px)); }
+}
 /* The status bar fades into the floor instead of ending in a hard seam. */
 .m-room::before {
   content: '';
@@ -118,7 +121,6 @@ html:has(.m-room) body {
   background: none;
   color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-variant-numeric: tabular-nums;
   font-size: var(--text-name);
   font-weight: var(--weight-title);
   /* The line of the status beside it: both stand on one baseline. */

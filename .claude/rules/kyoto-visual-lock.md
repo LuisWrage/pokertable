@@ -41,6 +41,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 | Slider, progress | round track, a light drop as the handle |
 
 - Corners: one inside another is the outer one minus the distance. 10px (`--radius-ui`) and 4px (`--radius-tag`) are for tags and plates lower than 32px. Things of paper, wood and card keep their own. No round status pills.
+- A sign that lies on the table (an amount, a hint, a halt) is a solid plate (`--plate`) with small corners and no line around it, never glass. One sentence that stands where the buttons of a turn stand is `.hud-line`: beside the table a low pane of the console's glass, on a phone plain words. The host's break stands in the status line, on the felt only a halt of the settlement.
 
 ## Measures, states, movement
 - Distances come from one scale, 2 4 6 8 10 12 14 16 20 24 32 40 48 (`--space-1` to `--space-13`). `--space-odd-*` are leftovers of single drawn pieces, never for something new. Heights: rail 40, line 48, main button 56, answer at the table 60 (`--size-*`).
@@ -51,7 +52,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - Loading has the shape of what will come (bars in `--key`), nothing moves when it arrives; empty is a whole sentence; a failure keeps its "Erneut versuchen" in view.
 
 ## Type and words
-- `DM Sans Variable` for every word and every number, sentence case, no wide tracking; numbers with figures of equal width (`--font-figure`, `tabular-nums`). `IBM Plex Mono` only for room codes (`--font-mono`) (luis, 2026-12-29, chose draft B "Klare Ebenen"). Both are bundled (`src/main.tsx`), never loaded from Google. `line-height: 1.3` in `base.css` keeps both fonts equally tall in every browser.
+- `DM Sans Variable` for every word and every number, sentence case, no wide tracking. A number that runs (chips and RP that count, the seconds on a stool, an amount while it is chosen) or stands in a column has figures of equal width: `--font-figure`, in a component the class `tabular-nums`. DM Sans has none of its own, they are made from it (`scripts/build-figure-font.py`, `fonts.css`); a number that stands alone keeps the figures of the words. `IBM Plex Mono` only for room codes (`--font-mono`) (luis, 2026-12-29, chose draft B "Klare Ebenen"). Both are bundled (`src/main.tsx`), never loaded from Google. `line-height: 1.3` in `base.css` keeps both fonts equally tall in every browser.
 - A number and its unit never share one string: `Qty` in the lobby, the small unit in `BetTag` at the table. Fractions like `34/18` touch.
 - The text on a stool stands in a fixed proportion to its circle (luis, 2026-12-24: "immer im selben Verhältnis", "nicht den Rand des Kreises berühren"): name, stack and state line are shares of the stool's diameter (`--seat-d`, `seats.css`), never pixels, with one set of shares for the desktop table and a larger one for phones. No line reaches further than 80% of the radius; a longer name ends with an ellipsis (`scripts/qa/seat-names.mjs`).
 - Smallest type at the table beside the stools: bets 10px, units 9px. Contrast at least 4.5:1. A long value steps its type down (`is-long`), it is never cut.

@@ -10,7 +10,7 @@
   /* The 44px target takes the air above and below the line, not extra height. */
   .lc-board-line .lc-text-btn { margin-block: -13px; }
   .lc-tier { min-height: 46px; }
-  .lc-scale-track { height: 44px; }
+  .lc-lobby { --scale-h: 44px; }
   /* Touch: word above its number, so three stops fit side by side at full type size on the narrowest scale. */
   .lc-scale-stops { margin: 0; column-gap: var(--space-4); }
   .lc-scale-stop { flex-direction: column; align-items: flex-start; gap: 0; min-width: 44px; height: 44px; padding-top: var(--space-1); line-height: 15px; }

@@ -161,7 +161,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
             <Emblem src={rank.iconPath} size={56} alt={rank.name} />
           </span>
           <p className={`lc-result-rp ${tone}`} aria-label={summaryRpText(effective)}>
-            <span className="lc-num lc-result-rp-value" data-qa="summary-rp">
+            <span className="lc-num lc-result-rp-value tabular-nums" data-qa="summary-rp">
               {summaryCountNumber(frame.shownDelta, effective)}
             </span>
             <span className="lc-result-rp-unit">RP</span>
@@ -172,7 +172,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
         <div className="lc-result-league">
           <p className="lc-result-league-line">
             <span className="lc-result-league-name">{rank.name}</span>
-            <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
+            <Qty value={fmtInt(Math.round(frame.barRp))} numClassName="tabular-nums" unit="RP" qa="summary-total" />
           </p>
           <div className="lc-result-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
             <span className="lc-result-fill" style={{ '--frac': percent / 100, background: rank.accentColor } as CSSProperties} />
@@ -223,7 +223,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
           <p className="lc-result-note is-lock">
             <LineIcon name="lock" size={13} />
             <span>
-              Du bist noch <span className="lc-num">{fmtClock(lockLeft)}</span> für Competitive gesperrt. Casual geht weiter.
+              Du bist noch <span className="lc-num tabular-nums">{fmtClock(lockLeft)}</span> für Competitive gesperrt. Casual geht weiter.
             </span>
           </p>
         )}

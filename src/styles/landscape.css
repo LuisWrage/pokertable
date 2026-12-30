@@ -215,7 +215,6 @@
   gap: var(--space-3);
 }
 .hud-room .kyoto-pre.is-column .kyoto-pre-toggle { height: 44px; justify-content: flex-start; padding: 0 var(--space-8); }
-.hud-room .kyoto-pre--whisper.is-column { text-align: center; }
 
 /* The question for the password lies over the middle of the bare table (PasswordGate.tsx). */
 .hud-room.is-column:not(.is-mobile-landscape) ~ .hud-center-note { padding-right: calc(var(--col-w) + var(--hud-edge-x) + var(--space-2)); }

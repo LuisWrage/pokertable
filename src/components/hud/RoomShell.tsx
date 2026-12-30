@@ -302,13 +302,11 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
     sitDown(seatIndex);
   };
   const watchControls = state && tournament && (!me || me.place) ? (
-    <div className="casual-watch" role="status" data-qa="tournament-out">
-      <span>{tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}</span>
-    </div>
+    <p className="hud-line" role="status" data-qa="tournament-out">
+      {tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}
+    </p>
   ) : competitive && !me && !readJoinIntent(roomCode) ? (
-    <div className="casual-watch" role="status" data-qa="competitive-watch">
-      <span>Du schaust zu. Mitspielen geht nur über die Lobby.</span>
-    </div>
+    <p className="hud-line" role="status" data-qa="competitive-watch">Du schaust zu. Mitspielen geht nur über die Lobby.</p>
   ) : state && !tournament && (busted || (publicTable && !me)) ? (
     <WatchControls
       state={state}
@@ -698,7 +696,7 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
       )}
       {watchControls}
       {!me && !competitive && !publicTable && !tournament && (
-        <p className="hud-spectator">
+        <p className="hud-line">
           {pickQuickSeat(state.seats) === null ? 'Alle Plätze sind besetzt. Du schaust zu.' : 'Du schaust zu. Wähle einen freien Platz.'}
         </p>
       )}

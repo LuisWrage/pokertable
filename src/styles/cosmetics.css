@@ -205,9 +205,9 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Wide: in one line with the pane of the lobby, over the whole top line, and only as tall as what it holds. */
+/* Wide: over the end of the top line, as far from the top as from the side, and only as tall as what it holds. */
 @media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
-  .lc-try { --try-float: var(--space-8); top: var(--space-5); bottom: auto; max-height: calc(var(--app-h) - var(--space-5) - var(--try-float)); }
+  .lc-try { --try-float: var(--space-8); bottom: auto; max-height: calc(var(--app-h) - 2 * var(--try-float)); }
 }
 @media (min-width: 1200px) and (min-height: 521px) {
   .lc-try { --try-float: var(--space-10); }
@@ -308,7 +308,7 @@
 }
 .lc-try-name-title { font-size: 2.5cqw; font-weight: var(--weight-text); color: color-mix(in srgb, var(--wood-hinoki) 78%, transparent); }
 .lc-try-name-main { font-size: 3.6cqw; font-weight: var(--weight-title); color: var(--washi-bright); }
-.lc-try-name-stack { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-size: 2.9cqw; color: var(--washi-dim); }
+.lc-try-name-stack { font-size: 2.9cqw; color: var(--washi-dim); }
 
 /* Throw: flies in from the far corner of the table, lands on the stool, the impact fades. */
 .lc-try-throw { position: absolute; inset: 0; pointer-events: none; z-index: 3; }

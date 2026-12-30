@@ -95,7 +95,7 @@
 @keyframes kyoto-part-goes { to { opacity: 0; } }
 .m-hud .kyoto-challenge-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .m-hud .kyoto-challenge-rp { margin-left: var(--space-1); }
-.kyoto-challenge-count { font-family: var(--font-figure); font-size: var(--text-small); }
+.kyoto-challenge-count { font-size: var(--text-small); }
 .kyoto-challenge-rp { margin-left: var(--space-3); font-weight: var(--weight-strong); color: color-mix(in srgb, var(--glow-win-bright) 70%, var(--white)); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hero-turn-pulse { animation: none; opacity: 1; transform: scale(1); }
@@ -316,25 +316,27 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 }
 .hud-waiting.is-bare { padding: 0; background: none; }
 .hud-waiting p { margin: 0; color: var(--washi-soft); font-size: clamp(12px, 1cqw, max(14px, 0.73cqw)); }
-.hud-spectator {
-  position: fixed;
+/* One sentence where the buttons of a turn stand: on a phone plain words, beside the table a low pane of the same glass. */
+.hud-line { width: min(94vw, 430px); margin: auto; font-size: var(--text-watch); line-height: 1.35; text-align: center; text-wrap: balance; color: var(--washi-dim); }
+.hud-room > .hud-line {
+  position: absolute;
   right: var(--hud-edge-x);
   bottom: var(--hud-edge-bottom);
-  z-index: var(--layer-hud);
+  z-index: var(--layer-console);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 376px;
   margin: 0;
-  padding: var(--space-3) var(--space-6);
-  max-width: min(340px, 40vw);
-  text-align: left;
-  font-size: var(--text-mini);
-  letter-spacing: var(--track-wide);
+  font-size: var(--text-note);
   color: var(--washi-soft);
-  background: var(--glass);
-  box-shadow: var(--shadow-glass);
+}
+.hud-room.is-column > .hud-line { right: calc(var(--safe-r) + var(--col-edge)); bottom: max(10px, var(--col-foot), var(--safe-b)); width: calc(var(--col-w) - 4px); }
+.hud-room.is-mobile-landscape > .hud-line { text-shadow: var(--text-shadow-soft); }
+.hud-room:not(.is-mobile-landscape) > .hud-line {
+  padding: var(--space-5) var(--space-8);
+  border-radius: var(--radius-window);
+  background: var(--glass-tray);
+  box-shadow: var(--shadow-glass-tray);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  border-radius: var(--radius-window);
-  pointer-events: none;
-}
-@media (max-height: 520px) {
-  .hud-spectator { max-width: 300px; }
 }

@@ -51,7 +51,7 @@
 .lc-today-retry:active { background: var(--glass-well); transform: scale(0.985); }
 .lc-today button:focus-visible { outline-offset: -2px; }
 .lc-today-text { flex: 1 1 0; min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.3; }
-.lc-today-way { flex: none; font-weight: var(--weight-strong); color: var(--washi-bright); font-variant-numeric: tabular-nums; }
+.lc-today-way { flex: none; font-weight: var(--weight-strong); color: var(--washi-bright); }
 .lc-today-way.is-gain { color: var(--signal-win-soft); }
 
 /* Nothing there, or it did not load. */

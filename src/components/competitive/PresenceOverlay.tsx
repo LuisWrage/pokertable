@@ -14,7 +14,7 @@ export default function PresenceOverlay({ comp, onConfirm }: { comp: Competitive
     <motion.div className="kc-presence" role="alertdialog" aria-labelledby="kc-presence-title" data-qa="presence-overlay" {...DIALOG} style={{ pointerEvents: present ? undefined : 'none' }}>
       <p className="kc-presence-title" id="kc-presence-title">
         <LineIcon name="afk" size={14} />
-        Noch da?{left !== null && <span className="kc-num"> {left} s</span>}
+        Noch da?{left !== null && <span className="kc-num tabular-nums"> {left} s</span>}
       </p>
       <p className="kc-presence-text">
         {left !== null

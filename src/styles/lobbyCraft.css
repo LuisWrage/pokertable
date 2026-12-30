@@ -33,6 +33,8 @@
 }
 
 .lc-lobby {
+  /* How tall a scale and the number on its line are (lobbyPhone.css makes both a target for the finger). */
+  --scale-h: 28px;
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -44,11 +46,7 @@
 .lc-lobby [hidden] { display: none !important; }
 .lc-lobby button { font-family: var(--font-ui); }
 
-.lc-num {
-  font-family: var(--font-figure);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
+.lc-num { letter-spacing: 0; }
 /* While a number counts, its end value holds the place unseen and the count runs over it (CountUp.tsx). */
 .lc-count { position: relative; }
 .lc-count-end { opacity: 0; }
@@ -57,7 +55,7 @@
 .lc-num.is-code { font-family: var(--font-mono); }
 .lc-num.is-pos { color: var(--signal-win); }
 .lc-num.is-neg { color: var(--signal-loss); }
-/* Number + unit: mono figure, then the unit as its own smaller DM Sans word. Never one monospace string. */
+/* Number and unit: the unit is a smaller word of its own, never one string with the number. */
 s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of its parent on its own */
 .lc-qty { display: inline-flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
 .lc-qty-unit { font-family: var(--font-ui); font-size: 0.82em; font-weight: var(--weight-text); letter-spacing: 0; }
@@ -145,9 +143,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   left: 50%;
   top: 42%;
   translate: -50% -50%;
-  font-family: var(--font-figure);
   font-size: max(12px, min(7.9cqw, var(--text-figure-l)));
-  font-variant-numeric: tabular-nums;
   font-weight: var(--weight-title);
   letter-spacing: var(--track-title);
   line-height: 1;

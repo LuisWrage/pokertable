@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 interface Props {
-  /** The number, already formatted ("1.500", "+46", "−15"), or a `CountUp`. Figures of equal width. */
+  /** The number, already formatted ("1.500", "+46", "−15"), or a `CountUp`. One that runs or stands in a column takes `tabular-nums`. */
   value: ReactNode;
   /** The unit word ("RP", "Chips"). Set smaller and quieter, 4px beside the number. */
   unit: string;

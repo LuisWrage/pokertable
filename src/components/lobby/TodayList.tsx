@@ -47,7 +47,7 @@ let remembered: { status: AccountStatus; table: LastTable | null | undefined; ev
  * block fades in.
  */
 function useTrayGlide(block: RefObject<HTMLDivElement | null>) {
-  const stood = useRef({ width: 0, height: 0, top: 0 });
+  const stood = useRef({ width: 0, height: 0, pane: 0 });
   useLayoutEffect(() => {
     const box = block.current;
     const column = box?.parentElement;
@@ -55,11 +55,12 @@ function useTrayGlide(block: RefObject<HTMLDivElement | null>) {
     if (!box || !column || !pane) return;
     const was = stood.current;
     // The width of the column, not of the block: beside its title the block is narrower than under it.
-    stood.current = { width: column.offsetWidth, height: box.offsetHeight, top: pane.offsetTop };
+    stood.current = { width: column.offsetWidth, height: box.offsetHeight, pane: pane.offsetHeight };
     const grown = stood.current.height - was.height;
     if (!grown || was.width !== stood.current.width || prefersReducedMotion()) return;
     if (grown < 0) return void column.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.sheet * 1000, easing: EASING });
-    const by = glidePane(pane, was.top);
+    // It stands on its foot, so its upper edge was where its old height ends, whatever the window did since.
+    const by = glidePane(pane, pane.offsetTop + pane.offsetHeight - was.pane);
     if (!by) return;
     for (let next = column.nextElementSibling as HTMLElement | null; next; next = next.nextElementSibling as HTMLElement | null) {
       // Below the block the whole of it stands still. Beside it only what stands at its foot: title and note go with the edge.

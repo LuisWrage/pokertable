@@ -169,7 +169,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
     cta = (
       <>
         <LineIcon name="lock" size={13} />
-        <span className="lc-num">{fmtClock(lockLeft)}</span>
+        <span className="lc-num tabular-nums">{fmtClock(lockLeft)}</span>
       </>
     );
   } else if (blocked === 'rp') {
@@ -265,7 +265,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               <span className="lc-context-note" data-qa="refill-note">
                 {refill.offer.waitMs ? (
                   <>
-                    Kostenlos auffüllen in <span className="lc-num">{fmtLongClock(refill.offer.waitMs)}</span>
+                    Kostenlos auffüllen in <span className="lc-num tabular-nums">{fmtLongClock(refill.offer.waitMs)}</span>
                   </>
                 ) : (
                   <>
@@ -356,7 +356,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
 
         <div className="lc-hero-play">
           <div className="lc-hero-buyin">
-            <Qty className="lc-buyin-value" numClassName="lc-buyin-number" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
+            <Qty className="lc-buyin-value" numClassName="lc-buyin-number tabular-nums" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
             <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setBuyIn} disabled={!!blocked || !!leftTable} />
           </div>
           <div className="lc-hero-actions">

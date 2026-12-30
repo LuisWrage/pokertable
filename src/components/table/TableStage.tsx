@@ -25,7 +25,7 @@ import ThreeCards from './ThreeCards';
 import HoleCards, { heroThreeShift, heroThreeStep, HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
-import { pauseNotice } from '../../utils/pauseNotice';
+import { settlementNotice } from '../../utils/settlementNotice';
 import { heroHandOf, heroMuckKey, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded, rememberHeroHand } from '../../utils/heroMuck';
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
@@ -220,7 +220,7 @@ export default function TableStage({
   useEffect(() => followFold(), [state.handId, heroStatus, heroCardsKey, muckKeyStr]);
   const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
-  const pause = pauseNotice(state);
+  const halt = settlementNotice(state);
 
   // ---- drag the hole cards into the centre to fold ----
   const [foldHover, setFoldHover] = useState(false);
@@ -320,12 +320,7 @@ export default function TableStage({
           betsBeside={betsBeside}
         />
 
-        {pause && (
-          <div className={`kyoto-pause${pause.alert ? ' is-alert' : ''}`} style={at(PAUSE_ANCHOR)}
-            {...(pause.alert ? { role: 'alert' } : {})}>
-            {pause.text}
-          </div>
-        )}
+        {halt && <div className="kyoto-pause" role="alert" style={at(PAUSE_ANCHOR)}>{halt}</div>}
 
       {/* Seats */}
       {Array.from({ length: n }, (_, seatIndex) => {
@@ -504,7 +499,7 @@ export default function TableStage({
             {label && !isMe && (
               <div className="pt-at kyoto-z-win" style={at(slot.stackChips)}>
                 <motion.span
-                  className="kyoto-win tabular-nums"
+                  className="kyoto-win"
                   data-qa="win-amount"
                   initial={{ opacity: 0, y: '-1.2cqw' }}
                   animate={{

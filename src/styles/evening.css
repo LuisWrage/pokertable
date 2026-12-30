@@ -34,7 +34,7 @@
 .evening-place { font-family: var(--font-figure); font-size: var(--text-note); color: var(--washi-quiet); }
 .evening-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .is-me > .evening-name { font-weight: var(--weight-title); color: var(--washi-bright); }
-.evening-net { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-weight: var(--weight-text); }
+.evening-net { font-family: var(--font-figure); font-weight: var(--weight-text); }
 .evening-net.is-pos { color: var(--signal-win-soft); }
 .evening-told { margin: var(--space-12) 0; }
 .evening-told h3 { margin: 0 0 var(--space-5); font-size: var(--text-field); font-weight: var(--weight-title); color: var(--washi-bright); }
@@ -110,7 +110,7 @@
 .evening-dock { justify-content: center; }
 .evening-dock .kd-btn { text-decoration: none; }
 .evening-date { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); text-align: center; white-space: nowrap; font-family: var(--font-ui); font-size: var(--text-body); color: var(--ink-soft); text-shadow: var(--text-shadow-soft); }
-.evening-date strong { font-size: var(--text-display-s); font-weight: var(--weight-title); line-height: 1.15; letter-spacing: var(--track-title); font-variant-numeric: tabular-nums; color: var(--washi-bright); }
+.evening-date strong { font-size: var(--text-display-s); font-weight: var(--weight-title); line-height: 1.15; letter-spacing: var(--track-title); color: var(--washi-bright); }
 .evening-date.is-off strong { text-decoration: line-through; color: var(--ink-soft); }
 /* Low and wide there is one line of free cloth between the board and the ring. */
 @media (max-height: 520px) and (orientation: landscape) {

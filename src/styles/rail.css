@@ -28,7 +28,6 @@
   font-family: var(--font-ui);
   font-size: var(--text-lead);
   font-weight: var(--weight-strong);
-  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--dur-slow) var(--ease-glide), transform var(--dur-press) var(--ease-glide);

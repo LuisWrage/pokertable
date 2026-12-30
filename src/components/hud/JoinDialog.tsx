@@ -45,7 +45,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
       >
         <h2 className="hud-modal-title" id={titleId}>Platz {seatIndex + 1}</h2>
         <p className="hud-note">
-          Startstack: <span className="tabular-nums">{fmtInt(startingStack)}</span>
+          Startstack: {fmtInt(startingStack)}
         </p>
         <label className="hud-label">
           <span>Dein Name</span>

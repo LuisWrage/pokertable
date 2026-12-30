@@ -75,7 +75,7 @@
 }
 /* The two answers of the dealer share the 66px with the time line above them. */
 .m-dock.deal-choice .m-btn { height: var(--size-main); }
-.m-btn-amt { font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); }
+.m-btn-amt { font-weight: var(--weight-strong); }
 .m-btn-amt.is-mid { font-size: var(--text-body); }
 .m-btn-amt.is-long { font-size: var(--text-note); }
 .m-btn--fold { background-color: var(--action-fold); }
@@ -110,8 +110,9 @@
   top: 0;
   /* At least 8px under the buttons, also where the foot of the screen is small. */
   bottom: min(var(--float), var(--m-foot) - var(--space-4));
-  left: calc(50% - 50vw + var(--float));
-  right: calc(50% - 50vw + var(--float));
+  --pane: calc(min(520px + 2 * var(--space-8), 100vw - 2 * var(--float)) / 2);
+  left: calc(50% - var(--pane));
+  right: calc(50% - var(--pane));
   border-radius: var(--radius-float);
   border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
   border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
@@ -358,7 +359,7 @@
 .m-ranking li.is-me { margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); border-bottom-color: transparent; border-radius: var(--radius-panel); background: var(--glass-chosen); color: var(--white); font-weight: var(--weight-strong); }
 .m-ranking-pos { width: 24px; font-family: var(--font-figure); color: var(--washi-quiet); }
 .m-ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-ranking-stack { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); color: var(--hinoki-pale); }
+.m-ranking-stack { font-family: var(--font-figure); font-weight: var(--weight-strong); color: var(--hinoki-pale); }
 .m-ranking-empty { color: var(--washi-quiet); }
 
 @media (prefers-reduced-motion: reduce) {

@@ -200,7 +200,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
                 <StepIcon name="less" />
               </button>
               <output className="lc-qty lc-stepper-value" aria-live="polite">
-                <span className="lc-num" data-qa="stack-value">{fmtInt(stackBB * stake.bigBlind)}</span>
+                <span className="lc-num tabular-nums" data-qa="stack-value">{fmtInt(stackBB * stake.bigBlind)}</span>
                 <span className="lc-qty-unit">Chips</span>
               </output>
               <button type="button" className="lc-stepper-btn" data-qa="stack-more" aria-label="Mehr Chips" disabled={more === null} onClick={() => setStack(more)}>

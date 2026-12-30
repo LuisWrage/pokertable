@@ -102,7 +102,7 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, n
         </button>
         <button type="button" className={`replay-stickers${picks ? ' is-on' : ''}`} aria-expanded={picks} data-qa="replay-stickers" aria-label={total ? `${total} Sticker, eigenen Sticker wählen` : 'Sticker dalassen'} onClick={() => setPicks((v) => !v)}>
           {total === 0 ? <HudIcon name="face" size={24} stroke={1.5} /> : hand.stickers.slice(0, SHOWN).map((s) => <img key={s.id} src={stickerById(s.id)?.src} alt="" draggable={false} />)}
-          {total > 1 && <span className="tabular-nums">{total}</span>}
+          {total > 1 && <span>{total}</span>}
         </button>
         <button type="button" className="kd-btn is-primary" data-qa="replay-play" onClick={onPlay}>Selbst spielen</button>
       </div>
