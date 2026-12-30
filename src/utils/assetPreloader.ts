@@ -1,4 +1,4 @@
-import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, RIM_SRC, STICKERS, TABLE_SKIN_IDS, tableArt, THROW_ART } from '../../shared/cosmetics/loadout';
+import { BADGE_SRC, CHIP_SKIN_SRC, DECK_BACK_SRC, fineSrcSet, RIM_SRC, STICKERS, TABLE_SKIN_IDS, tableArt, THROW_ART } from '../../shared/cosmetics/loadout';
 import { CARD_BACK_SOURCES, EMBLEM_SRC, STONE_SRC, STOOL_SRC } from '../../shared/config/assets';
 import { cardSrc } from '../components/common/game';
 import type { SuitColors } from '../cosmetics/suitColors';
@@ -29,7 +29,10 @@ export function preloadTableSprites(): void {
 /** Every table somebody may have laid under the next room, as this screen shows it: upright in pieces, else whole. */
 export function preloadTables(): void {
   const upright = window.matchMedia('(orientation: portrait)').matches;
-  for (const { full, top, mid, bottom } of TABLE_SKIN_IDS.map(tableArt)) for (const src of upright ? [top, mid, bottom] : [full]) new Image().src = src;
+  for (const { full, top, mid, bottom } of TABLE_SKIN_IDS.map(tableArt)) {
+    if (upright) for (const piece of [top, mid, bottom]) new Image().srcset = fineSrcSet(piece);
+    else new Image().src = full;
+  }
 }
 
 /**
