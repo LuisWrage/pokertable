@@ -124,10 +124,10 @@
 .pw-rivals > .pw-sentence { padding-bottom: var(--space-2); font-weight: var(--weight-soft); color: var(--washi-soft); text-wrap: pretty; }
 .pw-rivals .pw-figures { margin: var(--space-1) 0 0; padding: 0; border: 0; }
 .pw-hands { padding: var(--space-4) 0 var(--space-2); border-top: 1px solid var(--line); }
-.pw-hands p { margin: 0; font-size: var(--text-note); line-height: 1.4; color: var(--washi-quiet); }
+.pw-hands p { margin: 0; font-size: var(--text-note); font-weight: var(--weight-strong); line-height: 1.4; color: var(--washi-bright); }
 .pw-hands ul { margin: 0; padding: 0; list-style: none; }
 .pw-hands a { display: flex; align-items: center; gap: var(--space-4); min-height: 30px; margin-inline: calc(-1 * var(--space-4)); padding: 0 var(--space-4); border-radius: var(--radius-panel); color: var(--washi-bright); font-size: var(--text-note); text-decoration: none; transition: background-color var(--dur-press) var(--ease-glide); }
-.pw-hands a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pw-hands a span { min-width: 0; line-height: 1.25; }
 @media (hover: hover) {
   .pw-hands a:hover { background: var(--glass-key-off); }
 }
@@ -192,7 +192,7 @@
 }
 /* A flat screen: the numbers stand beside the hand and the buttons, and the own cards stay free. */
 @media (max-height: 520px) {
-  .pw:has(.pw-foot, .pw-best):has(.pw-figures) { display: grid; grid-template: 'head figures' 1fr 'best figures' auto 'foot figures' auto / var(--pw-left, 204px) 196px; column-gap: var(--space-9); width: auto; padding-block: var(--space-6); }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) { display: grid; grid-template: 'head figures' 1fr 'best figures' auto 'foot figures' auto / var(--pw-left, 204px) 196px; column-gap: var(--space-9); width: auto; padding-block: var(--space-4); }
   /* "Ihr seid befreundet" and the way out of it stand in one line. */
   .pw:has(.pw-standing p):not(:has(.pw-rivals)) { --pw-left: 244px; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-head { grid-area: head; position: static; padding: 0 0 var(--space-4); }
@@ -201,7 +201,7 @@
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures > div { padding: 0; }
   .pw-best { grid-area: best; }
   .pw-foot { grid-area: foot; padding-top: var(--space-5); }
-  .pw-standing { margin-bottom: calc(-1 * var(--space-6)); }
+  .pw-standing { margin-bottom: calc(-1 * var(--space-4)); }
   .pw-foot:not(:has(.pw-buttons)) .pw-standing { margin-top: calc(-1 * var(--space-5)); }
   .pw:has(.pw-rivals) .pw-foot { display: flex; align-items: center; gap: var(--space-6); }
   .pw:has(.pw-rivals) :is(.pw-buttons, .pw-standing) { flex: 1; margin: 0; }
@@ -405,6 +405,7 @@
   .party-name { max-width: 48px; }
   .party-seats { margin: 0; }
   .party-actions { gap: var(--space-4); }
+  .party-actions .lc-cta { height: 48px; }
   /* "Meine Zahlen" at the right edge and clear of the line below it, as upright. */
   .friends .lc-sheet-head { padding-bottom: var(--space-5); }
   .friends .lc-board-line { justify-content: space-between; }

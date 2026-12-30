@@ -242,9 +242,8 @@
   .lc-cta:hover:not(:disabled) { background: var(--washi-bright); }
 }
 .lc-cta:active:not(:disabled) { background: var(--action-next-press); transform: scale(0.985); }
-/* Switched off or busy: often a word that has to be read ("Tisch wird gesucht …"), so the ink stays readable. On the
-   pane the quiet plate is one of glass (--cta-off, below). */
-.lc-cta:disabled { background: var(--cta-off, var(--key-off)); color: var(--washi-quiet); cursor: default; }
+/* Switched off or busy: often a word that has to be read ("Tisch wird gesucht …"), so the ink stays readable. */
+.lc-cta:disabled { background: var(--glass-key-off); color: var(--washi-quiet); cursor: default; }
 /* Asking the server is not switched off: the button keeps its light. */
 .lc-cta[aria-busy='true'] { background: var(--action-next); color: var(--action-next-ink); cursor: progress; }
 /* A whole sentence in the button (locked stake, too few chips, running pause) steps its type down. */
@@ -334,7 +333,6 @@
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     pointer-events: auto;
-    --cta-off: var(--glass-key-off);
   }
   /* A long step scrolls its own lines and never reaches the top, also not above an open keyboard (--keys,
      tableSetup.css). */

@@ -29,5 +29,8 @@ async function wholeScreen(): Promise<void> {
 /** Called once, right after the first render was asked for. */
 export async function firstPicture(): Promise<void> {
   await Promise.race([wholeScreen(), new Promise((done) => window.setTimeout(done, LONGEST_MS))]);
+  // A frame is asked for before it is drawn: only the second one says that the first is on the glass.
+  await nextFrame();
+  await nextFrame();
   uncover();
 }

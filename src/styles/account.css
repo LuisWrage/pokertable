@@ -124,7 +124,7 @@
 .lc-account-link.is-active .lc-account-word { background: var(--glass-chosen); }
 @media (max-width: 900px) {
   /* The distance to the numbers belongs to its 44px target. */
-  .lc-account-link { min-width: 44px; min-height: 44px; margin-left: 0; padding-left: calc(var(--group-gap) - var(--pair-gap)); text-align: right; }
+  .lc-account-link { min-width: 44px; min-height: 44px; margin-left: 0; padding-left: var(--group-gap); text-align: right; }
 }
 @media (max-width: 599px) {
   .lc-signin { width: 100%; }

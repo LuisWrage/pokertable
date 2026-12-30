@@ -46,6 +46,8 @@
   backdrop-filter: var(--glass-blur);
 }
 .m-dock-zone .discard-note { margin-bottom: var(--space-6); }
+/* In the narrow column the words take the whole width; the line under them stays clear of the round corners. */
+.kyoto-col-note .discard-note .deal-time { margin-inline: var(--space-6); }
 
 .kyoto-stage .three-cards { position: absolute; left: 0; top: 0; width: 0; height: 0; perspective: 900px; transform-style: preserve-3d; }
 .kyoto-stage .three-card {

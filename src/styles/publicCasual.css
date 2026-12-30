@@ -2,12 +2,14 @@
 .casual-watch span { grid-column: 1/-1; text-align: center; text-wrap: balance; font-size: var(--text-watch); color: var(--washi-dim); }
 .casual-bb { grid-column: 1/-1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); font: var(--weight-text) var(--text-mini)/1.2 var(--font-ui); color: var(--ink-secondary); }
 .casual-watch .casual-bb span { font-family: var(--font-figure); font-size: var(--text-mini); color: inherit; }
+/* The light button stands on the right, as in every pair. */
+.casual-watch .hud-btn--call { grid-area: 2 / 2; }
 .casual-watch .hud-btn { font-size: var(--text-watch-button); min-height: 44px; padding: var(--space-odd-5) var(--space-4); }
 /* Where a seated player's action console floats (tableLayoutMode.ts keeps that corner clear of every seat), so the
    status line never lies on the bottom stool. Docked layouts reserve the column on the right for it. */
 .hud-room > .casual-watch { position: absolute; z-index: var(--layer-console); margin: 0; right: 22px; bottom: 22px; width: 376px; max-width: calc(100vw - 44px); }
 .hud-room.is-column > .casual-watch { grid-template-columns: 1fr; width: calc(var(--col-w) - 4px); right: calc(var(--safe-r) + 8px); bottom: max(10px, var(--safe-b)); }
-.hud-room.is-column > .casual-watch > * { grid-column: auto; }
+.hud-room.is-column > .casual-watch > * { grid-area: auto; }
 @media (max-height: 500px) and (orientation: landscape) {
   .hud-room > .casual-watch > span { font-size: var(--text-mini); }
 }
