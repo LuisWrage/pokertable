@@ -95,13 +95,9 @@
   .lc-tab:hover { color: var(--washi-bright); }
 }
 /* On the two play views they lie on the foot of the docked sheet and have no surface of their own. Where no sheet lies
-   under them (a page that is read, the gate of a guest) they bring a strip of the same glass. */
-.lc-dock-wrap[hidden] ~ .lc-tabs {
-  background: var(--glass-tray);
-  box-shadow: var(--shadow-dock);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
+   under them (a page that is read, the gate of a guest) they bring a strip in one flat colour, the one of the sheet at
+   its foot: the light of a tall sheet squeezed into a low strip looks like a cheap gradient. */
+.lc-dock-wrap[hidden] ~ .lc-tabs { background: var(--surface-foot); }
 /* The steps behind the start of Casual have their own way back and need the height. */
 .lc-lobby.is-casual .lc-dock-wrap:has(.lc-dock--casual[data-step]) ~ .lc-tabs { display: none; }
 @media (prefers-reduced-motion: reduce) {

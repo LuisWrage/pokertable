@@ -7,6 +7,8 @@
   --bg-stone: #121316;
   --surface-deep: #0D0F13;
   --surface-sheet: #101318;
+  /* The strip of the bottom navigation: the tone in which the sheet of the start page ends, in one flat colour */
+  --surface-foot: #11141D;
   --surface-0: #161920;
   --surface-1: #1D212B;
   --surface-3: #2E3440;
@@ -226,6 +228,7 @@
   --weight-text: 500;
   --weight-strong: 600;
   --weight-title: 700;
+  --weight-amount: 800;
   --weight-paper: 430;
 
   --track-figure: -0.04em;
@@ -351,6 +354,7 @@
 /* Whoever asks for more contrast or less glass gets the same shapes in solid colour. */
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   :root {
+    --surface-foot: var(--surface-1);
     --glass-tray: linear-gradient(var(--surface-1), var(--surface-1));
     --glass-window: linear-gradient(var(--surface-1), var(--surface-1));
     --glass: var(--surface-1);

@@ -43,7 +43,7 @@ const measure = async (page) => { await atRest(page); return page.evaluate(() =>
     const missed = [[0, -21], [0, 21], [-21, 0], [21, 0]].filter(([dx, dy]) => !hits(dx, dy));
     return missed.length ? [`${e.dataset.qa ?? e.className} (${Math.round(r.width)}x${Math.round(r.height)})`] : [];
   });
-  return { lines, small, wide: document.documentElement.scrollWidth, sheet: box('.lc-dock-wrap'), brand: box('.lc-brand-mark') ?? box('.lc-bankroll'), profile: box('.lc-profile'), nav: box('.lc-nav'), mark: box('.lc-nav .rail-mark'), today: box('.lc-today'), cta: box('.lc-dock-wrap .lc-cta'), pair: box('.lc-paths-pair'), ghosts: [...document.querySelectorAll('.lc-paths-pair .lc-ghost')].filter(seen).map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })), tall: box('.lc-tiers.rail'), tallMark: box('.lc-tiers.rail > .rail-mark'), tabs: box('.lc-tabs'), word: box('.lc-tab > span'), h2: [...document.querySelectorAll('.lc-paths h2')].filter((e) => e.getBoundingClientRect().height > 2).map((e) => e.textContent) };
+  return { lines, small, wide: document.documentElement.scrollWidth, sheet: box('.lc-dock-wrap'), brand: box('.lc-brand-mark') ?? box('.lc-bankroll'), profile: box('.lc-profile'), nav: box('.lc-nav'), mark: box('.lc-nav .rail-mark'), today: box('.lc-today'), cta: box('.lc-dock-wrap .lc-cta'), pair: box('.lc-paths-pair'), ghosts: [...document.querySelectorAll('.lc-paths-pair .lc-ghost')].filter(seen).map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })), tall: box('.lc-tiers.rail'), tallMark: box('.lc-tiers.rail > .rail-mark'), tabs: box('.lc-tabs'), strip: (({ backgroundImage, boxShadow, backdropFilter }) => [backgroundImage, boxShadow, backdropFilter ?? 'none'].filter((v) => v !== 'none'))(getComputedStyle(document.querySelector('.lc-tabs') ?? document.body)), word: box('.lc-tab > span'), h2: [...document.querySelectorAll('.lc-paths h2')].filter((e) => e.getBoundingClientRect().height > 2).map((e) => e.textContent) };
 }); };
 
 const browser = await launch();
@@ -71,6 +71,7 @@ async function run(w, h, { who, account, name, state, challenges }) {
     }
     if (m.tabs) {
       check(at, m.tabs.left === 0 && m.tabs.right === w && Math.abs(m.tabs.bottom - h) <= 0.5, `${view}: the destinations are flush with the screen`);
+      check(at, !m.strip.length, `${view}: the strip of the destinations is one flat colour (${m.strip.join(' ')})`);
       check(at, h - m.word.bottom >= home + 4, `${view}: the words keep clear of the home bar (${(h - m.word.bottom).toFixed(1)} of ${home})`);
     }
   };

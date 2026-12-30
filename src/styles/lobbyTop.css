@@ -38,9 +38,9 @@
   box-shadow: var(--shadow-glass-key);
 }
 .lc-bankroll-chip { display: block; flex: none; }
-.lc-bankroll .lc-num { font-size: var(--text-body); font-weight: var(--weight-title); color: var(--washi-bright); }
+.lc-bankroll .lc-num { font-size: var(--text-lead); font-weight: var(--weight-amount); color: var(--washi-bright); }
 /* A long number steps its type down, it is never cut. */
-.lc-bankroll.is-long .lc-num { font-size: var(--text-note); }
+.lc-bankroll.is-long .lc-num { font-size: var(--text-body); }
 
 /* The player: one capsule of glass to "Konto", painted 36px high, 44px for the finger. */
 .lc-profile {
