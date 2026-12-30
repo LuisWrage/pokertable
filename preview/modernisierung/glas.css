@@ -1,24 +1,24 @@
 /* Draft "Glas": laid over look B to be seen as pictures and by hand. Not part of the site. */
 :root {
-  --glass: rgba(74, 84, 104, 0.34);
+  --glass: rgba(52, 59, 74, 0.62);
   --glass-deep: rgba(30, 35, 45, 0.50);
-  --glass-blur: blur(22px) saturate(180%) brightness(1.12);
-  /* Light on the edge: strong at the upper left, a reflection at the lower right, and a soft glow inside. */
-  --glass-rim: inset 1px 1.2px 0.5px rgba(255, 255, 255, 0.50), inset -1px -1px 0.5px rgba(255, 255, 255, 0.20), inset 0 0 0 0.5px rgba(255, 255, 255, 0.14), inset 0 6px 14px rgba(255, 255, 255, 0.07), inset 0 -8px 16px rgba(255, 255, 255, 0.03);
+  --glass-blur: blur(20px) saturate(140%);
+  /* Light on the edge: a thin line on top, a breath of one all around. */
+  --glass-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.20), inset 0 0 0 0.5px rgba(255, 255, 255, 0.09), inset 0 6px 14px rgba(255, 255, 255, 0.025);
   --glass-cell: rgba(255, 255, 255, 0.17);
 }
 @media (max-width: 767px) and (orientation: portrait) {
   /* The tray floats and shows the room behind it. */
   .lc-melt { background: linear-gradient(180deg, rgba(9, 11, 15, 0.86) 0, rgba(9, 11, 15, 0.5) 130px, transparent 230px); }
-  .lc-shade { opacity: 0.25; }
+  .lc-shade { opacity: 0.45; }
   .lc-dock-wrap {
     left: 8px; right: 8px; bottom: 8px;
     padding-left: 11px; padding-right: 11px;
     --sheet-foot: max(16px, env(safe-area-inset-bottom, 0px) - 8px);
     border-radius: 34px;
-    background: linear-gradient(160deg, rgba(98, 110, 134, 0.42), rgba(44, 51, 66, 0.52) 45%, rgba(36, 42, 55, 0.56));
+    background: linear-gradient(180deg, rgba(50, 57, 72, 0.76), rgba(36, 41, 53, 0.80));
     -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-    box-shadow: var(--glass-rim), 0 14px 40px rgba(0, 0, 0, 0.45);
+    box-shadow: var(--glass-rim), 0 12px 32px rgba(0, 0, 0, 0.36);
   }
   .lc-dock-wrap::after { content: none; }
   .lc-dock-wrap .lc-pane-note, .lc-dock-wrap .lc-set-summary, .lc-dock-wrap .rail > button, .lc-nav.rail > button { color: var(--washi-soft); }
@@ -29,14 +29,14 @@
 /* Rails: a capsule of glass, the chosen cell a brighter drop in it. */
 .rail { border-radius: 999px; background: rgba(8, 11, 17, 0.36); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.16); }
 .rail > button { border-radius: 999px; }
-.rail-mark { border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.13)); box-shadow: var(--glass-rim), 0 2px 8px rgba(0, 0, 0, 0.3); }
-.lc-nav.rail { background: rgba(60, 69, 87, 0.36); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-rim), 0 6px 18px rgba(0, 0, 0, 0.3); }
+.rail-mark { border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.165), rgba(255, 255, 255, 0.125)); box-shadow: var(--glass-rim), 0 2px 8px rgba(0, 0, 0, 0.3); }
+.lc-nav.rail { background: rgba(38, 44, 56, 0.66); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-rim), 0 6px 18px rgba(0, 0, 0, 0.3); }
 .lc-visibility.rail, .rail:has(small) { border-radius: 26px; }
 .rail:has(small) > :is(button, .rail-mark) { border-radius: 22px; }
 .lc-paths-pair .lc-ghost, .lc-dock-wrap .lc-qty-step, .lc-lobby .lc-ghost {
-  border: 0; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.11)); box-shadow: var(--glass-rim), 0 3px 10px rgba(0, 0, 0, 0.22);
+  border: 0; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.11)); box-shadow: var(--glass-rim), 0 3px 10px rgba(0, 0, 0, 0.22);
 }
-.lc-paths .lc-pane .lc-cta, .lc-dock-wrap .lc-setup-actions .lc-cta, .lc-dock-wrap .lc-cta, .m-quickseat-btn:last-child, .m-quickseat-btn { border-radius: 999px; background: linear-gradient(180deg, rgba(255, 250, 240, 0.97), rgba(232, 223, 207, 0.93)); box-shadow: inset 0 1.5px 1px #fff, inset 0 -2px 4px rgba(150, 130, 100, 0.22), 0 6px 18px rgba(0, 0, 0, 0.32); }
+.lc-paths .lc-pane .lc-cta, .lc-dock-wrap .lc-setup-actions .lc-cta, .lc-dock-wrap .lc-cta, .m-quickseat-btn:last-child, .m-quickseat-btn { border-radius: 999px; background: linear-gradient(180deg, #f1ebdf, #eae2d3); box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.7), 0 4px 12px rgba(0, 0, 0, 0.28); }
 /* The table: capsules in the corners, tinted glass for the three answers. */
 .m-hud { padding: 0 10px; }
 .m-hud-left, .m-hud-right, .m-dock--pre .m-pre { border-radius: 999px; background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-rim), 0 4px 14px rgba(0, 0, 0, 0.32); }
@@ -48,27 +48,27 @@
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   box-shadow: var(--glass-rim), 0 6px 18px rgba(0, 0, 0, 0.35);
 }
-.m-btn--fold { background: linear-gradient(180deg, rgba(190, 72, 64, 0.80), rgba(150, 48, 43, 0.80)); }
-.m-btn--call { background: linear-gradient(180deg, rgba(58, 118, 176, 0.80), rgba(34, 84, 134, 0.80)); }
-.m-btn--raise { background: linear-gradient(180deg, rgba(200, 96, 34, 0.80), rgba(158, 66, 14, 0.82)); }
+.m-btn--fold { background: linear-gradient(180deg, rgba(168, 64, 57, 0.92), rgba(154, 56, 50, 0.92)); }
+.m-btn--call { background: linear-gradient(180deg, rgba(48, 105, 160, 0.92), rgba(42, 94, 146, 0.92)); }
+.m-btn--raise { background: linear-gradient(180deg, rgba(184, 86, 28, 0.92), rgba(168, 76, 22, 0.92)); }
 .m-tray::before {
   left: calc(50% - 50vw + 8px); right: calc(50% - 50vw + 8px); bottom: 8px; border-radius: 34px;
-  background: linear-gradient(160deg, rgba(98, 110, 134, 0.42), rgba(44, 51, 66, 0.52) 45%, rgba(36, 42, 55, 0.56));
+  background: linear-gradient(180deg, rgba(50, 57, 72, 0.76), rgba(36, 41, 53, 0.80));
   -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  box-shadow: var(--glass-rim), 0 14px 40px rgba(0, 0, 0, 0.45);
+  box-shadow: var(--glass-rim), 0 12px 32px rgba(0, 0, 0, 0.36);
 }
 .m-dock.is-raising { padding: 0 6px; box-sizing: border-box; }
 .m-tray .m-raise { padding-left: 6px; padding-right: 6px; }
 .m-tray .m-preset .quick-size-share { color: var(--washi-soft); }
-.m-step { border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.11)); box-shadow: var(--glass-rim), 0 3px 10px rgba(0, 0, 0, 0.22); }
+.m-step { border-radius: 50%; background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.11)); box-shadow: var(--glass-rim), 0 3px 10px rgba(0, 0, 0, 0.22); }
 .m-step:disabled { background: rgba(255, 255, 255, 0.06); }
-.m-slider .kyoto-pslider-thumb { background: linear-gradient(180deg, #f3f1ee, #b9bcc4); border: 1px solid rgba(255, 255, 255, 0.7); box-shadow: inset 0 0 8px rgba(255, 255, 255, 0.5), 0 3px 10px rgba(0, 0, 0, 0.45); width: 38px; height: 28px; border-radius: 999px; }
+.m-slider .kyoto-pslider-thumb { background: linear-gradient(180deg, #eee9e0, #d8d2c7); border: 0; box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.7), 0 3px 10px rgba(0, 0, 0, 0.45); width: 38px; height: 28px; border-radius: 999px; }
 
 .lc-stepper { border-radius: 999px; background: rgba(8, 11, 17, 0.36); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.16); }
-.lc-stepper-btn { border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.13)); box-shadow: var(--glass-rim), 0 2px 8px rgba(0, 0, 0, 0.3); }
+.lc-stepper-btn { border-radius: 999px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.165), rgba(255, 255, 255, 0.125)); box-shadow: var(--glass-rim), 0 2px 8px rgba(0, 0, 0, 0.3); }
 .lc-setup .lc-setup-actions > .lc-cta:only-child, .lc-setup .lc-setup-actions .lc-cta { border-radius: 999px; }
 .lc-dock-wrap .rail > :is([aria-checked='true'], [aria-pressed='true']), .lc-nav.rail > .is-active { color: #fff; }
-.lc-nav.rail > .rail-mark { background: linear-gradient(180deg, rgba(255, 255, 255, 0.20), rgba(255, 255, 255, 0.09)); }
+.lc-nav.rail > .rail-mark { background: linear-gradient(180deg, rgba(255, 255, 255, 0.15), rgba(255, 255, 255, 0.11)); }
 @media (max-width: 767px) and (orientation: portrait) {
   .lc-nav.rail > button[aria-current] { color: #fff; }
 }
