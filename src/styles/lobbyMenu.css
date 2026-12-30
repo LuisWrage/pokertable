@@ -20,7 +20,7 @@
 .lc-tier {
   position: relative;
   display: grid;
-  grid-template: 'mark name blinds' auto / 20px minmax(0, 1fr) auto;
+  grid-template: 'mark name lock blinds' auto / 20px auto 1fr auto;
   align-content: center;
   align-items: center;
   gap: var(--space-odd-1) var(--space-6);
@@ -34,8 +34,11 @@
   cursor: pointer;
   transition: color var(--dur-base) var(--ease-glide), background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-tier.is-locked { grid-template-areas: 'mark name blinds' 'mark need blinds'; }
+/* A stake that is not open yet: its emblem steps back and carries a lock. It stays legible and can be chosen (live
+   table preview); what opens it is said beside it then. */
 .lc-tier .kc-emblem { grid-area: mark; width: 20px; height: 20px; }
+.lc-tier.is-locked .kc-emblem { opacity: 0.45; }
+.lc-tier-lock { grid-area: lock; margin-left: calc(-1 * var(--space-2)); }
 /* One list with hairlines; the chosen line lies on a plate. */
 .lc-tiers:not(.rail) > .lc-tier::before {
   content: '';
@@ -55,8 +58,6 @@
 .lc-tier.is-active { color: var(--washi-bright); }
 .lc-tier-name { grid-area: name; font-size: var(--text-lead); font-weight: var(--weight-strong); letter-spacing: var(--track-title); }
 .lc-tier-blinds { grid-area: blinds; font-size: var(--text-note); font-weight: var(--weight-text); }
-/* Locked stakes stay fully legible and clickable (live table preview); a line says what opens them. */
-.lc-tier-need { grid-area: need; font-size: var(--text-mini); font-weight: var(--weight-text); line-height: 14px; color: var(--washi-quiet); white-space: nowrap; }
 .lc-lobby .lc-tier:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 
 /* A phone held upright and a narrow window (CompetitiveLobby.tsx): the four stakes are one tall rail (rail.css), four
@@ -68,25 +69,19 @@
   margin-inline: 0;
   border-radius: var(--radius-window);
 }
-/* Emblem and name share the first line, the blinds and what opens the stake take one each; the names of all four stay
-   on one height. */
+/* The emblem over the name, four times the same. */
 .lc-tiers.rail > .lc-tier {
-  flex-wrap: wrap;
-  align-content: flex-start;
-  gap: var(--space-odd-1) var(--space-2);
+  flex-direction: column;
+  gap: var(--space-3);
   height: auto;
-  padding: var(--space-3) 0;
+  padding: var(--space-5) 0 var(--space-4);
   border-radius: var(--radius-sheet);
-  text-align: center;
 }
 .lc-tiers.rail > .rail-mark { border-radius: var(--radius-sheet); }
-.lc-tiers.rail .kc-emblem { width: 16px; height: 16px; }
-.lc-tiers.rail .lc-tier-name { font-size: var(--text-note); }
-/* In the rail the chips go without their word (CompetitiveLobby.tsx), so every locked stake says its need in one line.
-   "Ab" still breaks off before a number that is wider than its cell. */
-.lc-tiers.rail .lc-tier-blinds,
-.lc-tiers.rail .lc-tier-need { flex-basis: 100%; white-space: normal; }
-.lc-tiers.rail .lc-tier-blinds { font-size: var(--text-small); }
+.lc-tiers.rail .kc-emblem { width: 28px; height: 28px; }
+.lc-tiers.rail .lc-tier-name { font-size: var(--text-body); }
+/* At the upper right of the emblem, so all four names stay in the middle of their cell. */
+.lc-tiers.rail .lc-tier-lock { position: absolute; top: var(--space-4); left: calc(50% + var(--space-6)); margin: 0; }
 
 .lc-hero { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
 .lc-hero-head { display: flex; align-items: baseline; gap: var(--space-odd-18); }
@@ -295,7 +290,7 @@
 @media (max-width: 767px) {
   .lc-dock-wrap { padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px)); }
 
-  .lc-dock--competitive { flex-direction: column; align-items: stretch; gap: var(--space-7); }
+  .lc-dock--competitive { flex-direction: column; align-items: stretch; gap: var(--space-8); }
 
   .lc-hero { gap: var(--space-6); }
   .lc-hero-head { gap: var(--space-6); flex-wrap: wrap; row-gap: var(--space-3); }
@@ -340,6 +335,9 @@
 }
 @media (max-width: 767px) and (max-height: 759px) and (orientation: portrait) {
   .lc-dock-wrap { --sheet-top: var(--space-8); }
+  .lc-tiers.rail > .lc-tier { gap: var(--space-2); padding-block: var(--space-4) var(--space-3); }
+  .lc-tiers.rail .kc-emblem { width: 24px; height: 24px; }
+  .lc-tiers.rail .lc-tier-lock { top: var(--space-3); left: calc(50% + var(--space-5)); }
 }
 @media (max-width: 374px) and (orientation: portrait) {
   .lc-dock-wrap { --pane-side: var(--space-4); }

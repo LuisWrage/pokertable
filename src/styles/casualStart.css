@@ -22,7 +22,7 @@
 .lc-paths .lc-today + .lc-pane { padding-left: 0; padding-right: clamp(var(--space-9), 3.4vw, var(--space-13)); border-left: 0; }
 /* The title only takes the focus to carry it over a retry. */
 .lc-today .lc-pane-title { outline: none; }
-/* Always as tall as its lines, loading, empty or failed: nothing below it ever moves. */
+/* Beside other columns always as tall as its lines, loading, empty or failed; on the tray as tall as what it says. */
 .lc-today-body { align-self: stretch; height: calc(var(--size-row) * 2); margin-top: auto; }
 .lc-today ul { margin: 0; padding: 0; list-style: none; }
 .lc-today li { box-sizing: border-box; height: var(--size-row); }
@@ -59,7 +59,7 @@
 .lc-today-way.is-gain { color: var(--signal-win-soft); }
 
 /* Nothing there, or it did not load. */
-.lc-today-note { display: flex; align-items: center; gap: var(--space-8); height: 100%; font-size: var(--text-body); color: var(--washi-soft); }
+.lc-today-note { display: flex; align-items: center; gap: var(--space-8); height: 100%; min-height: 1.3em; font-size: var(--text-body); color: var(--washi-soft); }
 .lc-today-note p { flex: 1 1 0; min-width: 0; margin: 0; line-height: 1.3; }
 .lc-today-retry {
   flex: none;
@@ -111,6 +111,9 @@
   .lc-paths .lc-pane.lc-today { order: 0; padding: 0; border: 0; }
   .lc-paths .lc-today + .lc-pane { padding: 0; }
   .lc-today .lc-pane-title { font-size: var(--text-display); line-height: 1.15; letter-spacing: var(--track-display); }
+  .lc-today-body { height: auto; margin-top: 0; }
+  /* A line is 48px for the finger: its own air counts as part of the distance above and below the list. */
+  .lc-today ul { margin-block: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
   .lc-today li + li { border-top: 0; }
   .lc-today li > button { font-size: var(--text-lead); }
   .lc-pane-note { line-height: 1.3; color: var(--washi-soft); }
@@ -129,7 +132,6 @@
   .lc-pane { gap: var(--space-4); }
   .lc-paths .lc-pane.lc-today { gap: var(--space-2); }
   .lc-today .lc-pane-title { font-size: var(--text-headline); }
-  .lc-today-body { height: var(--size-row); }
   .lc-today li:nth-child(n + 2) { display: none; }
   .lc-today li > button { font-size: var(--text-body); }
   .lc-paths-pair .lc-ghost { height: calc(var(--size-row) + var(--space-1)); }

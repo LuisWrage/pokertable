@@ -218,25 +218,13 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             >
               <Emblem src={t.iconPath} size={20} />
               <span className="lc-tier-name">{t.name}</span>
-              <span className="lc-num lc-tier-blinds">
+              {reason && <LineIcon name="lock" size={12} className="lc-tier-lock" />}
+              {/* In a cell of the rail the blinds are only read out: large below stand those of the chosen stake. */}
+              <span className={rail ? 'lc-visually-hidden' : 'lc-num lc-tier-blinds'}>
                 {fmtInt(t.smallBlind)}/{fmtInt(t.bigBlind)}
               </span>
-              {reason && (
-                <span className="lc-tier-need">
-                  Ab{' '}
-                  {reason === 'rp' ? (
-                    <Qty value={fmtInt(t.unlockRp)} unit="RP" />
-                  ) : rail ? (
-                    // A cell of the rail is too narrow for the word: it is only read out.
-                    <>
-                      <span className="lc-num">{fmtInt(minFor(t))}</span>
-                      <span className="lc-visually-hidden"> Chips</span>
-                    </>
-                  ) : (
-                    <Qty value={fmtInt(minFor(t))} unit="Chips" />
-                  )}
-                </span>
-              )}
+              {/* What opens a stake is said beside it once it is chosen. */}
+              {reason && <span className="lc-visually-hidden">Ab {reason === 'rp' ? `${fmtInt(t.unlockRp)} RP` : `${fmtInt(minFor(t))} Chips`}</span>}
             </button>
           );
         })}
@@ -263,7 +251,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               </span>
             ) : blocked === 'rp' ? (
               <span className="lc-context-note" data-qa="tier-locked-note">
-                Dir fehlen noch <span className="lc-num">{fmtInt(tier.unlockRp - profile.rp)}</span> RP.
+                Ab <span className="lc-num">{fmtInt(tier.unlockRp)}</span> RP. Dir fehlen noch <span className="lc-num">{fmtInt(tier.unlockRp - profile.rp)}</span>.
               </span>
             ) : buying && refill.line ? (
               <span className="lc-context-note is-asked" role="status" data-qa="refill-line">

@@ -74,6 +74,13 @@ async function lobby(w, h) {
   };
 
   await open('casual');
+  if (w < 768 && h > w) {
+    const air = await page.evaluate(() => {
+      const said = document.querySelector('.lc-today-body').lastElementChild.lastElementChild.getBoundingClientRect();
+      return Math.round(document.querySelector('.lc-today + .lc-pane').getBoundingClientRect().top - said.bottom);
+    });
+    check(at, air <= 24, `"Heute" is as tall as what it says, not ${air}px taller`);
+  }
   let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane:not(.lc-today) .lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav .rail-mark', '.lc-cta']);
   for (const s of ['.lc-top', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
   const upright = w < 768 && h > w;
@@ -92,6 +99,8 @@ async function lobby(w, h) {
   if (!upright) check(at, !l['.lc-tier.is-locked'].ground && l['.lc-tier.is-locked::before'].cssHeight === '1px', 'a stake is a plain line with a hairline below, not a box');
   check(at, l['.lc-tier.is-active'].ground || l['.lc-dock-wrap .rail-mark']?.ground, 'the chosen stake lies on a plate');
   check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
+  const lines = await page.evaluate(() => [...document.querySelectorAll('.lc-tier')].map((el) => `${el.offsetHeight}px, ${[...el.children].filter((c) => !c.matches('.lc-visually-hidden, .lc-tier-lock')).length} parts`));
+  check(at, new Set(lines).size === 1, `all four stakes are built the same (${lines.join(' | ')})`);
   check(at, /^"?DM Sans/.test(l['.lc-qty .lc-num'].font) && /^"?DM Sans/.test(l['.lc-qty-unit'].font), 'number and unit in DM Sans');
   check(at, l['.lc-qty'].gap === '4px', 'number and unit stand 4px apart');
   check(at, l['.lc-cta'].height >= 44, `the main button is at least 44px high, not ${l['.lc-cta'].height}`);

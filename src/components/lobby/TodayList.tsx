@@ -1,16 +1,19 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { PlannedEvening } from '../../../shared/evening/types';
 import type { WeekHand } from '../../../shared/replay/sharedHand';
 import { checkAccount } from '../../account/accountStore';
 import type { AccountStatus } from '../../account/accountSync';
 import type { AccountProgress } from '../../challenges/challengeStore';
 import { askNextEvening } from '../../evening/planned';
+import { DUR, EASE_GLIDE } from '../../config/motion';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import type { Navigate } from '../../hooks/useRoute';
 import { watchFriend } from '../../hooks/useSocialLink';
 import { askLastTable } from '../../room/ownTable';
 import { isWeekSeen } from '../../social/development';
 import { useSocial } from '../../social/socialStore';
 import { todayRows, type LastTable, type TodayRow } from '../../social/todayRows';
+import { deviceStore } from '../../utils/browserStorage';
 import { askServer } from '../../utils/ownServer';
 import type { LobbyView } from './lobbyState';
 
@@ -29,15 +32,40 @@ interface Week {
   failed: boolean;
 }
 
-/** As many lines as the block is tall, at most. */
+/** As many lines as the block shows, at most. */
 const LINES = 2;
+/** How many lines there were last time: that much room is kept while they are asked for. */
+const LINES_KEY = 'pokerclub:today-lines';
 
 /** The last answers: coming back to the start shows them at once while they are asked again. */
 let remembered: { status: AccountStatus; table: LastTable | null | undefined; evening: PlannedEvening | null | undefined; week: Week | undefined } | null = null;
 
 /**
- * "Heute": a reason to sit down, a line each. The block keeps its height while it loads, with and without lines, so
- * nothing moves; how many lines there is room for is up to the stylesheet.
+ * The block got taller or lower; what stands below it never moves, it lies under the finger. Taller: the tray around it
+ * glides up to its new edge, its height is not animated. Lower: the edge is there at once and the block fades in.
+ */
+function useTrayGlide(block: RefObject<HTMLDivElement | null>) {
+  const stood = useRef({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const box = block.current;
+    const pane = box?.parentElement;
+    if (!box || !pane) return;
+    const was = stood.current;
+    stood.current = { width: box.offsetWidth, height: box.offsetHeight };
+    const grown = stood.current.height - was.height;
+    if (!grown || was.width !== stood.current.width || prefersReducedMotion()) return;
+    const move = (el: Element | null | undefined, from: Keyframe, to: Keyframe) =>
+      el?.animate([from, to], { duration: DUR.sheet * 1000, easing: `cubic-bezier(${EASE_GLIDE.join(', ')})` });
+    const slide = (el: Element | null, by: number) => move(el, { transform: `translateY(${by}px)` }, { transform: 'translateY(0)' });
+    if (grown < 0) return void move(pane, { opacity: 0 }, { opacity: 1 });
+    slide(box.closest('.lc-dock-wrap'), grown);
+    for (let next = pane.nextElementSibling; next; next = next.nextElementSibling) slide(next, -grown);
+  });
+}
+
+/**
+ * "Heute": a reason to sit down, a line each. On the tray of a phone the block is as tall as what it says. While it
+ * loads it keeps the room it took last time, so as a rule nothing moves; where it does, the tray glides (`useTrayGlide`).
  */
 export default function TodayList({ status, progress, onView, onNumbers, navigate }: TodayProps) {
   const { friends } = useSocial();
@@ -82,6 +110,12 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
   );
   const loading = status === 'loading' || progress === undefined || table === undefined || evening === undefined || (signedIn && !week);
   const failed = status === 'unreachable' || !!week?.failed;
+  const [expected] = useState(() => Number(deviceStore.getItem(LINES_KEY) ?? 0));
+  useEffect(() => {
+    if (!loading && !failed) deviceStore.setItem(LINES_KEY, String(Math.min(LINES, rows.length)));
+  }, [loading, failed, rows.length]);
+  const body = useRef<HTMLDivElement>(null);
+  useTrayGlide(body);
   // The first lines of this list arrive one after the other; remembered ones simply stand there.
   const [arriving] = useState(() => !memory);
 
@@ -104,8 +138,8 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
   return (
     <div className="lc-pane lc-today" data-qa="today">
       <h2 className="lc-pane-title" ref={title} tabIndex={-1}>Heute</h2>
-      <div className="lc-today-body" aria-busy={loading}>
-        {rows.length > 0 || loading ? (
+      <div className="lc-today-body" ref={body} aria-busy={loading}>
+        {rows.length > 0 || (loading && expected > 0) ? (
           <ul className={arriving ? 'is-arriving' : undefined}>
             {rows.map(({ id, text, way, gain, goal }) => (
               <li key={id}>
@@ -116,13 +150,17 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
               </li>
             ))}
             {loading &&
-              Array.from({ length: Math.max(0, LINES - rows.length) }, (_, i) => (
+              Array.from({ length: Math.max(0, expected - rows.length) }, (_, i) => (
                 <li className="lc-today-wait" key={`wait-${i}`} aria-hidden="true">
                   <span />
                   <span />
                 </li>
               ))}
           </ul>
+        ) : loading ? (
+          <div className="lc-today-note lc-today-wait" aria-hidden="true">
+            <span />
+          </div>
         ) : failed ? (
           <div className="lc-today-note" data-qa="today-error">
             <p role="alert">Das hat gerade nicht geladen.</p>

@@ -138,7 +138,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - Sign-in (luis, 2026-12-22): "Mit Google anmelden" white with the four-colour G, "Mit Discord anmelden" `#5865F2` with the white symbol, same size, marks never tinted.
 
 ## Competitive, summary, ranking
-- No box in a box: player header without a frame, the four stakes as one list with hairlines, on a narrow screen as one rail with a gliding plate, locked ones readable with "Ab N RP" (luis, 2026-12-16).
+- No box in a box: player header without a frame, the four stakes as one list with hairlines, on a narrow screen as one rail with a gliding plate. All four are built the same (luis, 2026-12-30: "unprofessionell … alles so unterschiedlich … reingequetscht"): in the rail emblem over name and nothing else, in the list emblem, name and blinds on one line. A stake that is not open yet carries a small lock and can be chosen; only then the quiet line says "Ab N RP" and what is missing.
 - Ranking Points only with an account (luis, 2026-12-23: "weil man auch nur mit Konto Competitive spielen kann"). For a guest "Competitive" stands greyed out in the top line with a small lock beside it and can still be tapped: the view is darkened, says that an account is needed and leads to the sign-in (`AccountGate`). Casual stays open to everybody.
 - New chips cost Ranking Points (luis, 2026-12-26: "Ranking-Punkte investieren"): the stake that needs chips names chips and price in its quiet line, the light main button asks once in place and says what is left afterwards, also when that costs the league. Each further refill of the day is dearer. Nobody pays for a table the payment would close, and whoever is short of RP gets the free chips once a day (`shared/competitive/refill.ts`).
 - Bronze is the easy league (luis, 2026-12-26: "noch echt viel zu schwer, aus Bronze Richtung Silber zu kommen"): the lower the stake, the less a loss costs. Below the own league the quiet line says that wins count half.
@@ -161,6 +161,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 ## Evening and "Heute" (2026-12-25)
 - The look back fills the screen without a frame: result in hairlines, the hand of the evening in real cards, one light button. While others still play nobody is asked away: no light button then.
 - The waiting table asks people over in the middle of the cloth: link and QR code, clear of stools and board.
+- On the tray of an upright phone "Heute" is as tall as what it says, never empty room (luis, 2026-12-30: "auf jeden Fall nicht so unnötig leer"): with nothing to show one sentence right under the word. The tray gets lower with it.
 - "Heute" holds only things that exist, most urgent first, and never pushes the table out of the lobby: two lines, one on a short phone, none on a phone on its side with less than 760px between notch and edge.
 - A shared hand uses the real table and the dock of a player. Question and answer take the same room, so the table never moves. No reward, no streak.
 - No hand of the day (luis, 2026-12-26: "komisch"): the lobby gives nobody a puzzle to solve.
