@@ -180,7 +180,8 @@
 }
 @media (max-width: 359px) {
   .lc-brand { display: none; }
-  .lc-status { grid-column: 1 / -1; }
+  .lc-status { grid-column: 1 / -1; gap: var(--space-3); }
+  .lc-profile:not(.is-guest) { padding-inline: var(--space-5); }
 }
 
 /* Phone in landscape: one line, the rail in its middle. */
