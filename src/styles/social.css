@@ -340,7 +340,7 @@
 .friend-do { position: relative; z-index: 1; display: flex; justify-content: flex-end; align-items: center; gap: var(--space-4); pointer-events: none; }
 .friend-do > button { pointer-events: auto; }
 .friend-state { font-size: var(--text-note); color: var(--washi-quiet); white-space: nowrap; }
-.friends-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-9); padding-top: var(--space-10); border-top: 1px solid var(--ivory-16); }
+.friends-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-9); margin-inline: var(--row-out); padding-top: var(--space-10); border-top: 1px solid var(--ivory-16); }
 .friends-empty p { max-width: 46ch; margin: 0; font-size: var(--text-body); line-height: 1.5; color: var(--washi-soft); text-wrap: pretty; }
 
 /* Lines on their way have the shape of the real ones: two bars for the words, one for what can be done. */
@@ -462,7 +462,7 @@
   align-items: center;
   gap: var(--space-3);
   width: max-content;
-  max-width: calc(100vw - 32px);
+  max-width: calc(100vw - 2 * var(--edge));
   translate: -50% 0;
   pointer-events: none;
 }
@@ -496,11 +496,11 @@
 .notice p { margin: 0; font-size: var(--text-note); font-weight: var(--weight-text); line-height: 1.4; text-wrap: pretty; }
 .notice-buttons { flex: none; display: flex; gap: var(--space-4); }
 /* At a table they need more room than a short line there. */
-.hud-top-center:has(.notice) { max-width: min(520px, var(--avail-w, 100vw) - 20px); }
+.hud-top-center:has(.notice) { max-width: min(520px, var(--avail-w, 100vw) - 2 * var(--edge)); }
 /* A narrow phone: the sentence takes two lines beside the buttons, so the plate stays flat. */
 @media (max-width: 640px) {
   .notice:has(.notice-buttons) { gap: var(--space-5); padding-left: var(--space-7); }
-  .notice .friend-btn { min-width: 80px; padding: 0 var(--space-6); }
+  .notice .friend-btn { min-width: 76px; padding: 0 var(--space-5); }
 }
 /* The narrowest phones: the buttons stand below the sentence. */
 @media (max-width: 359px) {

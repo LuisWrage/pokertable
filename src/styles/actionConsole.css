@@ -26,7 +26,7 @@
 
 /* Quick sizes: a rail (rail.css) with equal cells; the drop glides to the size that is set. The docked column lays the
    same rail out in two rows (landscape.css). */
-.kyoto-presets { --size-rail: 36px; flex: none; padding: var(--space-1); }
+.kyoto-presets { --cell: var(--radius-key); --size-rail: 36px; flex: none; padding: var(--space-1); }
 .kyoto-presets > .rail-mark { top: var(--space-1); bottom: var(--space-1); }
 .kyoto-presets > button { padding: 0 var(--space-2); overflow: hidden; }
 /* A quick size on every layout: the share of the pot small, the amount that is bet below it. */

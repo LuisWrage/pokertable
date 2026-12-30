@@ -88,14 +88,11 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-2) var(--drawer-edge) var(--space-9);
+  padding: var(--space-2) var(--drawer-edge) var(--space-10);
   display: flex;
   flex-direction: column;
   gap: var(--space-10);
-}
-/* Without a foot under it, what goes on below fades out instead of being cut through. */
-.kyoto-drawer-panel .hud-drawer-body:last-child {
-  padding-bottom: var(--space-10);
+  /* What goes on below fades out instead of being cut through. */
   -webkit-mask-image: linear-gradient(to top, transparent, #000 22px);
   mask-image: linear-gradient(to top, transparent, #000 22px);
 }
@@ -242,8 +239,8 @@
 
 /* ---------- Ledger table ---------- */
 /* Separate borders, so the own line can lie on a plate with round corners. The numbers end on the right edge, the names
-   begin on the left one; only that plate reaches past both. */
-.kd-ledger { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
+   begin on the left one, and so do the hairlines; only that plate reaches past both. */
+.kd-ledger { --rule: linear-gradient(var(--line), var(--line)); width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
 .kd-group--wide { margin-inline: calc(-1 * var(--space-4)); }
 .kd-ledger th {
   height: 32px;
@@ -254,7 +251,7 @@
   font-weight: var(--weight-text);
   letter-spacing: 0;
   color: var(--washi-quiet);
-  border-bottom: 1px solid var(--line);
+  background: var(--rule) bottom / 100% 1px no-repeat;
   white-space: nowrap;
 }
 .kd-ledger td {
@@ -265,13 +262,15 @@
   color: var(--washi-soft);
   white-space: nowrap;
 }
-.kd-ledger tbody tr + tr td { border-top: 1px solid var(--line); }
+.kd-ledger tbody tr + tr td { background: var(--rule) top / 100% 1px no-repeat; }
+.kd-ledger :is(th, td):first-child { background-size: calc(100% - var(--space-4)) 1px; background-position-x: right; }
+.kd-ledger :is(th, td):last-child { background-size: calc(100% - var(--space-4)) 1px; background-position-x: left; }
 .kd-ledger td:first-child { max-width: 0; width: 40%; font-family: var(--font-ui); font-size: var(--text-note); font-weight: var(--weight-text); color: var(--washi-bright); }
 .kd-ledger th:first-child, .kd-ledger td:first-child { text-align: left; }
 .kd-ledger-name { display: flex; align-items: baseline; min-width: 0; }
 .kd-ledger tr.is-me td { background: var(--glass-chosen); }
 /* No hairline runs into the round ends of the own plate. */
-.kd-ledger tbody tr.is-me td, .kd-ledger tbody tr.is-me + tr td { border-top-color: transparent; }
+.kd-ledger tbody tr.is-me + tr td { background: none; }
 .kd-ledger tr.is-me td:first-child { border-radius: var(--radius-panel) 0 0 var(--radius-panel); font-weight: var(--weight-strong); color: var(--white); }
 .kd-ledger tr.is-me td:last-child { border-radius: 0 var(--radius-panel) var(--radius-panel) 0; }
 .kd-ledger td.is-pos { color: var(--signal-win); }
@@ -309,8 +308,7 @@
 /* ---------- Footer: Zur Lobby. A hairline ends what scrolls ---------- */
 .kyoto-drawer-panel .kyoto-drawer-foot {
   margin: auto var(--drawer-edge) 0;
-  padding: var(--space-7) 0 var(--space-9);
-  border-top: 1px solid var(--line);
+  padding: var(--space-2) 0 var(--space-9);
 }
 .kd-exit-question { margin: 0 0 var(--space-4); font-size: var(--text-note); color: var(--washi-soft); }
 

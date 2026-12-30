@@ -209,7 +209,10 @@ html:has(.m-room) body {
 /* Between the two capsules of a narrow phone "Benedikt ist am Zug" still stands in one line, and a capsule with long
    blinds gives way to the line beside it. */
 @media (max-width: 409px) {
-  .m-hud .kyoto-turn-text.is-quiet { padding-inline: 0; font-size: var(--text-note); }
+  .m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-note); }
+}
+@media (max-width: 389px) {
+  .m-hud .kyoto-turn-text.is-quiet { padding-inline: 0; }
 }
 @media (max-width: 374px) {
   .m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-small); }

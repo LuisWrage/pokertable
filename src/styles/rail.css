@@ -1,13 +1,15 @@
-/* A rail: a dark hollow with round ends and equal cells, and one brighter drop of glass in it that glides to the chosen cell (`GlideMark`).
-   Everything where one of a few is chosen looks like this: the views of the lobby, a setting, the quick sizes. */
+/* A rail: a dark hollow with equal cells, and one brighter drop of glass in it that glides to the chosen cell (`GlideMark`).
+   Everything where one of a few is chosen looks like this: the views of the lobby, a setting, the quick sizes. Its ends
+   are round; where a cell holds two lines, they would stand in the round, so it takes the corners of a key (--cell). */
 .rail {
+  --cell: var(--radius-round);
   position: relative;
   display: flex;
   align-items: stretch;
   min-width: 0;
   height: var(--size-rail);
   padding: var(--space-2);
-  border-radius: var(--radius-round);
+  border-radius: calc(var(--cell) + var(--space-2));
   background: var(--glass-well);
   box-shadow: var(--shadow-glass-well);
 }
@@ -23,7 +25,7 @@
   padding: 0;
   background: none;
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--cell);
   color: var(--washi-soft);
   font-family: var(--font-ui);
   font-size: var(--text-lead);
@@ -48,7 +50,7 @@
   bottom: var(--space-2);
   width: 0;
   opacity: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--cell);
   background: var(--glass-mark);
   box-shadow: var(--shadow-glass-key);
   transform-origin: 0 50%;

@@ -59,21 +59,18 @@
 .lc-lobby .lc-tier:focus-visible { outline-offset: -2px; }
 
 /* Everywhere else (CompetitiveLobby.tsx) the four stakes are one tall rail (rail.css), four equal cells and the plate
-   that glides to the chosen one. As tall as two buttons it has corners: the round of the main button, its cells that of
-   a key. */
+   that glides to the chosen one. */
 .lc-tiers.rail {
+  --cell: var(--radius-key);
   flex-direction: row;
   height: auto;
-  border-radius: var(--radius-cta);
 }
 /* The emblem over the name, four times the same. */
 .lc-tiers.rail > .lc-tier {
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-5) 0 var(--space-4);
-  border-radius: var(--radius-key);
 }
-.lc-tiers.rail > .rail-mark { border-radius: var(--radius-key); }
 .lc-tiers.rail .kc-emblem { width: 28px; height: 28px; }
 .lc-tiers.rail .lc-tier-name { font-size: var(--text-body); }
 /* At the upper right of the emblem, so all four names stay in the middle of their cell. */
@@ -283,7 +280,6 @@
   }
 }
 @media (max-width: 767px) and (max-height: 759px) and (orientation: portrait) {
-  .lc-lobby.is-competitive .lc-dock-wrap { --sheet-top: var(--space-8); }
   .lc-dock--competitive,
   .lc-hero-play { gap: var(--space-6); }
   .lc-hero { gap: var(--space-4); }

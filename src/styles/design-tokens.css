@@ -112,7 +112,7 @@
   --action-next-press: #D5CCBB;
   --action-next-ink: #15181E;
   /* Switched off it is still the light button, only without its light: nobody takes it for the second one. */
-  --action-next-off: color-mix(in srgb, var(--washi-ivory) 17%, transparent);
+  --action-next-off: color-mix(in srgb, var(--washi-ivory) 8%, transparent);
   /* Action buttons (desktop console, docked column, phone dock): matte faces, their edge is clear */
   --action-fold: #9E3F37;
   --action-fold-hover: #A8463D;
@@ -359,7 +359,7 @@
     --glass-key: var(--surface-3);
     --glass-key-press: var(--key-press);
     --glass-key-off: var(--key-off);
-    --action-next-off: var(--key);
+    --action-next-off: var(--key-off);
     --glass-chosen: var(--surface-3);
     --glass-blur: none;
   }

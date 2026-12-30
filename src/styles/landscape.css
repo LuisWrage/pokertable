@@ -75,13 +75,13 @@
    to five). The buttons fill their cells, which is their target; --row is the height of one. */
 .hud-room .kyoto-col-presets {
   --row: 44px;
+  --cell: var(--radius-key);
   display: grid;
   flex: none;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-auto-rows: var(--row);
   height: auto;
   padding: var(--space-1);
-  border-radius: var(--radius-key);
 }
 .hud-room .kyoto-col-presets > button { grid-column: span 2; }
 .hud-room .kyoto-col-presets > button::after { content: none; }

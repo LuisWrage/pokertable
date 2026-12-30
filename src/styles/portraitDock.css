@@ -157,7 +157,7 @@
 
 /* Quick sizes, a rail (rail.css). Equal cells; one with a long amount grows past its share, and none is narrower
    than its amount line of 44px. The buttons reach the full 46px of the rail: that is their target. */
-.m-raise-presets { --size-rail: 46px; flex: 1 1 auto; }
+.m-raise-presets { --cell: var(--radius-key); --size-rail: 46px; flex: 1 1 auto; }
 .m-raise .m-raise-presets > button { min-width: auto; margin: calc(-1 * var(--space-2)) 0; gap: 0; touch-action: manipulation; }
 .m-raise .m-raise-presets > button::after { content: none; }
 .m-preset .quick-size-share { color: var(--washi-soft); font-size: var(--text-small); line-height: 15px; letter-spacing: var(--track-display); }
