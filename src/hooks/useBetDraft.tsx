@@ -179,6 +179,11 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   const setPre = useCallback((action: PreAction) => setQueued({ handId, action }), [handId]);
   const [gestureEpoch, setGestureEpoch] = useState(0);
   const guardRef = useRef<{ action: number; confirm: number }>({ action: 0, confirm: 0 });
+  /** Counted from the frame after the one that shows the open drawer: in a page that stalls nobody has seen it before. */
+  const holdConfirm = useCallback((ms: number) => {
+    guardRef.current.confirm = Infinity;
+    requestAnimationFrame(() => requestAnimationFrame(() => { guardRef.current.confirm = performance.now() + ms; }));
+  }, []);
   const firedRef = useRef<{ key: string; at: number }>({ key: '', at: 0 });
   const ownGlideRef = useRef<OwnGlide | null>(null);
   const idRef = useRef(1);
@@ -353,9 +358,9 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
   );
 
   const setRaiseOpen = useCallback((open: boolean) => {
-    if (open) guardRef.current.confirm = performance.now() + TAP_GUARD_MS;
+    if (open) holdConfirm(TAP_GUARD_MS);
     setRaiseOpenState(open);
-  }, []);
+  }, [holdConfirm]);
 
   const act = useCallback(
     (action: PlayerActionType, amount?: number) => {
@@ -407,10 +412,10 @@ export function useBetDraftController({ state, me, send, fmt }: Params): BetDraf
     const text = boundsNotice(total, opts, fmt);
     if (!text) return;
     setRawDraft(Math.max(0, clamp(total, opts.minTo, Math.max(opts.minTo, opts.maxTo)) - currentBet));
-    guardRef.current.confirm = performance.now() + TAP_GUARD_MS * 2;
+    holdConfirm(TAP_GUARD_MS * 2);
     setRaiseOpenState(true);
     showNotice(text);
-  }, [turnKey, opts, enabled, rawDraft, setRawDraft, currentBet, fmt, showNotice]);
+  }, [turnKey, opts, enabled, rawDraft, setRawDraft, currentBet, fmt, showNotice, holdConfirm]);
 
   const tapAllowed = useCallback((kind: 'action' | 'confirm' = 'action') => {
     const now = performance.now();

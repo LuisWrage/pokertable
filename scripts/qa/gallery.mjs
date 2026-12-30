@@ -412,6 +412,14 @@ const SCENES = {
     await settle(page, 800);
     return page;
   }])),
+  'lobby-ready': async (ctx) => {
+    const page = await SCENES['lobby-create'](ctx);
+    await page.route('**/parties/main/CLUB-*', (r) => r.fulfill({ json: { configured: true, seatsTaken: 0 } }));
+    await press(page, '[data-qa="casual-create"]');
+    await page.waitForSelector('[data-qa="casual-enter"]');
+    await settle(page, 700);
+    return page;
+  },
   'lobby-create-more': async (ctx) => { const page = await SCENES['lobby-create'](ctx); await press(page, '[data-qa="setup-more"]'); await settle(page, 500); return page; },
   'table-menu': async (ctx) => { const { page } = await table(ctx); await press(page, MENU); await settle(page, 800); return page; },
   'table-host': async (ctx) => {

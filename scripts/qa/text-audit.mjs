@@ -21,6 +21,9 @@ export const textAudit = () => {
         const cs = getComputedStyle(e);
         if (cs.overflowY === 'visible' && cs.overflowX === 'visible') continue;
         const c = e.getBoundingClientRect();
+        // Half a word behind an edge that does not scroll: nobody can bring it back.
+        const lost = Math.max(c.left - x, rr - c.right);
+        if (/hidden|clip/.test(cs.overflowX) && cs.textOverflow !== 'ellipsis' && lost > 1.5 && Math.min(rr, c.right) - Math.max(x, c.left) > 1.5) out.push(`"${n.textContent.trim().slice(0, 22)}" loses ${Math.round(lost)}px at the edge`);
         if (cs.overflowX !== 'visible') { x = Math.max(x, c.left); rr = Math.min(rr, c.right); }
         if (cs.overflowY !== 'visible') { y = Math.max(y, c.top); b = Math.min(b, c.bottom); }
       }
