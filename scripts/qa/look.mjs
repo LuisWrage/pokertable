@@ -48,7 +48,7 @@ const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(li
 /** The corners there are (--radius-* in design-tokens.css): everything visible has one of them or round ends. Glass that
     blurs is dear on an old phone, so only what floats over the room is made of it. */
 const CORNERS = [0, 3, 4, 5, 10, 14, 18, 24, 26, 28, 30, 34];
-const GLASS = '.lc-dock-wrap, .lc-nav, .lc-tabs, .lc-result-sheet';
+const GLASS = '.lc-dock-wrap, .lc-nav, .lc-result-sheet';
 const strays = (page, root) => page.evaluate(({ selector, corners, glass }) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
