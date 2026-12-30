@@ -5,7 +5,7 @@ import { checkAccount } from '../../account/accountStore';
 import type { AccountStatus } from '../../account/accountSync';
 import type { AccountProgress } from '../../challenges/challengeStore';
 import { askNextEvening } from '../../evening/planned';
-import { DUR, EASE_GLIDE } from '../../config/motion';
+import { DUR } from '../../config/motion';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import type { Navigate } from '../../hooks/useRoute';
 import { watchFriend } from '../../hooks/useSocialLink';
@@ -16,6 +16,7 @@ import { todayRows, type LastTable, type TodayRow } from '../../social/todayRows
 import { deviceStore } from '../../utils/browserStorage';
 import { askServer } from '../../utils/ownServer';
 import type { LobbyView } from './lobbyState';
+import { EASING, glidePane, slide } from './trayGlide';
 
 export interface TodayProps {
   status: AccountStatus;
@@ -41,31 +42,36 @@ const LINES_KEY = 'pokerclub:today-lines';
 let remembered: { status: AccountStatus; table: LastTable | null | undefined; evening: PlannedEvening | null | undefined; week: Week | undefined } | null = null;
 
 /**
- * The block got taller or lower; what stands below it never moves, it lies under the finger. Taller: the tray around it
- * glides up to its new edge, its height is not animated. Lower: the edge is there at once and the block fades in.
+ * The block got taller or lower; what can be pressed below or beside it never moves, it lies under the finger. Taller:
+ * the pane around it glides up to its new edge, its height is not animated. Lower: the edge is there at once and the
+ * block fades in.
  */
 function useTrayGlide(block: RefObject<HTMLDivElement | null>) {
-  const stood = useRef({ width: 0, height: 0 });
+  const stood = useRef({ width: 0, height: 0, top: 0 });
   useLayoutEffect(() => {
     const box = block.current;
-    const pane = box?.parentElement;
-    if (!box || !pane) return;
+    const column = box?.parentElement;
+    const pane = box?.closest<HTMLElement>('.lc-dock-wrap');
+    if (!box || !column || !pane) return;
     const was = stood.current;
-    stood.current = { width: box.offsetWidth, height: box.offsetHeight };
+    // The width of the column, not of the block: beside its title the block is narrower than under it.
+    stood.current = { width: column.offsetWidth, height: box.offsetHeight, top: pane.offsetTop };
     const grown = stood.current.height - was.height;
     if (!grown || was.width !== stood.current.width || prefersReducedMotion()) return;
-    const move = (el: Element | null | undefined, from: Keyframe, to: Keyframe) =>
-      el?.animate([from, to], { duration: DUR.sheet * 1000, easing: `cubic-bezier(${EASE_GLIDE.join(', ')})` });
-    const slide = (el: Element | null, by: number) => move(el, { transform: `translateY(${by}px)` }, { transform: 'translateY(0)' });
-    if (grown < 0) return void move(pane, { opacity: 0 }, { opacity: 1 });
-    slide(box.closest('.lc-dock-wrap'), grown);
-    for (let next = pane.nextElementSibling; next; next = next.nextElementSibling) slide(next, -grown);
+    if (grown < 0) return void column.animate([{ opacity: 0 }, { opacity: 1 }], { duration: DUR.sheet * 1000, easing: EASING });
+    const by = glidePane(pane, was.top);
+    if (!by) return;
+    for (let next = column.nextElementSibling as HTMLElement | null; next; next = next.nextElementSibling as HTMLElement | null) {
+      // Below the block the whole of it stands still. Beside it only what stands at its foot: title and note go with the edge.
+      const still = next.offsetTop >= column.offsetTop + column.offsetHeight ? next : next.lastElementChild;
+      if (still) slide(still, -by);
+    }
   });
 }
 
 /**
- * "Heute": a reason to sit down, a line each. On the tray of a phone the block is as tall as what it says. While it
- * loads it keeps the room it took last time, so as a rule nothing moves; where it does, the tray glides (`useTrayGlide`).
+ * "Heute": a reason to sit down, a line each. On the pane the block is as tall as what it says. While it loads it keeps
+ * the room it took last time, so as a rule nothing moves; where it does, the pane glides (`useTrayGlide`).
  */
 export default function TodayList({ status, progress, onView, onNumbers, navigate }: TodayProps) {
   const { friends } = useSocial();

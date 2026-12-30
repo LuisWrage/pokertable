@@ -14,7 +14,13 @@ interface Props {
   compact?: boolean;
 }
 
+/** Glyph size and line weight: as heavy as the signs of the phone's menu. */
+const GLYPH = { size: 20, stroke: 2 };
+/** The host's key beside the menu signs of the phone on its side. */
+const GLYPH_COMPACT = { size: 17, stroke: 1.4 };
+
 interface BtnProps {
+  glyph?: typeof GLYPH;
   icon: HudIconName;
   label: string;
   tip: string;
@@ -24,7 +30,7 @@ interface BtnProps {
   testId: string;
 }
 
-function IconButton({ icon, label, tip, onClick, pressed, testId }: BtnProps) {
+function IconButton({ icon, label, tip, onClick, pressed, testId, glyph = GLYPH }: BtnProps) {
   const isToggle = pressed !== undefined;
   const off = isToggle && !pressed;
   return (
@@ -36,7 +42,7 @@ function IconButton({ icon, label, tip, onClick, pressed, testId }: BtnProps) {
       aria-pressed={isToggle ? pressed : undefined}
       data-hud={testId}
     >
-      <HudIcon name={icon} off={off} size={17} stroke={1.4} />
+      <HudIcon name={icon} off={off} {...glyph} />
       <span className="kyoto-tip" role="tooltip">
         {tip}
       </span>
@@ -44,7 +50,7 @@ function IconButton({ icon, label, tip, onClick, pressed, testId }: BtnProps) {
   );
 }
 
-/** Floating top-right row of borderless 34px icon buttons; tonal fill only on hover / active. */
+/** The capsule in the top right corner: signs without a ground of their own, which light up on hover and press. */
 export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound, onToggleEmoji, onLedger, onAdmin, onRanking, compact = false }: Props) {
   return (
     <nav className={`kyoto-hud-tr${compact ? ' is-compact' : ''}`} aria-label="Tischsteuerung">
@@ -80,7 +86,7 @@ export default function CornerControls({ soundOn, emojiOn, isHost, onToggleSound
       ) : (
         <IconButton icon="ledger" label="Abrechnung öffnen" tip="Abrechnung" onClick={onLedger} testId="ledger" />
       )}
-      {isHost && <IconButton icon="host" label="Host-Steuerung öffnen" tip="Host" onClick={onAdmin} testId="host" />}
+      {isHost && <IconButton icon="host" label="Host-Steuerung öffnen" tip="Host" onClick={onAdmin} testId="host" glyph={compact ? GLYPH_COMPACT : GLYPH} />}
     </nav>
   );
 }

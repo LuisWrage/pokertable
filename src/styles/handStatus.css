@@ -1,12 +1,11 @@
 /* What the page says about the hand: whose turn, own hand strength, "Zeigen", notices, waiting. */
 
-/* ---------- Turn banner above the table ---------- */
+/* ---------- Turn banner above the table, on the middle line of the corner capsules ---------- */
 .kyoto-turn-banner-slot {
   position: fixed;
-  /* Clear of the top stool also on a flat window. */
-  top: clamp(10px, 1.5vh, 20px);
+  top: var(--hud-mid);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   z-index: var(--layer-hud);
   display: flex;
   align-items: center;
@@ -16,6 +15,8 @@
   padding: 0;
   pointer-events: none;
 }
+/* On a flat window the top stool starts higher (5.5% of the height down): the line gives way to it. */
+.hud-room:not(.is-column) .kyoto-turn-banner-slot { top: min(var(--hud-mid), var(--app-h) * 0.055 - 12px); }
 .kyoto-turn-text {
   background: transparent;
   border: none;
@@ -45,7 +46,7 @@
 }
 /* Winner line ("Sora gewinnt · Zwei Paare"): light and calm in the status area, one line, never over the table. */
 .kyoto-turn-text.is-result { color: var(--washi-bright); font-size: var(--text-turn-result); font-weight: var(--weight-strong); }
-/* What the won hand counted for, one quiet line under the result, in a capsule of glass. */
+/* What the won hand counted for: one quiet line under the result, bare like the line above it. */
 .kyoto-challenge-note {
   position: absolute;
   top: 100%;
@@ -53,33 +54,42 @@
   display: flex;
   align-items: center;
   margin: 0;
-  padding: var(--space-2) var(--space-6);
+  padding: 0;
   translate: -50% 0;
   list-style: none;
   white-space: nowrap;
+  font-size: var(--text-note);
+  font-weight: var(--weight-text);
+  color: var(--washi-bright);
+  text-shadow: var(--text-shadow-strong);
+}
+.kyoto-challenge-note li + li { margin-left: var(--space-9); }
+/* Low or wide window: the top stool starts right under the line, so the note stands beside the result. */
+@media (max-height: 800px), (min-aspect-ratio: 5/3) {
+  .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: var(--space-10); translate: none; }
+}
+/* A low window has room for one part. */
+@media (max-height: 800px) {
+  .kyoto-hud-head .kyoto-challenge-note li + li { display: none; }
+}
+/* Phone on its side: it lies in a capsule of glass. */
+.hud-room.is-mobile-landscape .kyoto-challenge-note {
+  margin-left: var(--space-7);
+  padding: var(--space-2) var(--space-6);
   border-radius: var(--radius-round);
   background: var(--glass);
   box-shadow: var(--shadow-glass);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  font-size: var(--text-note);
-  font-weight: var(--weight-text);
-  color: var(--washi-bright);
   text-shadow: none;
 }
-.kyoto-challenge-note li + li { margin-left: var(--space-6); padding-left: var(--space-6); border-left: 1px solid var(--ivory-36); line-height: 1; }
-/* Low window, phone on its side: the top stool starts right under the line. One part stands beside the result. */
-@media (max-height: 800px) {
-  .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: var(--space-7); translate: none; }
-  .kyoto-hud-head .kyoto-challenge-note li + li { display: none; }
-}
 /* Phone upright: the capsules of the top line end where the top stool begins, so nothing fits under them. The note is
-   the second line of the status zone, under the result, plain, a long name ending in an ellipsis. Two parts take turns
-   in that line. */
-.m-hud .kyoto-challenge-note { position: static; display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; padding: 0; translate: none; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: var(--text-small); text-shadow: var(--text-shadow-strong); }
+   the second line of the status zone, under the result, a long name ending in an ellipsis. Two parts take turns in that
+   line. */
+.m-hud .kyoto-challenge-note { position: static; display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; translate: none; font-size: var(--text-small); }
 .m-hud .kyoto-challenge-note li { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .m-hud .kyoto-challenge-note li { grid-area: 1 / 1; justify-content: center; }
-.m-hud .kyoto-challenge-note li + li { margin: 0; padding: 0; border: 0; line-height: inherit; animation: kyoto-part-comes var(--dur-slow) var(--ease-glide) var(--dur-breath) backwards; }
+.m-hud .kyoto-challenge-note li + li { margin: 0; animation: kyoto-part-comes var(--dur-slow) var(--ease-glide) var(--dur-breath) backwards; }
 .m-hud .kyoto-challenge-note li:not(:last-child) { animation: kyoto-part-goes var(--dur-slow) var(--ease-glide) var(--dur-breath) forwards; }
 @keyframes kyoto-part-comes { from { opacity: 0; } }
 @keyframes kyoto-part-goes { to { opacity: 0; } }

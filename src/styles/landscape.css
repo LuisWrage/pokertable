@@ -154,14 +154,12 @@
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-more,
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-quick-close { display: none; }
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets { --row: 38px; }
-/* The same column under a finger (tablet): every target 44px, the corner controls as well. */
+/* The same column under a finger (tablet): every target 44px. */
 @media (pointer: coarse) {
   .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets { --row: 44px; }
   .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-slider,
   .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-slider .kyoto-pslider { height: 44px; }
   .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-step { min-width: 44px; min-height: 44px; }
-  .hud-room.is-column .kyoto-hud-tr .kyoto-icon-btn { width: 44px; height: 44px; }
-  .hud-room.is-column .kyoto-hud-invite { min-height: 44px; }
 }
 /* Short column (phone on its side): the quick sizes swap in for the amount row, in exactly the same height. */
 .hud-room.is-mobile-landscape .kyoto-col-slider { display: none; }
@@ -271,75 +269,17 @@
   column-gap: var(--space-4);
   pointer-events: none;
 }
-.hud-room.is-column .kyoto-hud-toggle { position: relative; }
-/* A finger's 44px around the small BB switch of a tablet's column (the visible control stays small). */
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-hud-toggle::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: max(100%, 44px);
-  height: 44px;
-  translate: -50% -50%;
-}
 
-/* The corners of that line are two capsules of glass (as .m-hud-left and .m-hud-right, portrait.css), only as wide as
-   what is in them; every control in them is a 44px target without a box of its own. */
-.hud-room.is-mobile-landscape .kyoto-hud-head > .kyoto-hud-tl,
-.hud-room.is-mobile-landscape .kyoto-hud-tr {
-  height: 44px;
-  flex-direction: row;
-  align-items: center;
-  gap: 0;
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-round);
-  background: var(--glass);
-  box-shadow: var(--shadow-glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  text-shadow: none;
-}
+/* The two capsules of glass in the corners (hud.css): here the left one stands in that line, and the right one keeps
+   clear of the notch. */
 .hud-room.is-mobile-landscape .kyoto-hud-head > .kyoto-hud-tl {
   position: static;
   pointer-events: auto;
   justify-self: start;
 }
 .hud-room.is-mobile-landscape .kyoto-hud-tr { top: max(var(--space-1), var(--safe-t)); right: calc(var(--safe-r) + var(--space-4)); }
-.hud-room.is-mobile-landscape .kyoto-hud-line { gap: var(--space-2); height: 44px; }
-.hud-room.is-mobile-landscape .kyoto-hud-blinds { padding-left: var(--space-5); font-weight: var(--weight-title); }
-/* What a ranked or tournament table says beside the blinds keeps clear of the round end. */
-.hud-room.is-mobile-landscape .kyoto-hud-line > :last-child:not(button) { padding-right: var(--space-4); }
-.hud-room.is-mobile-landscape .kyoto-hud-toggle,
-.hud-room.is-mobile-landscape .kyoto-hud-invite,
-.hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn {
-  height: 44px;
-  min-width: 44px;
-  margin: 0;
-  border-radius: var(--radius-round);
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide), color var(--dur-press) var(--ease-glide);
-}
-.hud-room.is-mobile-landscape .kyoto-hud-toggle { padding: 0 var(--space-4); background: none; color: var(--washi-quiet); font-weight: var(--weight-strong); }
-.hud-room.is-mobile-landscape .kyoto-hud-toggle.is-active { color: var(--bb-unit); }
-.hud-room.is-mobile-landscape .kyoto-hud-invite { position: relative; place-content: center; align-items: center; padding: 0 var(--space-4); background: none; color: var(--washi-bright); }
-.hud-room.is-mobile-landscape .kyoto-hud-invite.is-copied { color: var(--hinoki-pale); }
-.hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn { width: 44px; color: var(--washi-bright); }
-.hud-room.is-mobile-landscape .kyoto-hud-toggle:active,
-.hud-room.is-mobile-landscape .kyoto-hud-invite:active,
-.hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn:active { background: var(--glass-key-press); transform: scale(0.94); }
-.hud-room.is-mobile-landscape .kyoto-hud-toggle:focus-visible,
-.hud-room.is-mobile-landscape .kyoto-hud-invite:focus-visible,
-.hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn:focus-visible { outline-offset: -2px; }
-@media (prefers-reduced-motion: reduce) {
-  .hud-room.is-mobile-landscape .kyoto-hud-toggle,
-  .hud-room.is-mobile-landscape .kyoto-hud-invite,
-  .hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn { transition: none; }
-}
-.hud-room.is-mobile-landscape .kyoto-hud-invite-face.is-idle > span:not(.kyoto-ui-icon) { display: none; }
-.hud-room.is-mobile-landscape .kyoto-hud-invite-face .kyoto-ui-icon { width: 18px; height: 18px; }
+.hud-room.is-mobile-landscape .kyoto-hud-invite { font-size: var(--text-small); }
 .hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-ui-icon { width: 20px; height: 20px; }
-.hud-room.is-mobile-landscape .kyoto-tip { display: none; }
 .hud-room.is-mobile-landscape .kyoto-hud-head > .kyoto-turn-banner-slot { position: static; transform: none; }
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-hero,
 .hud-room.is-mobile-landscape .kyoto-turn-text.is-quiet { font-size: var(--text-body); }

@@ -70,7 +70,7 @@
   transition: background-color var(--dur-press) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-glide);
 }
 @media (hover: hover) {
-  .kd-close:hover { background: var(--wash-3); color: var(--washi-bright); }
+  .kd-close:hover { background: var(--glass-key-off); color: var(--washi-bright); }
 }
 .kd-close:active { background: var(--glass-key-press); color: var(--washi-bright); transform: scale(0.94); }
 .kd-close:focus-visible { outline-offset: -2px; }
@@ -133,7 +133,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  height: 40px;
+  height: var(--size-rail);
   min-width: 0;
   padding: 0 var(--space-7);
   border: none;
@@ -154,7 +154,8 @@
 /* Green and red are solid, with a breath of light from above. */
 .kd-btn.is-jade { background-color: var(--action-friend); background-image: var(--glass-sheen); color: var(--white); }
 .kd-btn.is-alarm { background-color: var(--accent-vermilion); background-image: var(--glass-sheen); color: var(--white); }
-.kd-btn.is-exit:not(:disabled) { color: var(--signal-loss-soft); }
+/* Red ink on the raised key: mixed light enough to stay above 4.8:1. */
+.kd-btn.is-exit:not(:disabled) { color: color-mix(in srgb, var(--signal-loss-soft) 60%, var(--washi-bright)); }
 .kd-btn.is-ghost { background-color: transparent; box-shadow: none; color: var(--washi-soft); }
 /* A small deed in a line: a capsule painted 32px high, hit on 44px. */
 .kd-btn.is-sm { position: relative; height: 32px; min-width: 44px; padding: 0 var(--space-5); font-size: var(--text-note); }
@@ -189,7 +190,7 @@
 .kd-field > span { padding-left: var(--space-6); font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--washi-quiet); }
 .kd-field input {
   width: 100%;
-  height: 40px;
+  height: var(--size-rail);
   padding: 0 var(--space-6);
   border: 0;
   border-radius: var(--radius-round);
@@ -215,7 +216,8 @@
 .kd-rows > * + * { border-top: 1px solid var(--line); }
 /* Names, small buttons and numbers stand on one line of type, which is as tall as the row. */
 .kd-row {
-  --row-h: 42px;
+  /* As high as the target of a small deed in it. */
+  --row-h: 44px;
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -384,7 +386,6 @@
 /* Under a finger buttons and fields are as tall as the light button; every target is at least 44 x 44. */
 @media (pointer: coarse), (max-width: 900px) {
   .kd-btn, .kd-field input { height: var(--size-row); }
-  .kd-row { --row-h: 44px; }
 }
 .kd-hint.is-error { color: var(--signal-loss-soft); }
 

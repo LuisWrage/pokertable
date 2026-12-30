@@ -105,6 +105,18 @@
 }
 .kc-orbit .kc-num { font-size: var(--text-small); }
 .kc-orbit.is-free { color: var(--signal-win); }
+/* In the corner capsule of the desktop and of a tablet's column it is a key like the others. */
+.hud-room:not(.is-mobile-landscape) .kc-orbit {
+  height: 44px;
+  padding: 0 var(--space-5) 0 var(--space-4);
+  border-radius: var(--radius-round);
+  transition: background-color var(--dur-press) var(--ease-glide);
+}
+@media (hover: hover) {
+  .hud-room:not(.is-mobile-landscape) .kc-orbit:hover { background: var(--glass-key); }
+}
+.hud-room:not(.is-mobile-landscape) .kc-orbit:active { background: var(--glass-key-press); }
+.hud-room:not(.is-mobile-landscape) .kc-orbit:focus-visible { outline-offset: -2px; }
 .kc-orbit-rp { color: var(--signal-win); opacity: 0.85; }
 .kc-orbit.is-compact { margin-left: var(--space-3); font-size: var(--text-mini); }
 .kc-orbit.is-compact .kc-num { font-size: var(--text-mini); }

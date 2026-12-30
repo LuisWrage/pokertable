@@ -4,7 +4,7 @@
 /* Words stand free in front of the dimmed room. What is operated shares one plate sunk into it. */
 /* The left edge of the other pages, lines as long as one can read. */
 /* A little wider than its words on both sides, so no focus ring is cut. */
-.lc-account { width: calc(min(820px, 100%) + 12px); padding-inline: var(--space-3); }
+.lc-account { width: calc(min(var(--read-w, 820px), 100%) + 12px); padding-inline: var(--space-3); }
 .lc-account > * { flex: none; max-width: 620px; }
 .lc-account .lc-sheet-title { text-wrap: balance; }
 .lc-account .lc-sheet-sub { text-wrap: pretty; }

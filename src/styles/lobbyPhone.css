@@ -17,13 +17,11 @@
   .lc-scale-stop.is-half { align-items: center; }
   .lc-scale-stop.is-max { align-items: flex-end; }
 }
-/* A menu that is not the tray of an upright phone: scrolled rows dissolve under the top line instead of being cut
-   hard right below it. */
-@media (max-width: 900px) and (orientation: landscape), (min-width: 768px) and (max-width: 900px) {
+/* On a small phone on its side scrolled rows of Casual dissolve under the top line instead of being cut hard right
+   below it. */
+@media (max-width: 900px) and (max-height: 520px) and (orientation: landscape) {
   .lc-dock--casual {
-    max-height: calc(var(--app-h) - var(--lobby-top, 94px) - 22px);
-    margin-inline: calc(-1 * var(--lobby-edge));
-    padding: var(--space-5) var(--lobby-edge) 0;
+    padding-top: var(--space-5);
     -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px);
     mask-image: linear-gradient(180deg, transparent 0, #000 10px);
   }
@@ -32,26 +30,26 @@
 /* Phone in landscape: the menu owns the room below the top line and scrolls inside when it has to. The table
    picture has no room here and steps out (.is-cramped), so the heading never stands on top of it. */
 @media (max-height: 520px) and (orientation: landscape) {
-  .lc-stage { --dock-clear: var(--dock-h); }
-  .lc-dock-wrap { padding-bottom: max(var(--space-5), env(safe-area-inset-bottom, 0px)); }
+  .lc-dock-wrap { padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) max(var(--space-5), env(safe-area-inset-bottom, 0px)) max(var(--lobby-edge), env(safe-area-inset-left, 0px)); }
   .lc-dock--casual,
   .lc-dock--competitive { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--lobby-edge)); padding-inline: var(--lobby-edge); }
   /* Competitive: stake list left, the chosen stake right; everything shrinks to the width that is there. */
   .lc-dock--competitive { flex-direction: row; align-items: flex-end; gap: var(--space-9); }
-  .lc-tiers { width: calc(216px + 2 * var(--space-4)); }
-  .lc-tier { flex: none; height: auto; column-gap: var(--space-5); }
+  /* The list reaches past its column by the plate under the chosen line, so the words stay on the edge of the menu. */
+  .lc-tiers { width: calc(216px + 2 * var(--space-4)); margin-inline: calc(-1 * var(--space-4)); }
+  .lc-tier { flex: none; column-gap: var(--space-5); }
   .lc-tier-name { font-size: var(--text-body); }
   .lc-hero { flex: 1 1 0; gap: var(--space-4); }
   /* The unlock or reload line gets its own row under the stake: it never prints over the meta line. */
   .lc-hero-head { flex-wrap: wrap; row-gap: var(--space-4); }
-  .lc-hero-note { flex: 1 1 100%; text-align: left; }
+  .lc-hero-note { flex: 1 1 100%; }
   .lc-hero-note:empty { display: none; }
   /* Two columns that never lie on each other: the buy-in keeps at least its number and three stops, the buttons take
      what is left and break their words where that is little. Their lower edge stays where it is. */
   .lc-hero-play { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; align-items: end; gap: var(--space-8); }
   .lc-hero-buyin { gap: var(--space-6); }
   .lc-buyin-value { min-width: 84px; }
-  .lc-scale { flex: 1 1 0; width: auto; min-width: 148px; }
+  .lc-scale { flex: 1 1 0; min-width: 148px; }
   .lc-hero-play .lc-cta { flex: none; min-width: 148px; padding-inline: var(--space-8); line-height: 1.2; white-space: normal; text-wrap: balance; }
 }
 @media (max-height: 520px) and (orientation: landscape) and (min-width: 761px) {
@@ -70,8 +68,8 @@
 .lc-shelf-title:first-of-type { margin-top: var(--space-7); }
 .lc-shelf-note { flex: none; margin: calc(-1 * var(--space-3)) 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--washi-quiet); text-wrap: pretty; }
 /* Space parts the pieces, no line. The worn one lies on a plate and keeps the line of the others. */
-.lc-vitrine--equip { grid-auto-rows: auto; gap: var(--space-2); border-top: 0; }
-.lc-vitrine--equip .lc-fach { border: 0; border-radius: var(--radius-panel); transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide); }
+.lc-vitrine--equip { grid-auto-rows: auto; gap: var(--space-2); }
+.lc-vitrine--equip .lc-fach { border-radius: var(--radius-panel);transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide); }
 .lc-vitrine--equip .lc-fach.is-worn { background: var(--glass-chosen); }
 @media (hover: hover) {
   .lc-vitrine--equip .lc-fach:hover:where(:not(.is-worn)) { background: var(--wash-1); }
@@ -94,7 +92,7 @@
 .lc-stool-ring[data-finish="frame_indigo_ink"] { border-color: color-mix(in srgb, var(--frame-ink) 85%, transparent); }
 .lc-stool-ring[data-finish="frame_weekpass_gold"] { border-color: color-mix(in srgb, var(--frame-gold) 90%, transparent); }
 .lc-sets { flex: none; display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-@media (max-width: 900px) {
+@media (max-width: 767px), (max-width: 900px) and (max-height: 520px) {
   .lc-vitrine--equip .lc-exhibit { width: 96px; height: 92px; }
   /* Picture, name and capsule stand on one middle line. What a piece costs hangs under its name. */
   .lc-vitrine--equip :is(.lc-exhibit-card, .lc-exhibit-stool, .lc-exhibit-object, .lc-exhibit-table) { top: 50%; }
@@ -130,6 +128,9 @@
   cursor: pointer;
 }
 .lc-emote-slot img { width: 48px; height: 48px; transition: transform var(--dur-press) var(--ease-glide); }
+@media (hover: hover) {
+  .lc-emote-slot:hover:not(.is-picked) { background: var(--wash-1); }
+}
 .lc-emote-slot:active:not(.is-picked) { background: var(--glass-key-press); }
 .lc-emote-slot:active img { transform: scale(0.9); }
 .lc-emote-key { position: absolute; left: var(--space-5); top: var(--space-3); font-size: var(--text-mini); color: var(--washi-quiet); }
@@ -151,6 +152,7 @@
 }
 .lc-emote img { width: 44px; height: 44px; transition: transform var(--dur-press) var(--ease-glide); }
 @media (hover: hover) {
+  .lc-emote:hover:not(.is-locked) { background: var(--wash-1); }
   .lc-emote:hover:not(.is-locked) img { transform: translateY(-2px); }
 }
 .lc-emote:active:not(.is-locked) { background: var(--glass-key-press); }
@@ -161,7 +163,7 @@
 .lc-emote.is-locked img { opacity: 0.72; filter: grayscale(0.4); }
 .lc-emote-name { font-size: var(--text-small); color: var(--washi-soft); text-align: center; }
 .lc-emote-price { font-size: var(--text-mini); color: var(--washi-quiet); white-space: nowrap; }
-@media (max-width: 900px) {
+@media (max-width: 767px), (max-width: 900px) and (max-height: 520px) {
   .lc-vitrine--small .lc-exhibit { width: 96px; height: 76px; }
   .lc-emote-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lc-emote-mark { width: calc((100% - 2 * var(--space-2)) / 4); height: calc((100% - 2 * var(--space-2)) / 2); transform: translate(calc(var(--pick-col) * 100%), calc(var(--pick-row) * 100%)); }
@@ -179,7 +181,7 @@
 
 /* Atelier, round 3: chip sets, win moments, sets, season (2026-12-21) */
 .lc-exhibit-chips.lc-exhibit-chipset { --s: 2.3px; top: 70%; }
-@media (max-width: 900px) {
+@media (max-width: 767px), (max-width: 900px) and (max-height: 520px) {
   .lc-exhibit-chips.lc-exhibit-chipset { --s: 1.3px; }
 }
 .lc-exhibit-stool .lc-win-rest { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; pointer-events: none; }
@@ -235,6 +237,9 @@
   transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
 .lc-set-wear::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0; }
+@media (hover: hover) {
+  .lc-set-wear:hover:not(:disabled) { background: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
+}
 .lc-set-wear:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.96); }
 .lc-set-wear:disabled { background: none; box-shadow: none; color: var(--washi-quiet); font-weight: var(--weight-text); cursor: default; }
 .lc-set-wear.is-worn:disabled { color: var(--washi-bright); font-weight: var(--weight-strong); }
@@ -250,13 +255,22 @@
   color: var(--washi-quiet);
 }
 .lc-season-name { font-weight: var(--weight-strong); color: var(--washi-soft); }
-@media (max-width: 900px) {
+@media (max-width: 767px), (max-width: 900px) and (max-height: 520px) {
   .lc-set-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-2); padding: var(--space-5); }
   .lc-set-parts { grid-column: 1 / -1; grid-row: 2; }
   .lc-set-price { grid-column: 1; justify-content: flex-start; }
   .lc-set-wear { grid-column: 2; grid-row: 1 / span 1; }
   .lc-switch-row, .lc-suit-colors { padding: 0 var(--space-5); }
   .lc-season-note { grid-template-columns: 1fr; row-gap: var(--space-2); padding: 0 var(--space-5); }
+}
+/* Tablet and computer: the two looks of the cards begin on the edge of the plates above them, and a shelf is drawn
+   when it comes into view (its pictures and chip piles are heavy). */
+@media (min-width: 768px) and (min-height: 521px) {
+  .lc-suit-colors { padding: 0; }
+  .lc-vitrine--equip { content-visibility: auto; contain-intrinsic-block-size: auto 230px; }
+}
+@media (hover: hover) {
+  .lc-suit-colors .suit-choice-option:not([aria-checked='true']):hover { background: var(--wash-1); }
 }
 
 /* Atelier try-on entry points: a set row and a catalog row open the try-on (AtelierTryOn.tsx). The name is the

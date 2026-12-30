@@ -97,7 +97,7 @@ export default function TurnBanner({ state, mySeatIndex, lost, showPause = false
             data-qa={b.tone === 'result' ? 'winner-line' : 'turn-banner'}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, transition: { duration: 0.08, ease: 'easeOut' } }}
+            exit={{ opacity: 0, transition: { duration: DUR.fast, ease: 'easeOut' } }}
             transition={{ duration: reduce ? DUR.still : DUR.base, ease: 'easeOut' }}
           >
             {b.parts.map((part) => (

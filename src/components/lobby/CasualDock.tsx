@@ -1,6 +1,6 @@
 import { Component, createRef, useEffect, useRef, useState, type ReactNode } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
-import { DUR, EASE_GLIDE } from '../../config/motion';
+import { DUR } from '../../config/motion';
 import { useLoadout } from '../../cosmetics/loadoutStore';
 import { introRoundFor } from '../../croupier/introRound';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
@@ -21,6 +21,7 @@ import TableReady from './TableReady';
 import { DEFAULT_SETUP, plannedStart, startOf, tableSkinFor, type TableSetup } from './tableSetup';
 import TableSetupForm from './TableSetupForm';
 import TodayList, { type TodayProps } from './TodayList';
+import { EASING, glidePane } from './trayGlide';
 
 interface Props {
   navigate: (path: string) => void;
@@ -37,9 +38,6 @@ type Step = 'start' | 'create' | 'ready' | 'join';
 
 /** How far into the menu a step lies: the way back plays the way there backwards. */
 const DEPTH: Record<Step, number> = { start: 0, create: 1, join: 1, ready: 2 };
-/** Where the menu is a tray at the foot of the screen (lobbyMenu.css). */
-const TRAY = '(max-width: 767px) and (orientation: portrait)';
-const EASING = `cubic-bezier(${EASE_GLIDE.join(', ')})`;
 
 interface Leaving {
   from: Step;
@@ -48,18 +46,17 @@ interface Leaving {
   /** How far its settings were scrolled; a copy starts at the top. */
   scrolled: number;
   opacity: string;
-  /** Upper edge of the tray as it stands, also in the middle of a glide. */
+  /** Upper edge of the pane as it stands, also in the middle of a glide. */
   top: number;
 }
 
 /**
  * One step gives way to the next: the old one fades out as a copy while the new one comes in, never both readable, and
- * the tray glides from its old upper edge to the new one without its height being animated. A class, because the copy
- * has to be taken before React removes the old step.
+ * the pane glides from its old upper edge to the new one (`glidePane`). A class, because the copy has to be taken before
+ * React removes the old step.
  */
 class StepStage extends Component<{ step: Step; children: ReactNode }> {
   private content = createRef<HTMLDivElement>();
-  private glide: Animation | null = null;
 
   getSnapshotBeforeUpdate(before: { step: Step }): Leaving | null {
     const content = this.content.current;
@@ -109,12 +106,8 @@ class StepStage extends Component<{ step: Step; children: ReactNode }> {
       { duration: (still ? DUR.still : DUR.slow) * 1000, delay: leaveMs / 2, easing: EASING, fill: 'backwards' },
     );
 
-    const tray = content.closest('.lc-dock-wrap');
-    if (!tray) return;
-    this.glide?.cancel();
-    if (still || !window.matchMedia(TRAY).matches) return;
-    const from = leaving.top - tray.getBoundingClientRect().top;
-    if (from) this.glide = tray.animate([{ transform: `translateY(${from}px)` }, { transform: 'translateY(0)' }], { duration: DUR.sheet * 1000, easing: EASING });
+    const pane = content.closest('.lc-dock-wrap');
+    if (pane) glidePane(pane, leaving.top);
   }
 
   render() {

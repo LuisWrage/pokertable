@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, type AnimationEvent, type FormEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type FormEvent } from 'react';
 import { canEquip, catalogItem, TABLE_SKIN_IDS, type TableSkinId } from '../../../shared/cosmetics/loadout';
 import { PLAN_AHEAD_MS } from '../../../shared/evening/types';
 import { LEVEL_MINUTES, PRESET_LEVEL_MINUTES } from '../../../shared/tournament/rules';
@@ -9,6 +9,7 @@ import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { feel } from '../../utils/feel';
 import { MAX_PLAYER_NAME } from './lobbyState';
 import { ChoiceRail, SetupRow, StepHead, StepIcon, withNumbers } from './SetupRows';
+import { glidePane } from './trayGlide';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, tournamentOf, type TableSetup } from './tableSetup';
 
 interface Props {
@@ -76,7 +77,18 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
     onChange({ stackBB: to });
   };
 
+  /** Upper edge of the pane before the rows came; where they make it taller it glides up from there. */
+  const stoodAt = useRef<number | null>(null);
+  const pane = () => listRef.current?.closest('.lc-dock-wrap');
+  useLayoutEffect(() => {
+    const from = stoodAt.current;
+    const around = pane();
+    stoodAt.current = null;
+    if (from !== null && around) glidePane(around, from);
+  }, [moreOpen]);
+
   const toggleMore = () => {
+    if (!moreOpen) stoodAt.current = pane()?.getBoundingClientRect().top ?? null;
     setLeaving(moreOpen);
     setMoreOpen(!moreOpen);
     if (!moreOpen) setOpenings((n) => n + 1);
@@ -87,7 +99,10 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
     const list = listRef.current;
     if (!list || moreOpen || e.target !== e.currentTarget) return;
     const before = list.scrollTop;
+    const around = pane();
+    const top = around?.getBoundingClientRect().top ?? 0;
     e.currentTarget.hidden = true;
+    if (around) glidePane(around, top);
     const moved = list.scrollTop - before;
     setLeaving(false);
     if (moved >= 0 || prefersReducedMotion()) return;

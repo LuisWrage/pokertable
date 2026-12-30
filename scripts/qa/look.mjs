@@ -84,10 +84,12 @@ async function lobby(w, h) {
   let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane:not(.lc-today) .lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav .rail-mark', '.lc-cta']);
   for (const s of ['.lc-top', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
   const upright = w < 768 && h > w;
-  check(at, l['.lc-dock-wrap'].ground === upright, 'the menu is a pane of glass on a phone held upright, and only there');
+  const low = h <= 520 && w > h;
+  check(at, l['.lc-dock-wrap'].ground === !low, 'the menu is a pane of glass everywhere but on a phone low on its side');
   if (upright) check(at, l['.lc-dock-wrap'].left === 8 && w - l['.lc-dock-wrap'].right === 8 && l['.lc-dock-wrap'].radius === 34, `the pane floats 8px from both sides with corners of 34px (${l['.lc-dock-wrap'].left}, ${l['.lc-dock-wrap'].radius})`);
   if (w > 900 && h > 520) check(at, l['.lc-top'].height === 64, `the head line is 64px high, not ${l['.lc-top'].height}`);
-  if (!upright) check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane:not(.lc-today) .lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane:not(.lc-today) .lc-pane-title'].left})`);
+  if (!upright && !low) check(at, l['.lc-dock-wrap'].width <= 1180 && Math.abs(l['.lc-dock-wrap'].left - (w - l['.lc-dock-wrap'].right)) <= 1, `the pane stands in the middle, at most 1180px wide (${l['.lc-dock-wrap'].width})`);
+  if (low) check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane:not(.lc-today) .lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane:not(.lc-today) .lc-pane-title'].left})`);
   check(at, Math.abs(w - l['.lc-status'].right - l['.lc-brand'].left) <= 1, `left and right edge are equal (${l['.lc-brand'].left} and ${w - l['.lc-status'].right})`);
   const mark = l['.lc-nav .rail-mark'];
   const chosen = l['.lc-nav-item.is-active'];
@@ -96,7 +98,7 @@ async function lobby(w, h) {
 
   await open('competitive');
   l = await looks(page, ['.lc-brand', '.lc-tier.is-active', '.lc-dock-wrap .rail-mark', '.lc-tier.is-locked', '.lc-tier.is-locked::before', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
-  if (!upright) check(at, !l['.lc-tier.is-locked'].ground && l['.lc-tier.is-locked::before'].cssHeight === '1px', 'a stake is a plain line with a hairline below, not a box');
+  if (low) check(at, !l['.lc-tier.is-locked'].ground && l['.lc-tier.is-locked::before'].cssHeight === '1px', 'a stake is a plain line with a hairline below, not a box');
   check(at, l['.lc-tier.is-active'].ground || l['.lc-dock-wrap .rail-mark']?.ground, 'the chosen stake lies on a plate');
   check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
   const lines = await page.evaluate(() => [...document.querySelectorAll('.lc-tier')].map((el) => `${el.offsetHeight}px, ${[...el.children].filter((c) => !c.matches('.lc-visually-hidden, .lc-tier-lock')).length} parts`));
@@ -112,7 +114,7 @@ async function lobby(w, h) {
   }));
   check(at, dim.every((o) => o >= 0.72), `locked stakes stay readable (opacity ${dim})`);
 
-  for (const [view, width] of [['rangliste', 820], ['shop', 960]]) {
+  for (const [view, width] of [['rangliste', 960], ['shop', 960]]) {
     await open(view);
     l = await looks(page, ['.lc-sheet', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
     check(`${at} ${view}`, !l['.lc-sheet'].box, 'no sheet stands in front of the room');

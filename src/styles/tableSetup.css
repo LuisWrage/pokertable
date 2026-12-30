@@ -15,9 +15,7 @@
 .lc-step-icon { flex: none; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* --- a step stands on the same two halves: what it is about on the left, its lines and the button on the right --- */
-.lc-dock--step { display: flex; max-height: calc(var(--app-h) - var(--lobby-top, 64px) - 22px); }
-/* The menu reaches the middle of the screen here, so no stool may dip into it. */
-.lc-lobby.is-casual:has(.lc-dock--step) .lc-stage { --dock-clear: calc(var(--dock-h) + 8px); }
+.lc-dock--step { display: flex; }
 .lc-setup {
   flex: 1 1 auto;
   display: grid;
@@ -251,6 +249,27 @@
 @media (max-width: 340px) {
   /* 320px: five seats still get 44px each. */
   .lc-set > .lc-rail { padding-inline: var(--space-1); }
+}
+
+/* --- tablet and computer: the question beside the title, the settings in two columns, space between them --- */
+@media (min-width: 768px) and (min-height: 521px) {
+  .lc-setup { column-gap: var(--space-13); }
+  .lc-setup-side { padding-right: 0; }
+  .lc-setup-body { padding-left: 0; border-left: 0; }
+  .lc-dock--step[data-step='create'] .lc-setup { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); row-gap: var(--space-6); }
+  .lc-dock--step[data-step='create'] .lc-setup-side { flex-direction: row; align-items: center; gap: var(--space-13); }
+  .lc-dock--step[data-step='create'] .lc-setup-side > .lc-step-head,
+  .lc-access.rail { flex: 1 1 0; margin-top: 0; }
+  /* Four lines, whatever is chosen: the pane keeps its height when lines come or go. Unfolded it grows (trayGlide.ts). */
+  .lc-dock--step[data-step='create'] .lc-set-list { align-content: start; min-height: calc(4 * var(--size-row)); }
+  .lc-dock--step[data-step='create'] .lc-set-list,
+  .lc-setup-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-13); }
+  .lc-setup-more { grid-column: 1 / -1; }
+}
+@media (min-width: 768px) and (max-width: 999px) and (min-height: 521px) {
+  .lc-setup,
+  .lc-dock--step[data-step='create'] :is(.lc-setup-side, .lc-set-list, .lc-setup-more) { column-gap: var(--space-11); }
+  .lc-dock--step[data-step='create'] .lc-set:not(.lc-set--fold) > .lc-set-name { width: 88px; }
 }
 
 /* --- phones on their side: two columns in the low room --- */

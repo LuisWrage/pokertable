@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { motion, useIsPresent } from 'framer-motion';
 import type { PasswordPrompt } from '../../hooks/useRoomConnection';
+import { useDialog } from '../../hooks/useDialog';
 import { DIALOG } from '../../config/motion';
 
 interface Props {
@@ -23,6 +24,10 @@ export default function PasswordGate({ prompt, onSubmit, onLobby }: Props) {
   const present = useIsPresent();
   const note = NOTES[prompt];
   const checking = prompt === 'checking';
+  // Escape does what "Zur Lobby" does. A click beside does nothing: it would leave the room by accident.
+  const formRef = useRef<HTMLFormElement>(null);
+  const titleId = useId();
+  useDialog(formRef, present, onLobby);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -34,11 +39,16 @@ export default function PasswordGate({ prompt, onSubmit, onLobby }: Props) {
     <div className="hud-center-note">
       <motion.form
         className="hud-modal hud-modal--gate"
+        ref={formRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
         onSubmit={submit}
         inert={!present}
         {...DIALOG}
       >
-        <h2 className="hud-modal-title">Privater Tisch</h2>
+        <h2 className="hud-modal-title" id={titleId}>Privater Tisch</h2>
         <label className="hud-label">
           <span>Passwort</span>
           <input className="hud-field" type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" enterKeyHint="go" aria-invalid={prompt === 'wrong'} autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />

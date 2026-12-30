@@ -54,8 +54,8 @@ const MATCH_TROUBLE: Partial<Record<SearchPhase, string>> = {
   failed: 'Keine Antwort von der Tischsuche. Bitte noch einmal.',
 };
 
-/** A phone held upright and a narrow window: there the four stakes are one rail, elsewhere a list (lobbyMenu.css). */
-const RAIL = '(max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px)';
+/** A phone low on its side lists the four stakes with hairlines; everywhere else they are one rail (lobbyMenu.css). */
+const RAIL = '(min-height: 521px), (orientation: portrait)';
 const isRail = () => window.matchMedia(RAIL).matches;
 function watchRail(changed: () => void): () => void {
   const media = window.matchMedia(RAIL);
@@ -71,10 +71,9 @@ export function tierLockReason(tier: CompetitiveTier, rp: number, bankroll: numb
 }
 
 /**
- * Competitive as an asymmetric game menu at the lower edge, floating on the room's shadow without a bar behind it:
- * bottom left the four stakes as a plain type list, bottom right the chosen stake in large type with the tactile
- * buy-in scale and the single primary action. Hovering or choosing a tier, and every move of the buy-in, is reported
- * upwards so the table shows that tier's chips and blinds.
+ * Competitive as a game menu at the foot of the lobby: the four stakes, the chosen one in large type with the tactile
+ * buy-in scale, and the single primary action at the lower right. How they stand is up to lobbyMenu.css. Hovering or
+ * choosing a tier, and every move of the buy-in, is reported upwards so the table shows that tier's chips and blinds.
  */
 export default function CompetitiveLobby({ navigate, active, profile, name, onNeedName, onPreview, leftTable }: Props) {
   const [selected, setSelected] = useState<TierId | null>(null);
@@ -189,7 +188,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
 
   return (
     <section className="lc-dock lc-dock--competitive" data-qa="competitive-lobby" aria-label="Competitive">
-      {/* The four stakes: a list with hairlines beside the rest, one rail above it on a narrow screen. */}
+      {/* The four stakes: one rail, on a phone low on its side a list. */}
       <div className={`lc-tiers${rail ? ' rail' : ''}`} role="radiogroup" aria-label="Stufe" onKeyDown={radioKeys}>
         {rail && <GlideMark at={`${tier.id} ${active}`} />}
         {COMPETITIVE_TIERS.map((t) => {
@@ -219,7 +218,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               <Emblem src={t.iconPath} size={20} />
               <span className="lc-tier-name">{t.name}</span>
               {reason && <LineIcon name="lock" size={12} className="lc-tier-lock" />}
-              {/* In a cell of the rail the blinds are only read out: large below stand those of the chosen stake. */}
+              {/* In a cell of the rail the blinds are only read out: those of the chosen stake stand large on the pane. */}
               <span className={rail ? 'lc-visually-hidden' : 'lc-num lc-tier-blinds'}>
                 {fmtInt(t.smallBlind)}/{fmtInt(t.bigBlind)}
               </span>
@@ -230,7 +229,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
         })}
       </div>
 
-      {/* Right: the chosen stake in large type, the buy-in and the one action. */}
+      {/* The chosen stake in large type, the buy-in and the one action. */}
       <div className="lc-hero" data-qa="buyin" style={{ '--tier-accent': tier.accentColor } as CSSProperties}>
         <div className="lc-hero-head">
           <p className="lc-hero-blinds" data-qa="hero-blinds" aria-label={`Blinds ${tier.smallBlind} / ${tier.bigBlind}`}>
@@ -241,8 +240,9 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             <span className="lc-num">{fmtInt(tier.bigBlind)}</span>
           </p>
           <p className="lc-hero-meta">
-            <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max, <span className="lc-num">{tier.requiredActiveHands}</span> Pflicht-Hände,{' '}
-            <span className="lc-num">{fmtFactor(rates.rpMultiplier)}</span> RP
+            <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max,{' '}
+            <span className="lc-nowrap"><span className="lc-num">{tier.requiredActiveHands}</span> Pflicht-Hände,</span>{' '}
+            <span className="lc-nowrap"><span className="lc-num">{fmtFactor(rates.rpMultiplier)}</span> RP</span>
           </p>
           <p className={`lc-hero-note${buying ? ' is-refill' : ''}`} data-qa="hero-note">
             {locked ? (
@@ -303,7 +303,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
           )
         )}
         {refill.line && !buying && (
-          <div className="lc-match" data-qa="refill-line">
+          <div className="lc-match lc-match--said" data-qa="refill-line">
             <p className="lc-match-status is-open" role="status">
               {refill.line}
             </p>

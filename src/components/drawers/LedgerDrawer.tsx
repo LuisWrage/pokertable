@@ -1,7 +1,6 @@
 import { isPublicTable } from '../../../shared/utils/tableCodes';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type {
   CardCode,
   ClientMessage,
@@ -22,7 +21,7 @@ import CardFace from '../common/CardFace';
 import { isHandLive } from '../common/game';
 import { germanCardName } from '../hud/handReadoutText';
 import { germanHandLabel } from '../../../shared/utils/handNames';
-import { DUR, EASE_GLIDE } from '../../config/motion';
+import { DIALOG, FADE } from '../../config/motion';
 
 interface Props {
   open: boolean;
@@ -135,7 +134,6 @@ function Standing({ rows, me }: { rows: NonNullable<ReturnType<typeof standingOf
 }
 
 export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, onExitToLobby, sheet = false, extras, note, competitive, hands: own }: Props) {
-  const reduce = useReducedMotion();
   const back = cardBackSrc(!!competitive);
   const log = state.lastHandLog;
   const pendingMine = awaitsRebuy(state, me);
@@ -162,7 +160,6 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
     onClose();
   };
 
-  const fade = { duration: reduce ? 0.1 : DUR.window, ease: EASE_GLIDE } as const;
   const competitiveFooter = competitive ? (
     <div className="kd-exit">
       <button
@@ -180,14 +177,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
     <div className="kd-exit">
       <AnimatePresence mode="wait" initial={false}>
         {confirmExit ? (
-          <motion.div
-            key="confirm"
-            className="kd-exit-confirm"
-            initial={{ opacity: 0, y: reduce ? 0 : 4 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={fade}
-          >
+          <motion.div key="confirm" className="kd-exit-confirm" {...DIALOG}>
             <p className="kd-exit-question">{givesUp ? 'Wenn du jetzt gehst, bist du aus dem Turnier raus.' : 'Die Hand läuft noch. Wenn du jetzt gehst, foldest du.'}</p>
             <div className="kd-grid2">
               <button type="button" className="kd-btn is-secondary" onClick={() => setConfirmExit(null)}>
@@ -206,10 +196,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
             className="kd-btn is-secondary is-wide"
             data-qa="exit-lobby"
             onClick={exit}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={fade}
+            {...FADE}
           >
             <span className="kyoto-ui-icon kyoto-ui-icon--exit" aria-hidden="true" />
             Zur Lobby

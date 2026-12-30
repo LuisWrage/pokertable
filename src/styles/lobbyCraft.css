@@ -71,12 +71,8 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 }
 
 /* ============================================================================ stage: the lit room */
+/* Where the table stands (--table-w, --table-y) is set for each of the three areas below. */
 .lc-stage {
-  /* On a wide window the menu floats over the room, so the table only has to keep its felt clear of it: the lower
-     stools may dip into the shadow under the dock. */
-  --dock-clear: calc(var(--dock-h) * 0.8);
-  --table-w: min(80vw, calc((var(--app-h) - var(--top-h) - var(--dock-clear) - 20px) / 0.64));
-  --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-clear)) / 2 - 6px);
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -90,14 +86,6 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   transition: filter var(--dur-lift) var(--lc-ease), transform var(--dur-lift) var(--lc-ease);
 }
 .lc-stage.is-dimmed .lc-room { filter: brightness(0.46); transform: scale(0.985); }
-/* Behind Rangliste / Shop / the post-match screen the bright pieces on the felt leave, so no white card shines
-   through a line of type. The room itself stays. */
-.lc-felt-blinds,
-.lc-felt-cards,
-.lc-felt-chips { transition: opacity var(--dur-card) var(--lc-ease); }
-.lc-stage.is-dimmed .lc-felt-blinds,
-.lc-stage.is-dimmed .lc-felt-cards,
-.lc-stage.is-dimmed .lc-felt-chips { opacity: 0; }
 /* The floor reaches past the window (a dimmed room is a little smaller) and its picture is laid on the window itself,
    as under a table: on the way there the stone does not move. */
 .lc-floor {
@@ -113,7 +101,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   position: absolute;
   inset: -3%;
   background: var(--well);
-  opacity: 0.6;
+  opacity: 0.45;
   transition: opacity var(--dur-card) var(--lc-ease);
 }
 .lc-stage.is-dimmed .lc-shade { opacity: 0; }
@@ -274,14 +262,12 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   inset: -60% -14%;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 11%, transparent), transparent);
 }
-/* On a wide window the room falls into shadow towards the upper and lower edge, and the menus float on exactly that
-   shadow. No bar, no edge, no line anywhere. */
+/* The floor runs on behind the glass of the menu, a little brighter than elsewhere, so that the glass has something to
+   show; only the head of the lobby lies in shadow. */
 .lc-melt {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--vignette) 90%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 120px)),
-    linear-gradient(0deg, color-mix(in srgb, var(--vignette) 97%, transparent) 0, color-mix(in srgb, var(--vignette) 90%, transparent) calc(var(--dock-h) * 0.5), color-mix(in srgb, var(--vignette) 50%, transparent) var(--dock-h), transparent calc(var(--dock-h) + 150px));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--vignette) 86%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 100px));
 }
 
 /* Rangliste / Shop: no dock in front, so the room only falls off softly towards the lower edge. */
@@ -292,23 +278,38 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
     linear-gradient(color-mix(in srgb, var(--vignette) 25%, transparent), color-mix(in srgb, var(--vignette) 25%, transparent));
 }
 
+/* The whole table with every stool stands free between the top line and the pane at the foot. With its stools it is
+   0.63 of its width tall; 16px of floor stay above and below. */
 @media (max-width: 767px) and (orientation: portrait) {
-  /* Phone: the whole table with every stool stands free between the rail at the top and the tray at the foot. With its
-     stools it is 0.63 of its width tall; 16px of floor stay above and below. */
   .lc-stage {
     --table-w: min(84vw, calc((var(--app-h) - var(--top-h) - var(--dock-h) - 32px) / 0.63));
     --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-h)) / 2);
   }
   .lc-table { --s: 0.135cqw; }
-  /* The floor runs on behind the glass of the tray, a little brighter than elsewhere, so that the glass has something to
-     show; only the head of the lobby lies in shadow. */
-  .lc-stage .lc-melt { background: linear-gradient(180deg, color-mix(in srgb, var(--vignette) 86%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 100px)); }
-  .lc-stage:not(.is-dimmed) .lc-shade { opacity: 0.45; }
 }
-/* No room for the picture: it steps out, the lit floor stays. */
-.lc-stage.is-cramped .lc-plane { opacity: 0; }
-/* Rangliste and Shop in front: the table falls back to a faint outline, so rows and numbers read first. */
-.lc-stage.is-dimmed .lc-plane { opacity: 0.16; }
+/* Wide: the pane floats, so the air under it (--pane-bottom, lobbyMenu.css) belongs to the foot as well. */
+@media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
+  .lc-stage {
+    --table-w: min(80vw, calc((var(--app-h) - var(--top-h) - var(--dock-h) - var(--pane-bottom) - 32px) / 0.63));
+    --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-h) - var(--pane-bottom)) / 2);
+  }
+}
+/* A phone low on its side: no pane, the menu lies on the room, which falls into shadow under it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-stage {
+    --dock-clear: var(--dock-h);
+    --table-w: min(80vw, calc((var(--app-h) - var(--top-h) - var(--dock-clear) - 20px) / 0.64));
+    --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-clear)) / 2 - 6px);
+  }
+  .lc-shade { opacity: 0.6; }
+  .lc-melt {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--vignette) 90%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 120px)),
+      linear-gradient(0deg, color-mix(in srgb, var(--vignette) 97%, transparent) 0, color-mix(in srgb, var(--vignette) 90%, transparent) calc(var(--dock-h) * 0.5), color-mix(in srgb, var(--vignette) 50%, transparent) var(--dock-h), transparent calc(var(--dock-h) + 150px));
+  }
+}
+/* No room for the picture, or a page of lines is read in front of the room: the table steps out, the floor stays. */
+.lc-stage:is(.is-cramped, .is-dimmed) .lc-plane { opacity: 0; }
 
 /* ============================================================================ from the lobby to a table
    components/hud/TableArrival.tsx: a picture of the lobby that was left lies above the room, its table goes to the

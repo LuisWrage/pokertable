@@ -8,15 +8,17 @@
   inset: 0;
   z-index: var(--layer-view);
   display: grid;
-  place-items: center;
-  padding: var(--space-odd-88) max(var(--lobby-edge), env(safe-area-inset-right, 0px)) var(--space-11) max(var(--lobby-edge), env(safe-area-inset-left, 0px));
+  place-items: start center;
+  /* A page starts right under the measured top line, which already keeps clear of the notch. */
+  padding: calc(var(--lobby-top, 94px) + var(--space-7)) max(var(--lobby-edge), env(safe-area-inset-right, 0px)) var(--space-11) max(var(--lobby-edge), env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 .lc-main:empty { display: none; }
 .lc-sheet {
   display: flex;
   flex-direction: column;
-  width: min(820px, 100%);
+  /* --read-w: on tablet and computer one width for every page that is read (below). */
+  width: min(var(--read-w, 820px), 100%);
   max-height: 100%;
   min-height: 0;
   pointer-events: auto;
@@ -69,6 +71,9 @@
   transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
 .lc-board .lc-board-line .lc-text-btn::after { content: ''; position: absolute; inset: calc(-1 * var(--space-3)) 0; }
+@media (hover: hover) {
+  .lc-board .lc-board-line .lc-text-btn:hover { background: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
+}
 .lc-board .lc-board-line .lc-text-btn:active { background: var(--glass-key-press); transform: scale(0.96); }
 
 .lc-standing { display: flex; align-items: center; gap: var(--space-7); min-width: 260px; }
@@ -128,9 +133,9 @@
   .lc-row.is-arriving { animation: none; }
 }
 
-/* --- shop: four open display compartments, divided only by vertical hairlines, staged from real game assets --- */
-.lc-shop { width: min(960px, 100%); }
-.lc-vitrine { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ivory-16); }
+/* --- shop: four open display compartments a row, staged from real game assets --- */
+.lc-shop { width: min(var(--read-w, 960px), 100%); }
+.lc-vitrine { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .lc-fach {
   position: relative;
   display: flex;
@@ -139,13 +144,11 @@
   padding: 0;
   background: none;
   border: 0;
-  border-left: 1px solid var(--lc-hair);
   border-radius: 0;
   color: inherit;
   text-align: left;
   cursor: pointer;
 }
-.lc-fach:first-child { border-left: 0; }
 .lc-lobby .lc-fach:focus-visible { outline-offset: -2px; }
 /* The exhibit stands free in the room: no plinth box and no spot of light behind it. */
 .lc-exhibit { position: relative; display: block; height: clamp(170px, 30dvh, 270px); overflow: hidden; }
@@ -178,29 +181,24 @@
 .lc-fach-status { flex: none; font-size: var(--text-small); color: var(--ink-secondary); }
 
 @media (max-width: 900px) {
-  .lc-main { padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px)); place-items: start center; }
+  .lc-main { padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px)); }
+  .lc-row { grid-template-columns: 76px minmax(0, 1fr) 104px 64px 84px 56px; padding: 0 var(--space-5); }
+}
+/* A phone, upright or on its side. A tablet keeps the heads and pieces of a wide window. */
+@media (max-width: 767px), (max-width: 900px) and (max-height: 520px) {
   .lc-sheet-head { flex-direction: column; align-items: stretch; padding-bottom: var(--space-odd-18); }
   .lc-sheet-title { font-size: var(--text-display-s); }
   .lc-standing { min-width: 0; }
-  .lc-row { grid-template-columns: 76px minmax(0, 1fr) 104px 64px 84px 56px; padding: 0 var(--space-5); }
   .lc-board-line { justify-content: space-between; }
-  /* Phone: the four compartments become four open rows under each other (exhibit left, type right). */
+  /* The four compartments become open rows under each other (exhibit left, type right). */
   .lc-vitrine { grid-template-columns: minmax(0, 1fr); }
-  .lc-fach { flex-direction: row; align-items: center; border-left: 0; border-bottom: 1px solid var(--lc-hair); }
+  .lc-fach { flex-direction: row; align-items: center; }
   .lc-exhibit { flex: none; width: 132px; height: 116px; }
   .lc-fach-text { flex: 1 1 auto; align-items: center; min-width: 0; padding: 0 var(--space-2) 0 var(--space-6); }
-}
-/* Rangliste and Shop on phones and low windows: the table picture steps out, so no ghost of it stands behind a
-   heading or a row; the lit floor stays. The sheet starts right under the measured top line, which already keeps
-   clear of the notch. */
-@media (max-width: 900px), (max-height: 520px) {
-  .lc-stage.is-dimmed .lc-plane { opacity: 0; }
-  .lc-main { padding-top: calc(var(--lobby-top, 94px) + 14px); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   /* Low landscape: heading and standing share one line, so the rows get the height. */
   .lc-main {
-    place-items: start center;
     padding-top: calc(var(--lobby-top, var(--space-13)) + var(--space-4));
     padding-bottom: max(var(--space-4), env(safe-area-inset-bottom, 0px));
   }
@@ -213,4 +211,21 @@
 @media (max-width: 640px) {
   .lc-row { grid-template-columns: 56px minmax(0, 1fr) 76px 40px; padding: 0 var(--space-3); }
   .lc-row .lc-col-bb, .lc-row .lc-col-hands { display: none; }
+}
+
+/* --- tablet and computer: every page that is read has one width, one left edge and one height for its heading --- */
+@media (min-width: 768px) and (min-height: 521px) {
+  .lc-main { --read-w: 960px; padding-top: calc(var(--lobby-top, 64px) + var(--space-10)); }
+  /* Small type that has to be read, also on the own plate. */
+  .lc-row .lc-move.is-up { color: color-mix(in srgb, var(--rank-up) 80%, var(--washi-bright)); }
+  .lc-row .lc-move.is-down { color: color-mix(in srgb, var(--rank-down) 80%, var(--washi-bright)); }
+  /* Some 170 lines: only those in view are drawn. A line is 46px with its rule. */
+  .lc-board-scroll .lc-row { content-visibility: auto; contain-intrinsic-block-size: auto 45px; }
+}
+@media (min-width: 768px) and (max-width: 900px) and (min-height: 521px) {
+  .lc-vitrine { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* The name and the league share the room the numbers leave. */
+@media (min-width: 901px) and (min-height: 521px) {
+  .lc-row { grid-template-columns: 96px minmax(0, 1.4fr) minmax(150px, 1fr) 96px 120px 96px; }
 }

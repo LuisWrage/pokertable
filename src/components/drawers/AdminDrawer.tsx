@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { FADE } from '../../config/motion';
 import type { ClientMessage, PublicTableState } from '../../../shared/types/protocol';
 import Drawer from '../common/Drawer';
 import { fmtInt } from '../../../shared/utils/format';
@@ -140,7 +142,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
               </span>
               <span className="kd-row-end">
                 {confirmKick === s.playerId ? (
-                  <span className="kd-row-actions" role="group" aria-label={`${s.name} vom Tisch entfernen?`}>
+                  <motion.span className="kd-row-actions" role="group" aria-label={`${s.name} vom Tisch entfernen?`} {...FADE}>
                     <button type="button" className="kd-btn is-ghost is-sm" autoFocus onClick={() => setConfirmKick(null)}>
                       Abbrechen
                     </button>
@@ -155,7 +157,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                     >
                       Entfernen
                     </button>
-                  </span>
+                  </motion.span>
                 ) : s.playerId !== myPlayerId && !s.isBot && (
                   <span className="kd-row-actions">
                     {s.status === 'sitting_out' ? <span className="kd-row-note">setzt aus</span> : (

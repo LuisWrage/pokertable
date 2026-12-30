@@ -1,22 +1,21 @@
-/* The game menu on the lower part of the lobby: Casual and Competitive. On a phone held upright it is one tray. */
+/* The game menu at the foot of the lobby: Casual and Competitive. It is one pane of glass; only on a phone low on its
+   side it lies on the bare room. Three areas: a phone held upright, that low side view (lobbyPhone.css), and wide, which
+   is everything else (tablet and computer). */
 
 /* ============================================================================ lower stage (game menu) */
-/* On a wide screen and on a phone on its side the menu floats on the lower vignette of the room. */
 .lc-dock-wrap {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: var(--layer-menu);
-  padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) max(var(--space-10), env(safe-area-inset-bottom, 0px)) max(var(--lobby-edge), env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 .lc-dock { pointer-events: auto; }
 
-/* --- competitive: stake list bottom left, the chosen stake with buy-in and action bottom right --- */
-.lc-dock--competitive { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-11); }
-/* The list reaches past its column by the plate under the chosen line, so the words stay on the edge of the menu. */
-.lc-tiers { flex: none; display: flex; flex-direction: column; width: calc(272px + 2 * var(--space-4)); margin-inline: calc(-1 * var(--space-4)); }
+/* --- competitive: the four stakes, and the chosen one with buy-in and action --- */
+.lc-dock--competitive { display: flex; }
+.lc-tiers { flex: none; display: flex; flex-direction: column; }
 .lc-tier {
   position: relative;
   display: grid;
@@ -24,7 +23,6 @@
   align-content: center;
   align-items: center;
   gap: var(--space-odd-1) var(--space-6);
-  height: 40px;
   padding: 0 var(--space-4);
   background: none;
   border: 0;
@@ -39,7 +37,7 @@
 .lc-tier .kc-emblem { grid-area: mark; width: 20px; height: 20px; }
 .lc-tier.is-locked .kc-emblem { opacity: 0.45; }
 .lc-tier-lock { grid-area: lock; margin-left: calc(-1 * var(--space-2)); }
-/* One list with hairlines; the chosen line lies on a plate. */
+/* On a phone low on its side the stakes are one list with hairlines; the chosen line lies on a plate. */
 .lc-tiers:not(.rail) > .lc-tier::before {
   content: '';
   position: absolute;
@@ -60,20 +58,17 @@
 .lc-tier-blinds { grid-area: blinds; font-size: var(--text-note); font-weight: var(--weight-text); }
 .lc-lobby .lc-tier:focus-visible { outline-offset: -2px; }
 
-/* A phone held upright and a narrow window (CompetitiveLobby.tsx): the four stakes are one tall rail (rail.css), four
-   equal cells and the plate that glides to the chosen one. */
+/* Everywhere else (CompetitiveLobby.tsx) the four stakes are one tall rail (rail.css), four equal cells and the plate
+   that glides to the chosen one. */
 .lc-tiers.rail {
   flex-direction: row;
-  width: auto;
   height: auto;
-  margin-inline: 0;
   border-radius: var(--radius-window);
 }
 /* The emblem over the name, four times the same. */
 .lc-tiers.rail > .lc-tier {
   flex-direction: column;
   gap: var(--space-3);
-  height: auto;
   padding: var(--space-5) 0 var(--space-4);
   border-radius: var(--radius-sheet);
 }
@@ -83,7 +78,7 @@
 /* At the upper right of the emblem, so all four names stay in the middle of their cell. */
 .lc-tiers.rail .lc-tier-lock { position: absolute; top: var(--space-4); left: calc(50% + var(--space-6)); margin: 0; }
 
-.lc-hero { display: flex; flex-direction: column; gap: var(--space-8); min-width: 0; }
+.lc-hero { display: flex; flex-direction: column; min-width: 0; }
 .lc-hero-head { display: flex; align-items: baseline; gap: var(--space-odd-18); }
 .lc-hero-blinds {
   display: inline-flex;
@@ -99,7 +94,7 @@
 .lc-hero-slash { margin: 0 0.2em; font-family: var(--font-ui); font-weight: 300; color: var(--tier-accent); }
 .lc-hero-meta { margin: 0; font-size: var(--text-note); color: var(--ink-secondary); white-space: nowrap; }
 .lc-hero-meta .lc-num { font-size: var(--text-small); }
-.lc-hero-play { display: flex; align-items: center; gap: var(--space-odd-28); }
+.lc-hero-play { display: flex; }
 /* Public tables: sit down at one that runs, or look for a fresh one, in a rail; one honest status line beside it. */
 .lc-match { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--space-8); row-gap: var(--space-4); min-width: 0; }
 .lc-match-options { flex: 0 1 420px; }
@@ -114,12 +109,12 @@
 }
 .lc-match-status { margin: 0; font-size: var(--text-small); line-height: 16px; color: var(--ink-secondary); white-space: nowrap; }
 .lc-match-status.is-open { color: var(--ink-soft); white-space: normal; }
-.lc-hero-buyin { display: flex; align-items: center; gap: var(--space-odd-22); }
+.lc-hero-buyin { display: flex; align-items: center; }
 .lc-buyin-value { min-width: 96px; }
 .lc-buyin-number { font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--washi-bright); }
 .lc-buyin-value .lc-qty-unit { font-size: var(--text-mini); color: var(--ink-secondary); }
 /* One quiet line beside the stake (reload, floor after a winning exit, why a stake is locked): the block never jumps. */
-.lc-hero-note { flex: 1 1 0; min-width: 0; margin: 0; font-size: var(--text-note); line-height: 18px; text-align: right; text-wrap: balance; }
+.lc-hero-note { min-width: 0; margin: 0; font-size: var(--text-note); line-height: 18px; text-wrap: balance; }
 /* Where chips are bought the price and the question about it take this place in turn: room for two lines, so the tray
    does not jump between them. */
 .lc-hero-note.is-refill { min-height: 36px; }
@@ -129,7 +124,7 @@
 
 /* Tactile scale: a round hollow, a light drop on it, three stops. Not a browser range input. The track is the way of the
    drop's centre, the hollow reaches --scale-end further; fill and drop only move (--frac). */
-.lc-scale { --scale-end: var(--space-8); width: clamp(220px, 26vw, 360px); }
+.lc-scale { --scale-end: var(--space-8); }
 .lc-scale-track { position: relative; height: 28px; margin: 0 var(--scale-end); border-radius: var(--radius-round); cursor: pointer; touch-action: none; }
 .lc-scale-line {
   position: absolute;
@@ -287,9 +282,8 @@
 }
 .lc-text-btn:disabled { color: var(--lc-dim); text-decoration: none; cursor: default; }
 
-@media (max-width: 767px) {
-  .lc-dock-wrap { padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px)); }
-
+/* A narrow phone, upright or low on its side: the chosen stake stands in lines. */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (max-height: 520px) {
   .lc-dock--competitive { flex-direction: column; align-items: stretch; gap: var(--space-8); }
 
   .lc-hero { gap: var(--space-6); }
@@ -299,12 +293,30 @@
   .lc-hero-actions .lc-cta { flex: 1 1 auto; min-width: 0; padding: 0 var(--space-8); }
   .lc-hero-buyin { gap: var(--space-8); }
   .lc-buyin-value { min-width: 84px; }
-  .lc-scale { flex: 1 1 auto; width: auto; }
-  .lc-hero-note { flex: 1 1 100%; min-height: 18px; text-align: left; }
+  .lc-scale { flex: 1 1 auto; }
+  .lc-hero-note { flex: 1 1 100%; min-height: 18px; }
 }
 
-/* ============================================================================ the tray (phone held upright) */
-/* One pane of glass that floats above the foot of the screen and holds the task, Casual and Competitive alike. */
+/* A phone low on its side has no pane: the menu lies on the bare room. There its hollows (rails, stepper, fields, scale)
+   are a shade brighter than the room, not darker: brightness sets them off, no line. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-dock-wrap { --glass-well: var(--glass-chosen); }
+}
+
+/* ============================================================================ the pane of glass */
+/* It floats above the foot of the screen and holds the task, Casual and Competitive alike. */
+@media (min-height: 521px), (orientation: portrait) {
+  .lc-dock-wrap {
+    border-radius: var(--radius-float);
+    background: var(--glass-tray);
+    box-shadow: var(--shadow-glass-tray);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    pointer-events: auto;
+  }
+}
+
+/* --- a phone held upright --- */
 @media (max-width: 767px) and (orientation: portrait) {
   .lc-dock-wrap {
     --sheet-top: var(--space-9);
@@ -319,15 +331,9 @@
     padding-right: var(--pane-side);
     padding-top: var(--sheet-top);
     padding-bottom: var(--sheet-foot);
-    border-radius: var(--radius-float);
     /* Parallel to the round corners of the screen, where it has them. */
     border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
     border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
-    background: var(--glass-tray);
-    box-shadow: var(--shadow-glass-tray);
-    -webkit-backdrop-filter: var(--glass-blur);
-    backdrop-filter: var(--glass-blur);
-    pointer-events: auto;
   }
   /* A long step scrolls its own lines and never reaches the top, also not above an open keyboard (--keys,
      tableSetup.css). */
@@ -343,19 +349,69 @@
   .lc-dock-wrap { --pane-side: var(--space-4); }
 }
 
-/* Everywhere else the menu lies on the bare room. There its hollows (rails, stepper, fields, scale) are a shade
-   brighter than the room, not darker: brightness sets them off, no line. */
-@media (min-width: 768px), (orientation: landscape) {
-  .lc-dock-wrap { --glass-well: var(--glass-chosen); }
-}
+/* --- wide: the pane stands in the middle and is never wider than 1180px --- */
+@media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
+  .lc-lobby {
+    /* Read by the stage too (lobbyCraft.css): the table stands above the pane and the air under it. */
+    --float: var(--space-8);
+    --pane-bottom: max(var(--float), env(safe-area-inset-bottom, 0px));
+    /* The column of the main button, as wide in Casual as in Competitive: it stands in the same place in both. */
+    --pane-way: clamp(290px, 28vw, 320px);
+  }
+  .lc-dock-wrap {
+    left: max(var(--float), env(safe-area-inset-left, 0px), (100vw - 1180px) / 2);
+    right: max(var(--float), env(safe-area-inset-right, 0px), (100vw - 1180px) / 2);
+    bottom: var(--pane-bottom);
+    padding: var(--space-9) var(--space-10);
+  }
+  .lc-dock-wrap .lc-dock--casual { max-height: calc(var(--app-h) - var(--lobby-top, 64px) - 2 * var(--space-9) - var(--pane-bottom) - var(--space-8)); }
 
-/* Tablet: beside the stake list there is no room for figure, scale and action on one line. */
-@media (min-width: 768px) and (max-width: 1000px) and (orientation: portrait) {
-  .lc-hero { flex: 1 1 0; }
-  .lc-hero-head { flex-wrap: wrap; row-gap: var(--space-4); }
-  .lc-hero-note { flex: 1 1 100%; text-align: left; }
-  .lc-hero-note:empty { display: none; }
-  .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: var(--space-8); }
-  .lc-hero-buyin { flex: 1 1 100%; }
-  .lc-scale { flex: 1 1 auto; width: auto; }
+  /* Competitive is one grid: the wrappers step aside, their pieces take their places in its columns. */
+  .lc-dock--competitive { display: grid; column-gap: var(--space-6); }
+  .lc-dock--competitive :is(.lc-hero, .lc-hero-head, .lc-hero-play) { display: contents; }
+  /* What is being said (a left table, a refusal, the RP for chips) and the choice of the table each take a whole row
+     above the columns. An empty row has no height. */
+  .lc-hero > .lc-match-status,
+  .lc-hero > .lc-match { grid-column: 1 / -1; margin-bottom: var(--space-8); }
+  .lc-hero > .lc-match-status { grid-row: 1; }
+  .lc-hero > .lc-match { grid-row: 3; }
+  .lc-hero > .lc-match.lc-match--said { grid-row: 2; }
+  /* The blinds with what belongs to the stake beside them in two short lines, the quiet note over the button. */
+  .lc-hero-blinds,
+  .lc-hero-meta { grid-row: 5; align-self: center; }
+  .lc-hero-blinds { font-size: var(--text-display); }
+  .lc-hero-meta { max-width: 26ch; margin-right: var(--space-8); white-space: normal; text-wrap: balance; }
+  .lc-hero-note { grid-row: 5; align-self: start; }
+  .lc-hero-buyin { grid-row: 6; align-self: end; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-4) var(--space-8) 0 0; }
+  .lc-buyin-value { min-width: 84px; }
+  .lc-hero-buyin .lc-scale { flex: 1 1 148px; }
+  .lc-hero-actions { grid-row: 6; align-self: end; margin-top: var(--space-4); }
+  .lc-hero-actions .lc-cta { flex: 1 1 auto; min-width: 0; padding-inline: var(--space-8); line-height: 1.2; white-space: normal; text-wrap: balance; }
+  .lc-hero-actions .lc-ghost { padding-inline: var(--space-8); }
+  /* The cells of a tall rail: the lock stays at its emblem, which stands in the middle. */
+  .lc-tiers.rail .lc-tier-lock { top: calc(50% - var(--space-10)); }
+}
+@media (min-width: 1200px) and (min-height: 521px) {
+  .lc-lobby { --float: var(--space-10); }
+  .lc-hero-blinds { font-size: var(--text-figure); }
+}
+/* One row: the rail, the chosen stake with its buy-in, note and button. */
+@media (min-width: 1000px) and (min-height: 521px), (min-width: 1000px) and (orientation: portrait) {
+  .lc-dock--competitive { grid-template-columns: clamp(300px, 30vw, 390px) auto minmax(0, 1fr) var(--pane-way); }
+  .lc-tiers { grid-column: 1; grid-row: 5 / span 2; margin-right: var(--space-9); }
+  .lc-hero-blinds { grid-column: 2; }
+  .lc-hero-meta { grid-column: 3; }
+  .lc-hero-note { grid-column: 4; }
+  .lc-hero-buyin { grid-column: 2 / 4; }
+  .lc-hero-actions { grid-column: 4; }
+}
+/* Narrower: the rail across the whole width, the rest below it. */
+@media (max-width: 999px) and (min-width: 768px) and (min-height: 521px), (max-width: 999px) and (min-height: 521px) and (orientation: landscape) {
+  .lc-dock--competitive { grid-template-columns: auto minmax(0, 1fr) var(--pane-way); }
+  .lc-tiers { grid-column: 1 / -1; grid-row: 4; margin-bottom: var(--space-8); }
+  .lc-hero-blinds { grid-column: 1; }
+  .lc-hero-meta { grid-column: 2; }
+  .lc-hero-note { grid-column: 3; }
+  .lc-hero-buyin { grid-column: 1 / 3; }
+  .lc-hero-actions { grid-column: 3; }
 }

@@ -9,7 +9,7 @@ const MOST = 2;
 /** It comes a moment after the result it belongs to. */
 const AFTER_S = 0.35;
 
-/** Under "Du gewinnst": what this hand counted for. A challenge it completed comes first, with its RP. */
+/** With "Du gewinnst": what this hand counted for. A challenge it completed comes first, with its RP. */
 export default function ChallengeNote({ steps }: { steps: ChallengeStep[] }) {
   const reduce = useReducedMotion();
   const shown = [...steps].sort((a, b) => b.rp - a.rp).slice(0, MOST);
