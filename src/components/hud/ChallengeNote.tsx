@@ -22,7 +22,7 @@ export default function ChallengeNote({ steps }: { steps: ChallengeStep[] }) {
     >
       {shown.map((s) => (
         <li key={s.name}>
-          {s.name}{' '}
+          <span className="kyoto-challenge-name">{s.name}</span>{' '}
           <span className="kyoto-challenge-count">
             {fmtInt(s.count)}/{fmtInt(s.goal)}
           </span>

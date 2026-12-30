@@ -24,6 +24,8 @@ interface Banner {
   /** One line. Where it does not fit, the parts at the end drop out, the first one always stays. */
   parts: string[];
   tone: 'quiet' | 'hero' | 'phase' | 'result';
+  /** The own turn said in fewer words, for a phone line without room for the whole sentence. Only seen, never read out. */
+  short?: string;
 }
 
 const LOST: Banner = { key: 'lost', parts: ['Verbinde neu …'], tone: 'quiet' };
@@ -45,12 +47,12 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
   }
   if (state.discard && !state.isPaused) {
     const mine = mySeatIndex !== null ? state.seats[mySeatIndex] : null;
-    if (mine?.threeCards) return { key: `hero-discard-${state.handId}`, parts: ['Leg eine Karte weg'], tone: 'hero' };
+    if (mine?.threeCards) return { key: `hero-discard-${state.handId}`, parts: ['Leg eine Karte weg'], short: 'Karte weg', tone: 'hero' };
     return { key: `opp-discard-${state.handId}`, parts: ['Alle legen eine Karte weg'], tone: 'quiet' };
   }
   if (state.twiceOffer && !state.isPaused) {
     const mine = mySeatIndex !== null ? state.seats[mySeatIndex] : null;
-    if (mine && state.twiceOffer.waiting.includes(mine.playerId)) return { key: `hero-twice-${state.handId}`, parts: ['Zweimal austeilen?'], tone: 'hero' };
+    if (mine && state.twiceOffer.waiting.includes(mine.playerId)) return { key: `hero-twice-${state.handId}`, parts: ['Zweimal austeilen?'], short: 'Zweimal?', tone: 'hero' };
     return { key: `opp-twice-${state.handId}`, parts: ['Zweimal austeilen?'], tone: 'quiet' };
   }
   if (state.twice && state.street !== 'showdown') {
@@ -68,7 +70,7 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
   if (active === null || state.isPaused) return null;
   const seat = state.seats[active];
   if (!seat) return null;
-  if (active === mySeatIndex) return { key: `hero-${state.handId}-${state.actionSeq}`, parts: ['Du bist am Zug'], tone: 'hero' };
+  if (active === mySeatIndex) return { key: `hero-${state.handId}-${state.actionSeq}`, parts: ['Du bist am Zug'], short: 'Dein Zug', tone: 'hero' };
   return { key: `opp-${seat.playerId}`, parts: [seat.name, ' ist am Zug'], tone: 'quiet' };
 }
 
@@ -91,7 +93,7 @@ export default function TurnBanner({ state, mySeatIndex, lost, showPause = false
             // The hero key stays constant during the hero's turn so the pulse never restarts mid-turn.
             key={hero ? 'hero' : b.key}
             aria-hidden
-            className={`kyoto-turn-text is-${b.tone}`}
+            className={`kyoto-turn-text is-${b.tone}${hero && b.parts[0].length > 14 ? ' is-wordy' : ''}`}
             data-qa={b.tone === 'result' ? 'winner-line' : 'turn-banner'}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -99,7 +101,7 @@ export default function TurnBanner({ state, mySeatIndex, lost, showPause = false
             transition={{ duration: reduce ? DUR.still : DUR.base, ease: 'easeOut' }}
           >
             {b.parts.map((part) => (
-              <span key={part} className={hero ? 'kyoto-hero-turn-pulse' : undefined}>{part}</span>
+              <span key={part} className={hero ? 'kyoto-hero-turn-pulse' : undefined} data-short={b.short}>{part}</span>
             ))}
           </motion.div>
         )}

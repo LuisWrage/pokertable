@@ -46,16 +46,23 @@
   .lc-hero-head { flex-wrap: wrap; row-gap: var(--space-4); }
   .lc-hero-note { flex: 1 1 100%; text-align: left; }
   .lc-hero-note:empty { display: none; }
-  .lc-hero-play { flex-direction: row; align-items: center; gap: var(--space-8); }
-  .lc-hero-buyin { flex: 1 1 auto; gap: var(--space-9); min-width: 0; }
+  /* Two columns that never lie on each other: the buy-in keeps at least its number and three stops, the buttons take
+     what is left and break their words where that is little. Their lower edge stays where it is. */
+  .lc-hero-play { display: grid; grid-template-columns: minmax(min-content, 1fr) auto; align-items: end; gap: var(--space-8); }
+  .lc-hero-buyin { gap: var(--space-6); }
   .lc-buyin-value { min-width: 84px; }
-  .lc-scale { flex: 1 1 168px; width: auto; min-width: 168px; }
-  .lc-hero-play .lc-cta { flex: none; min-width: 148px; }
+  .lc-scale { flex: 1 1 0; width: auto; min-width: 148px; }
+  .lc-hero-play .lc-cta { flex: none; min-width: 148px; padding-inline: var(--space-8); line-height: 1.2; white-space: normal; text-wrap: balance; }
+}
+@media (max-height: 520px) and (orientation: landscape) and (min-width: 761px) {
+  /* The question before chips are bought brings a second button: it stands above the first, the scale keeps its width. */
+  .lc-hero-actions { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+  .lc-hero-actions .lc-ghost { height: 44px; }
 }
 @media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
   /* Narrow landscape: the scale gets the whole line, the action its own line below. */
-  .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: var(--space-3) var(--space-8); }
-  .lc-hero-buyin { flex: 1 1 100%; }
+  .lc-hero-play { grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
+  .lc-hero-actions { justify-self: end; }
 }
 
 /* --- Atelier: equip shelves (card back, stool frame) and sets, rows that stand free in the room --- */

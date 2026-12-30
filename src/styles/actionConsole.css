@@ -319,15 +319,20 @@
 .kyoto-pre--whisper {
   display: block;
   padding: var(--space-4) var(--space-8);
+  color: var(--washi-soft);
+  font-size: var(--text-mini);
+  letter-spacing: var(--track-wide);
+}
+/* Over the desktop table it lies in a plate of glass. In the action column it is plain text, as on the upright phone:
+   there a capsule in that place is a button. */
+.kyoto-pre--whisper:not(.is-column) {
   border-radius: var(--radius-window);
   background: var(--glass);
   box-shadow: var(--shadow-glass);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  color: var(--washi-soft);
-  font-size: var(--text-mini);
-  letter-spacing: var(--track-wide);
 }
+.kyoto-pre--whisper.is-column { font-size: var(--text-note); letter-spacing: 0; text-shadow: var(--text-shadow-soft); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-pre-toggle { transition: none; }
 }

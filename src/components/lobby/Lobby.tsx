@@ -16,6 +16,7 @@ import CompetitiveSummaryModal from '../competitive/CompetitiveSummaryModal';
 import type { SocialNoticesProps } from '../social/SocialNotices';
 import { togglePlayer, type OpenPlayer } from '../../social/openPlayer';
 import { useSocial } from '../../social/socialStore';
+import ErrorBoundary from '../common/ErrorBoundary';
 import AccountGate from './AccountGate';
 import CasualDock from './CasualDock';
 import { renameAccount, useAccount } from '../../account/accountStore';
@@ -52,6 +53,25 @@ function ViewOnItsWay({ view }: { view: LobbyView }) {
           <p className="lc-sheet-sub" role="status">Wird geladen</p>
         </div>
       </header>
+    </section>
+  );
+}
+
+/** A reading view that could not be fetched or drawn: the lobby around it stays, a new load is the way on. */
+function ViewFailed({ view }: { view: LobbyView }) {
+  return (
+    <section className="lc-sheet" aria-label={viewName(view)} data-qa="view-failed">
+      <header className="lc-sheet-head">
+        <div className="lc-sheet-heading">
+          <h2 className="lc-sheet-title">{viewName(view)}</h2>
+          <p className="lc-sheet-sub" role="alert">Das hat nicht geladen.</p>
+        </div>
+      </header>
+      <div>
+        <button type="button" className="lc-ghost" onClick={() => window.location.reload()}>
+          Neu laden
+        </button>
+      </div>
     </section>
   );
 }
@@ -238,13 +258,16 @@ export default function Lobby({ navigate }: Props) {
             text="Melde dich an, dann findet ihr euch wieder, ladet euch an einen Tisch ein und seht, wie ihr spielt."
           />
         )}
-        <Suspense fallback={<ViewOnItsWay view={view} />}>
-          {signedIn && view === 'freunde' && <FriendsView navigate={navigate} onOpenPlayer={openPlayer} onRanking={() => setView('rangliste')} />}
-          {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
-          {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
-          {view === 'shop' && <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />}
-          {view === 'konto' && <AccountSheet />}
-        </Suspense>
+        {/* A view that does not arrive takes only its own place, and another view starts afresh. */}
+        <ErrorBoundary key={view} instead={isTableView(view) ? null : <ViewFailed view={view} />}>
+          <Suspense fallback={<ViewOnItsWay view={view} />}>
+            {signedIn && view === 'freunde' && <FriendsView navigate={navigate} onOpenPlayer={openPlayer} onRanking={() => setView('rangliste')} />}
+            {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
+            {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
+            {view === 'shop' && <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />}
+            {view === 'konto' && <AccountSheet />}
+          </Suspense>
+        </ErrorBoundary>
       </main>
 
       {/* Both consoles stay mounted, so a half-configured table or an invite link survives a look at the shop. A guest
@@ -268,9 +291,11 @@ export default function Lobby({ navigate }: Props) {
         </div>
       </div>
 
-      <Suspense fallback={null}>
-        {player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} lobby={{ onSignIn: () => setView('konto'), navigate }} />}
-      </Suspense>
+      <ErrorBoundary key={player?.id ?? 'no-player'} instead={null}>
+        <Suspense fallback={null}>
+          {player && <PlayerWindow key={player.id} {...player} onClose={closePlayer} keepClear={KEEP_CLEAR} lobby={{ onSignIn: () => setView('konto'), navigate }} />}
+        </Suspense>
+      </ErrorBoundary>
       {signedIn && !summary && (
         <div className="lc-notices" aria-live="polite">
           <Suspense fallback={null}>

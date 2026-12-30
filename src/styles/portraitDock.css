@@ -240,6 +240,15 @@
   .m-dock.has-presets .m-raise-presets { --size-rail: 44px; display: flex; }
   .m-dock.has-presets :is(.m-raise-amount, .m-raise-close, .m-step, .m-raise-more) { display: none; }
 }
+/* The narrowest of them: "Schnellwahl" gives way and the amount steps its type down, so it stands free between the two
+   steps also with seven figures. */
+@media (max-height: 600px) and (max-width: 359px) {
+  .m-raise-more { padding: 0 var(--space-3); font-size: var(--text-note); }
+  .m-raise-amount { font-size: var(--text-title); }
+  .m-raise-amount.is-mid { font-size: var(--text-field); }
+  .m-raise-amount.is-long { font-size: var(--text-note); }
+  .m-raise-amount.is-xlong { font-size: var(--text-mini); }
+}
 
 /* The last seconds of the own turn: half a minute more, in the free corner beside the own stool. With the amount
    tray open it goes up with the table. */

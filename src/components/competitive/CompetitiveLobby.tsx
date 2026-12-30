@@ -223,7 +223,18 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
               </span>
               {reason && (
                 <span className="lc-tier-need">
-                  Ab {reason === 'rp' ? <Qty value={fmtInt(t.unlockRp)} unit="RP" /> : <Qty value={fmtInt(minFor(t))} unit="Chips" />}
+                  Ab{' '}
+                  {reason === 'rp' ? (
+                    <Qty value={fmtInt(t.unlockRp)} unit="RP" />
+                  ) : rail ? (
+                    // A cell of the rail is too narrow for the word: it is only read out.
+                    <>
+                      <span className="lc-num">{fmtInt(minFor(t))}</span>
+                      <span className="lc-visually-hidden"> Chips</span>
+                    </>
+                  ) : (
+                    <Qty value={fmtInt(minFor(t))} unit="Chips" />
+                  )}
                 </span>
               )}
             </button>

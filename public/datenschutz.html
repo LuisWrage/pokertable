@@ -15,8 +15,11 @@
       p, ul { margin: 0 0 12px; }
       ul { padding-left: 20px; }
       a { color: #eae2d2; text-underline-offset: 3px; }
-      .back { display: inline-flex; align-items: center; min-height: 44px; }
-      a:focus-visible { outline: 1px solid #eae2d2; outline-offset: 3px; }
+      /* The way back is a quiet capsule, not a word with a line under it. */
+      .back { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); color: #f4eee5; font-weight: 600; text-decoration: none; -webkit-tap-highlight-color: transparent; transition: background-color 90ms ease, transform 90ms ease; }
+      @media (hover: hover) { .back:hover { background: rgba(255, 255, 255, 0.145); } }
+      .back:active { background: rgba(255, 255, 255, 0.06); transform: scale(0.97); }
+      a:focus-visible { outline: 2px solid #f4eee5; outline-offset: 3px; }
       .stand { color: #9099a8; font-size: 13px; }
     </style>
   </head>

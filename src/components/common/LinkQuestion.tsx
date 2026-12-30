@@ -22,11 +22,11 @@ function Question({ toTable, onGo, onStay }: QuestionProps) {
         <h2 className="hud-modal-title" id={titleId}>{toTable ? 'Zum anderen Tisch wechseln?' : 'Diesen Tisch verlassen?'}</h2>
         <p className="hud-note">Der Link führt von diesem Tisch weg. Eine laufende Hand geht ohne dich weiter.</p>
         <div className="hud-btn-row">
-          <button type="button" className="hud-btn hud-btn--call" onClick={onGo}>
-            {toTable ? 'Wechseln' : 'Link öffnen'}
-          </button>
           <button type="button" className="hud-btn hud-btn--quiet" onClick={onStay}>
             Hier bleiben
+          </button>
+          <button type="button" className="hud-btn hud-btn--call" onClick={onGo}>
+            {toTable ? 'Wechseln' : 'Link öffnen'}
           </button>
         </div>
       </motion.div>

@@ -35,7 +35,8 @@ function League({ rp, league }: Pick<Friend, 'rp' | 'league'>) {
 
 interface RowProps extends Pick<Friend, 'id' | 'name' | 'rp' | 'league'> {
   sub: ReactNode;
-  onOpen: OpenRow;
+  /** Missing: there is no window to open yet. */
+  onOpen?: OpenRow;
   /** Gets the state of its own row: one request at a time. */
   children: (ask: (what: () => Promise<SocialProblem | null>) => void, busy: boolean) => ReactNode;
 }
@@ -46,7 +47,7 @@ function Row({ id, name, rp, league, sub, onOpen, children }: RowProps) {
   return (
     <li className="friend-row" data-qa="friend-row">
       <span className="friend-who">
-        <PlayerName name={name} className="friend-name" onOpen={(from) => onOpen(id, { friend: id }, name, from)} />
+        <PlayerName name={name} className="friend-name" onOpen={onOpen && ((from) => onOpen(id, { friend: id }, name, from))} />
         {problem ? (
           <span className="friend-sub is-problem" role="alert">
             {problem}
@@ -225,7 +226,7 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
           {asked.length > 0 && (
             <ul className="friends-group" aria-label="Gesendete Anfragen">
               {asked.map((r) => (
-                <Row key={r.id || r.name} id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Anfrage gesendet" onOpen={open}>
+                <Row key={r.id || r.name} id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Anfrage gesendet" onOpen={r.id ? open : undefined}>
                   {(ask, busy) => (
                     // Without an id the request is still on its way to the server.
                     <button type="button" className="friend-btn is-quiet" disabled={busy || !r.id} onClick={() => ask(() => social.removeFriend(r.id))}>

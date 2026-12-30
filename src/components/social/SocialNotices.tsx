@@ -47,11 +47,11 @@ function LinePlate({ line, navigate }: { line: Line; navigate: Navigate }) {
     <Plate text={noteText(note)} qa={`note-${note.kind}`} ms={note.table ? PLATE_MS : LINE_MS} onGone={drop}>
       {note.table && (
         <>
-          <button type="button" className="friend-btn" data-qa="note-follow" onClick={() => { drop(); goToParty(note.table!, navigate); }}>
-            Mitkommen
-          </button>
           <button type="button" className="friend-btn is-quiet" onClick={drop}>
             Hier bleiben
+          </button>
+          <button type="button" className="friend-btn" data-qa="note-follow" onClick={() => { drop(); goToParty(note.table!, navigate); }}>
+            Mitkommen
           </button>
         </>
       )}
@@ -64,11 +64,11 @@ function RequestPlate({ request }: { request: FriendRequest }) {
   const answer = (yes: boolean) => void run(() => social.answerFriend(request.id, yes));
   return (
     <Plate text={problem ?? `${request.name} möchte mit dir befreundet sein.`} qa="notice-request" ms={PLATE_MS} onGone={() => notices.putAside(request.id)}>
-      <button type="button" className="friend-btn" data-qa="notice-yes" disabled={busy} onClick={() => answer(true)}>
-        Annehmen
-      </button>
       <button type="button" className="friend-btn is-quiet" data-qa="notice-no" disabled={busy} onClick={() => answer(false)}>
         Ablehnen
+      </button>
+      <button type="button" className="friend-btn" data-qa="notice-yes" disabled={busy} onClick={() => answer(true)}>
+        Annehmen
       </button>
     </Plate>
   );
@@ -78,11 +78,11 @@ function InvitePlate({ invite, navigate, atTable, onJoined }: { invite: PartyInv
   const accept = useAcceptInvite(invite, navigate, onJoined);
   return (
     <Plate text={accept.problem ?? inviteText(invite)} qa="notice-invite" ms={atTable ? PLATE_MS * 2 : undefined} onGone={() => notices.putAside(invite.id)}>
-      <button type="button" className="friend-btn" data-qa="notice-yes" disabled={accept.busy} onClick={() => accept.answer(true)}>
-        Annehmen
-      </button>
       <button type="button" className="friend-btn is-quiet" data-qa="notice-no" disabled={accept.busy} onClick={() => accept.answer(false)}>
         Ablehnen
+      </button>
+      <button type="button" className="friend-btn" data-qa="notice-yes" disabled={accept.busy} onClick={() => accept.answer(true)}>
+        Annehmen
       </button>
     </Plate>
   );

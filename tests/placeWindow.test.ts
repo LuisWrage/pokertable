@@ -40,6 +40,14 @@ describe('the window of a player', () => {
     }
   });
 
+  it('stays below the rail of views wherever it fits there, and else covers it rather than run over the edge', () => {
+    const row = at(16, 535, 360, 30);
+    expect(placeWindow(row, SIZE, { width: 393, height: 852 }, [], undefined, 149).top).toBe(159);
+    const flat = placeWindow(at(60, 200, 80, 30), { width: 452, height: 360 }, { width: 852, height: 393 }, [], undefined, 45);
+    expect(flat.top).toBeGreaterThanOrEqual(10);
+    expect(flat.top + 360).toBeLessThanOrEqual(393 - 10);
+  });
+
   it('leaves the own cards, the buttons and the top line of a phone free, wherever the stool is', () => {
     const cards: Zone = { ...at(125, 450, 145, 105), weight: 6 };
     const dock: Zone = { ...at(0, 632, 393, 70), weight: 8 };

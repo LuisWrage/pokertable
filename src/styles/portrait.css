@@ -155,21 +155,60 @@ html:has(.m-room) body {
   .m-icon, .m-hud-blinds { transition: none; }
 }
 /* The shared turn banner sits in the HUD line instead of floating. */
-.m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; min-width: 0; }
+.m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; flex-direction: column; min-width: 0; }
+.m-hud .kyoto-turn-banner-slot > .kyoto-turn-text { max-width: 100%; }
+/* With what the hand counted for under it, the result gives up its air above and below: both stand in the 44px. */
+.m-hud .kyoto-turn-banner-slot:has(.kyoto-challenge-note) > .kyoto-turn-text { height: calc(1.2em + 4px); padding-block: var(--space-1); }
 /* One line between the buttons, with air at its ends for the pulse of the own turn: a part without room falls to the next line, and that one is cut off. */
-.m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: var(--space-6); min-width: 0; height: calc(1.2em + 12px); padding: var(--space-3) var(--space-4); overflow: hidden; }
+.m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: var(--space-6); min-width: 0; height: calc(1.2em + 8px); padding: var(--space-2) var(--space-4); overflow: hidden; }
 .m-hud .kyoto-turn-text > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .m-hud .kyoto-turn-text > .kyoto-hero-turn-pulse { overflow: visible; }
 .m-hud .kyoto-turn-text.is-hero,
 .m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-lead); font-weight: var(--weight-title); }
 /* The own turn is as large as the blinds beside it; a name in "... ist am Zug" needs the smaller step. */
 .m-hud .kyoto-turn-text.is-hero { font-size: var(--text-name); }
-@media (max-width: 359px) {
-  .m-hud .kyoto-turn-text.is-hero { padding-inline: 0; font-size: var(--text-small); }
+/* The own turn is never cut. Its column is as wide as the whole sentence at full size (--m-mid), or what the two
+   capsules leave of that, so the line can ask how much room it has: first it steps its type down, then it says the same
+   in fewer words (data-short). */
+.m-hud:has(.kyoto-turn-text.is-hero) { --m-mid: 140px; grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--m-mid)) minmax(max-content, 1fr); }
+.m-hud:has(.kyoto-turn-text.is-hero.is-wordy) { --m-mid: 172px; }
+.m-hud-mid:has(.kyoto-turn-text.is-hero) { container: hud-mid / inline-size; }
+@container hud-mid (max-width: 179.9px) {
+  /* A sentence as wide as its column stays in the middle of it, the pulse swells into the padding on both sides. */
+  .m-hud .kyoto-turn-text.is-hero { padding-inline: var(--space-2); }
+  .m-hud .kyoto-turn-text.is-hero > span { max-width: none; }
 }
-/* Between the two capsules of a narrow phone "Benedikt ist am Zug" still stands in one line. */
+@container hud-mid (max-width: 131.9px) {
+  .m-hud .kyoto-turn-text.is-hero { font-size: var(--text-lead); }
+}
+@container hud-mid (max-width: 115.9px) {
+  .m-hud .kyoto-turn-text.is-hero { font-size: var(--text-small); }
+}
+@container hud-mid (max-width: 93.9px) {
+  .m-hud .kyoto-turn-text.is-hero { font-size: var(--text-lead); }
+  .m-hud .kyoto-turn-text.is-hero > span { font-size: 0; }
+  .m-hud .kyoto-turn-text.is-hero > span::after { content: attr(data-short); font-size: var(--text-lead); }
+}
+@container hud-mid (max-width: 69.9px) {
+  .m-hud .kyoto-turn-text.is-hero > span::after { font-size: var(--text-note); }
+}
+/* The longer sentences of the own turn give way earlier. */
+@container hud-mid (max-width: 163.9px) {
+  .m-hud .kyoto-turn-text.is-hero.is-wordy { font-size: var(--text-note); }
+}
+@container hud-mid (max-width: 127.9px) {
+  .m-hud .kyoto-turn-text.is-hero.is-wordy { font-size: var(--text-lead); }
+  .m-hud .kyoto-turn-text.is-hero.is-wordy > span { font-size: 0; }
+  .m-hud .kyoto-turn-text.is-hero.is-wordy > span::after { content: attr(data-short); font-size: var(--text-lead); }
+}
+@container hud-mid (max-width: 83.9px) {
+  .m-hud .kyoto-turn-text.is-hero.is-wordy > span::after { font-size: var(--text-note); }
+}
+/* Between the two capsules of a narrow phone "Benedikt ist am Zug" still stands in one line, and a capsule with long
+   blinds gives way to the line beside it. */
 @media (max-width: 389px) {
   .m-hud .kyoto-turn-text.is-quiet { padding-inline: var(--space-2); font-size: var(--text-note); }
+  .m-hud-blinds.is-long { padding: 0 var(--space-2); font-size: var(--text-mini); }
 }
 .m-hud .kyoto-turn-text.is-phase,
 .m-hud .kyoto-turn-text.is-result { font-size: var(--text-note); }

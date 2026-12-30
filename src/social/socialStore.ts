@@ -57,6 +57,8 @@ export function createSocial({ ask, connect }: Deps) {
   /** The lists as the server last told them, without any guess. */
   let known: SocialState = NOBODY;
   const guesses = new Set<Guess>();
+  /** The step behind `refused`: a later state may show that it worked after all. */
+  let doubted: Guess | null = null;
   let line: LiveLine | null = null;
   let place: SocialHello['place'] = 'lobby';
   /** Code of the table the player sits at. */
@@ -71,7 +73,9 @@ export function createSocial({ ask, connect }: Deps) {
   const show = (more: Partial<Social> = {}) => set({ ...social, ...[...guesses].reduce((state, guess) => guess.on(state), known), ...more });
   const take = (state: SocialState) => {
     known = state;
-    show({ ready: true, failed: false });
+    const done = !!doubted && doubted.on(state) === state;
+    if (done) doubted = null;
+    show({ ready: true, failed: false, ...(done ? { refused: null } : {}) });
   };
   const hello = () => line?.say({ type: 'place', place, ...(place === 'table' && table ? { table } : {}) });
 
@@ -79,7 +83,10 @@ export function createSocial({ ask, connect }: Deps) {
   async function act(what: string, body: object = {}, more?: (answer: unknown) => void, guess?: Guess): Promise<SocialProblem | null> {
     const asking = line;
     if (guess) guesses.add(guess);
-    if (guess || social.refused) show({ refused: null });
+    if (guess || social.refused) {
+      doubted = null;
+      show({ refused: null });
+    }
     const answer = await ask(`/api/social/${what}`, { method: 'POST', body });
     // Signed out in the meantime: the answer belongs to somebody else's page.
     if (asking && line !== asking) return null;
@@ -90,7 +97,15 @@ export function createSocial({ ask, connect }: Deps) {
       return null;
     }
     const problem = answer.kind === 'limited' ? 'RATE_LIMITED' : answer.kind === 'refused' ? answer.code ?? 'REFUSED' : 'UNREACHABLE';
-    if (guess) show({ refused: { name: guess.name, problem } });
+    if (guess) {
+      // Only the answer got lost, and the server has shown the step in the meantime: it worked.
+      if (answer.kind === 'unreachable' && guess.on(known) === known) {
+        show();
+        return null;
+      }
+      doubted = guess;
+      show({ refused: { name: guess.name, problem } });
+    }
     return problem;
   }
 
@@ -116,7 +131,10 @@ export function createSocial({ ask, connect }: Deps) {
   function ends(id: string): Guess | undefined {
     const person = [...social.friends, ...social.asked].find((p) => p.id === id);
     if (!person) return;
-    return { name: person.name, on: (s) => ({ ...s, friends: s.friends.filter((p) => p.id !== id), asked: s.asked.filter((p) => p.id !== id) }) };
+    return {
+      name: person.name,
+      on: (s) => ([...s.friends, ...s.asked].some((p) => p.id === id) ? { ...s, friends: s.friends.filter((p) => p.id !== id), asked: s.asked.filter((p) => p.id !== id) } : s),
+    };
   }
 
   return {
@@ -147,6 +165,7 @@ export function createSocial({ ask, connect }: Deps) {
       line = null;
       known = NOBODY;
       guesses.clear();
+      doubted = null;
       set(ALONE);
     },
     /** After the lists could not be loaded: asks for them once, and wakes the live line. */

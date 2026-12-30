@@ -53,11 +53,11 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
         </label>
         {problem && <p className="hud-error" role="alert">{problem} Wähle einen anderen Namen.</p>}
         <div className="hud-btn-row">
-          <button type="submit" className="hud-btn hud-btn--call" disabled={!valid}>
-            Platz nehmen
-          </button>
           <button type="button" className="hud-btn hud-btn--quiet" onClick={onCancel}>
             Abbrechen
+          </button>
+          <button type="submit" className="hud-btn hud-btn--call" disabled={!valid}>
+            Platz nehmen
           </button>
         </div>
       </motion.form>

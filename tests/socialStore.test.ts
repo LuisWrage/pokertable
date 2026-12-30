@@ -121,6 +121,51 @@ describe('a friendship step', () => {
   });
 });
 
+describe('a step whose answer got lost', () => {
+  const lost: ServerAnswer = { kind: 'unreachable' };
+
+  it('is said until the server shows that it worked', async () => {
+    const { social, brings } = setup(lost);
+    social.start();
+    brings({ friends: [friend('f')] });
+    expect(await social.removeFriend('f')).toBe('UNREACHABLE');
+    expect(social.get().refused).toEqual({ name: 'Name f', problem: 'UNREACHABLE' });
+    brings({ friends: [friend('f')] });
+    expect(social.get().refused).toEqual({ name: 'Name f', problem: 'UNREACHABLE' });
+    brings({});
+    expect(social.get().refused).toBeNull();
+    // Forgotten for good: the same state as before the step does not bring the message back.
+    brings({ friends: [friend('f')] });
+    expect(social.get()).toMatchObject({ friends: [{ id: 'f' }], refused: null });
+  });
+
+  it('counts the same for a request sent and a request accepted', async () => {
+    const { social, brings } = setup(lost);
+    social.start();
+    await social.askFriend({ season: 'Kenji' }, 'Kenji');
+    expect(social.get().refused?.name).toBe('Kenji');
+    brings({ asked: [{ ...request('k'), name: 'Kenji' }] });
+    expect(social.get().refused).toBeNull();
+    brings({ requests: [request('a')] });
+    await social.answerFriend('a', true);
+    expect(social.get().refused?.name).toBe('Name a');
+    brings({ friends: [friend('a')] });
+    expect(social.get().refused).toBeNull();
+  });
+
+  it('did work when the server has shown it before the answer was given up', async () => {
+    const reply = later();
+    const { social, brings } = setup(reply.promise);
+    social.start();
+    brings({ friends: [friend('f')] });
+    const removed = social.removeFriend('f');
+    brings({});
+    reply.answer(lost);
+    expect(await removed).toBeNull();
+    expect(social.get().refused).toBeNull();
+  });
+});
+
 describe('a list that did not come', () => {
   it('is said, can be asked for again, and is forgotten once it is there', async () => {
     const { social, line } = setup({ kind: 'unreachable' });

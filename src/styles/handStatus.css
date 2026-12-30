@@ -73,6 +73,18 @@
   .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: var(--space-7); translate: none; }
   .kyoto-hud-head .kyoto-challenge-note li + li { display: none; }
 }
+/* Phone upright: the capsules of the top line end where the top stool begins, so nothing fits under them. The note is
+   the second line of the status zone, under the result, plain, a long name ending in an ellipsis. Two parts take turns
+   in that line. */
+.m-hud .kyoto-challenge-note { position: static; display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; padding: 0; translate: none; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: var(--text-small); text-shadow: var(--text-shadow-strong); }
+.m-hud .kyoto-challenge-note li { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.m-hud .kyoto-challenge-note li { grid-area: 1 / 1; justify-content: center; }
+.m-hud .kyoto-challenge-note li + li { margin: 0; padding: 0; border: 0; line-height: inherit; animation: kyoto-part-comes var(--dur-slow) var(--ease-glide) var(--dur-breath) backwards; }
+.m-hud .kyoto-challenge-note li:not(:last-child) { animation: kyoto-part-goes var(--dur-slow) var(--ease-glide) var(--dur-breath) forwards; }
+@keyframes kyoto-part-comes { from { opacity: 0; } }
+@keyframes kyoto-part-goes { to { opacity: 0; } }
+.m-hud .kyoto-challenge-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.m-hud .kyoto-challenge-rp { margin-left: var(--space-1); }
 .kyoto-challenge-count { font-family: var(--font-figure); font-size: var(--text-small); }
 .kyoto-challenge-rp { margin-left: var(--space-3); font-weight: var(--weight-strong); color: color-mix(in srgb, var(--glow-win-bright) 70%, var(--white)); }
 @media (prefers-reduced-motion: reduce) {

@@ -40,7 +40,8 @@ export function useAsk(name: string) {
     setBusy(true);
     const failed = await ask();
     setBusy(false);
-    setProblem(failed && problemText(failed, name));
+    // What the store remembers is said from there only, so it goes once the server shows that the step worked.
+    setProblem(failed && social.get().refused?.name !== name ? problemText(failed, name) : null);
     feel(failed ? 'no' : 'place');
     return !failed;
   };
@@ -93,11 +94,12 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     said = `${name} wirklich entfernen?`;
     buttons = (
       <>
-        <button type="button" className="friend-btn is-quiet is-danger" data-qa="friend-remove-yes" disabled={busy} onClick={() => void run(() => social.removeFriend(id)).then(close)}>
-          Entfernen
-        </button>
-        <button type="button" className="friend-btn is-quiet" onClick={() => setStep(null)}>
+        <button type="button" className="friend-btn is-quiet" autoFocus onClick={() => setStep(null)}>
           Behalten
+        </button>
+        {/* It stands where "Freund entfernen" was: the second tap of a double tap (`detail` 2) removes nobody. */}
+        <button type="button" className="friend-btn is-quiet is-danger" data-qa="friend-remove-yes" disabled={busy} onClick={(e) => { if (e.detail < 2) void run(() => social.removeFriend(id)).then(close); }}>
+          Entfernen
         </button>
       </>
     );
@@ -111,7 +113,8 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
   } else if (relation === 'asked') {
     said = 'Du hast eine Anfrage gesendet.';
     buttons = (
-      <button type="button" className="friend-btn is-quiet" data-qa="friend-withdraw" disabled={busy} onClick={() => void run(() => social.removeFriend(id))}>
+      // Without an id the request is still on its way to the server.
+      <button type="button" className="friend-btn is-quiet" data-qa="friend-withdraw" disabled={busy || !id} onClick={() => void run(() => social.removeFriend(id))}>
         Zurückziehen
       </button>
     );
@@ -119,11 +122,11 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     said = `${name} möchte mit dir befreundet sein.`;
     buttons = (
       <>
-        <button type="button" className="friend-btn" data-qa="friend-yes" disabled={busy} onClick={() => void run(() => social.answerFriend(id, true))}>
-          Annehmen
-        </button>
         <button type="button" className="friend-btn is-quiet" data-qa="friend-no" disabled={busy} onClick={() => void run(() => social.answerFriend(id, false))}>
           Ablehnen
+        </button>
+        <button type="button" className="friend-btn" data-qa="friend-yes" disabled={busy} onClick={() => void run(() => social.answerFriend(id, true))}>
+          Annehmen
         </button>
       </>
     );
@@ -139,11 +142,11 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     ) : (
       free && (
         <>
-          <button type="button" className="friend-btn" data-qa="friend-invite" disabled={busy} onClick={() => void run(() => social.invite(id)).then(close)}>
-            Einladen
-          </button>
           <button type="button" className="friend-btn is-quiet" data-qa="friend-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => void run(() => social.invite(id, { duel: true })).then(close)}>
             Herausfordern
+          </button>
+          <button type="button" className="friend-btn" data-qa="friend-invite" disabled={busy} onClick={() => void run(() => social.invite(id)).then(close)}>
+            Einladen
           </button>
         </>
       )

@@ -45,11 +45,11 @@ export default function PasswordGate({ prompt, onSubmit, onLobby }: Props) {
         </label>
         {note && <p className="hud-error" role="alert">{note}</p>}
         <div className="hud-btn-row">
-          <button type="submit" className="hud-btn hud-btn--call" disabled={checking || password.length === 0} aria-busy={checking}>
-            {checking ? 'Wird geprüft …' : 'Beitreten'}
-          </button>
           <button type="button" className="hud-btn hud-btn--quiet" onClick={onLobby}>
             Zur Lobby
+          </button>
+          <button type="submit" className="hud-btn hud-btn--call" disabled={checking || password.length === 0} aria-busy={checking}>
+            {checking ? 'Wird geprüft …' : 'Beitreten'}
           </button>
         </div>
       </motion.form>

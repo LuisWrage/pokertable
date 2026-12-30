@@ -197,8 +197,11 @@
   z-index: var(--layer-console);
   width: calc(var(--col-w) - 4px);
   display: grid;
+  /* The track is the column's width: a long question breaks its line and never pushes past it. */
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
 }
+.hud-room .kyoto-col-note .discard-note { box-sizing: border-box; width: 100%; padding-inline: var(--space-4); text-wrap: balance; }
 
 /* Pre-actions in the column: two full-width 44px switches where Fold / Call will appear. */
 .hud-room .kyoto-pre.is-column {

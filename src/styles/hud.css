@@ -80,7 +80,7 @@
 .hud-note { margin: 0; color: var(--washi-soft); font-size: var(--text-note); line-height: 1.45; }
 /* Straight on the cloth, without a plate: brighter than on one. */
 .hud-note--lg { color: var(--washi-bright); font-size: var(--text-lead); text-align: center; }
-.hud-note--lg + .hud-btn-row { justify-content: center; }
+.hud-note--lg + .hud-btn-row { flex-direction: row-reverse; justify-content: center; }
 .hud-error { margin: 0; color: var(--signal-loss-soft); font-size: var(--text-note); }
 @media (pointer: coarse), (max-width: 900px) {
   .hud-btn { min-height: 44px; }

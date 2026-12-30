@@ -177,7 +177,7 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, rank, rp, name
               onClick={() => onNavigate('konto')}
               data-qa="account"
             >
-              {accountLabel}
+              <span className="lc-account-word">{accountLabel}</span>
             </button>
           )}
         </span>

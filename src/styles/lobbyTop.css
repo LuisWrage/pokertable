@@ -164,6 +164,11 @@
 @media (max-width: 370px) {
   .lc-nav.rail > button { font-size: var(--text-small); }
 }
+/* Below 360px the capsule reaches out to the line of the pane at the foot, 8px from the edge: the five words and the
+   lock of a guest keep air between them. */
+@media (max-width: 359px) {
+  .lc-nav.rail { margin-inline: calc(-1 * var(--space-4)); }
+}
 /* 320px: the five words and the lock of a guest still fit. */
 @media (max-width: 340px) {
   .lc-nav.rail { padding-inline: var(--space-1); }
