@@ -22,7 +22,7 @@
   max-width: 528px;
   min-height: 100%;
   margin: 0 auto;
-  padding: max(var(--space-12), env(safe-area-inset-top, 0px)) var(--space-10) max(var(--space-10), env(safe-area-inset-bottom, 0px));
+  padding: max(var(--space-12), env(safe-area-inset-top, 0px)) var(--edge) max(var(--space-9), env(safe-area-inset-bottom, 0px) + var(--space-4));
 }
 .evening-head p { margin: 0; font-size: var(--text-note); color: var(--washi-quiet); }
 .evening-head h2 { margin: var(--space-3) 0 0; font-size: var(--text-display); font-weight: var(--weight-title); line-height: 1.2; letter-spacing: var(--track-display); color: var(--washi-bright); text-wrap: balance; }

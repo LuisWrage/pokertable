@@ -1,7 +1,7 @@
 /* The screen after a Competitive table. */
 
 /* ============================================================================ post-match screen */
-/* Full-bleed and open: no sheet, no frame, no glow. One centred column on the darkened room. */
+/* Full-bleed: one centred column on the darkened room, no frame, no glow. */
 .lc-result {
   position: fixed;
   inset: 0;
@@ -20,6 +20,8 @@
 }
 /* The room stays as a shadow behind the figures; its words would only be read through them. */
 .lc-lobby.has-result :is(.lc-top-wrap, .lc-main, .lc-dock-wrap) { visibility: hidden; }
+/* What was counted and the way on. Only the upright phone lays them on a sheet. */
+.lc-result-sheet { display: contents; }
 .lc-result-column { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 480px; margin: auto 0; text-align: center; }
 .lc-result-context { margin: 0; font-size: var(--text-note); color: var(--washi-quiet); }
 .lc-result-context .lc-num { font-size: var(--text-small); }
@@ -81,13 +83,34 @@
 @media (max-width: 420px) {
   .lc-result-strip dd { font-size: var(--text-field); }
 }
-/* Phone upright: the way on stands at the foot, exactly where "Platz nehmen" stands. */
+/* Phone upright: the result in the middle of the room, everything counted on a sheet docked to the foot as in the
+   lobby (lobbyMenu.css). */
 @media (max-width: 767px) and (orientation: portrait) {
-  .lc-result { padding-inline: var(--space-9); }
-  .lc-result-column { min-height: 100%; margin: 0; }
+  .lc-result { padding: max(var(--space-10), env(safe-area-inset-top, 0px)) 0 0; }
+  .lc-result-column { max-width: none; min-height: 100%; margin: 0; }
   .lc-result-context { margin-top: auto; }
-  .lc-result-column::after { content: ''; order: 1; margin-top: auto; }
-  .lc-result-continue { order: 2; width: 100%; }
+  .lc-result-hero { margin-bottom: auto; padding: 0 var(--edge) var(--space-11); }
+  .lc-result-sheet {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: calc(100% + 2px);
+    padding: var(--space-10) max(var(--edge), (100% - 480px) / 2) max(var(--space-9), env(safe-area-inset-bottom, 0px) + var(--space-4));
+    border: solid var(--line);
+    border-width: 1px 1px 0;
+    border-radius: var(--radius-dock) var(--radius-dock) 0 0;
+    background: var(--glass-tray);
+    box-shadow: var(--shadow-dock);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    animation: lc-result-sheet-in var(--dur-sheet) var(--lc-ease) both;
+  }
+  .lc-result-league { margin: 0 0 var(--space-10); }
+  .lc-result-continue { width: 100%; margin-top: var(--space-10); }
+}
+@keyframes lc-result-sheet-in {
+  from { transform: translateY(48px); }
+  to { transform: none; }
 }
 /* Phone on its side: the emblem and the big figure on the left, league, figures and the way on to their right. */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -95,7 +118,7 @@
   .lc-result-column { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); column-gap: var(--space-12); max-width: 720px; }
   .lc-result-context { margin-bottom: var(--space-7); text-align: left; }
   .lc-result-hero { grid-row: 1 / span 6; align-self: center; margin-top: 0; }
-  .lc-result-column > :not(.lc-result-hero, .lc-visually-hidden) { grid-column: 2; }
+  .lc-result-context, .lc-result-sheet > * { grid-column: 2; }
   .lc-result-league { margin: 0 0 var(--space-odd-18); }
   .lc-result-note { margin-top: var(--space-7); }
   .lc-result-continue { justify-self: center; height: var(--size-row); margin-top: var(--space-odd-22); }
@@ -114,5 +137,6 @@
   .lc-felt-blinds,
   .lc-sheet,
   .lc-result,
+  .lc-result-sheet,
   .lc-result-emblem { animation: none; }
 }
