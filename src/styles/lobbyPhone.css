@@ -68,8 +68,8 @@
 .lc-shelf-title:first-of-type { margin-top: var(--space-7); }
 .lc-shelf-note { flex: none; margin: calc(-1 * var(--space-3)) 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--washi-quiet); text-wrap: pretty; }
 /* Space parts the pieces, no line. The worn one lies on a plate and keeps the line of the others. */
-.lc-vitrine--equip { grid-auto-rows: auto; gap: var(--space-2); }
-.lc-vitrine--equip .lc-fach { border-radius: var(--radius-panel);transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide); }
+.lc-vitrine--equip { grid-auto-rows: auto; gap: var(--space-2) 0; margin-inline: calc(-1 * var(--row-out)); }
+.lc-vitrine--equip .lc-fach { padding-inline: var(--row-out); border-radius: var(--radius-panel); transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide); }
 .lc-vitrine--equip .lc-fach.is-worn { background: var(--glass-chosen); }
 @media (hover: hover) {
   .lc-vitrine--equip .lc-fach:hover:where(:not(.is-worn)) { background: var(--wash-1); }
@@ -80,28 +80,26 @@
 .lc-vitrine--equip .lc-exhibit-card { height: 80%; rotate: -4deg; }
 .lc-vitrine--equip .lc-exhibit-card img { filter: none; }
 .lc-fach.is-locked .lc-exhibit { opacity: 0.72; }
-.lc-vitrine--equip .lc-fach-text { align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-5) var(--space-6); }
+.lc-vitrine--equip .lc-fach-text { align-items: center; gap: var(--space-4); padding: var(--space-2) 0 var(--space-6); }
 .lc-vitrine--equip .lc-fach-name { overflow-wrap: break-word; hyphens: auto; }
 /* What can be done is a capsule of glass. Worn has a check and no surface, locked is said in quiet words. */
 .lc-vitrine--equip .lc-fach-status { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 34px; padding: 0 var(--space-6); border-radius: var(--radius-round); background: var(--glass-key); box-shadow: var(--shadow-glass-key); font-size: var(--text-note); font-weight: var(--weight-strong); color: var(--washi-bright); white-space: nowrap; }
-.lc-vitrine--equip .lc-fach-status.is-worn { background: none; box-shadow: none; }
-.lc-vitrine--equip .lc-fach.is-locked .lc-fach-status { background: none; box-shadow: none; font-weight: var(--weight-text); color: var(--washi-quiet); }
+.lc-vitrine--equip :is(.is-worn, .is-locked) .lc-fach-status { padding-inline: 0; background: none; box-shadow: none; }
+.lc-vitrine--equip .lc-fach.is-locked .lc-fach-status { font-weight: var(--weight-text); color: var(--washi-quiet); }
 .lc-exhibit-stool { position: absolute; left: 50%; top: 52%; height: 72%; aspect-ratio: 1; translate: -50% -50%; }
 .lc-exhibit-stool img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
 .lc-stool-ring { position: absolute; inset: 9%; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--frame-clay) 75%, transparent); }
 .lc-stool-ring[data-finish="frame_indigo_ink"] { border-color: color-mix(in srgb, var(--frame-ink) 85%, transparent); }
 .lc-stool-ring[data-finish="frame_weekpass_gold"] { border-color: color-mix(in srgb, var(--frame-gold) 90%, transparent); }
-.lc-sets { flex: none; display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.lc-sets { flex: none; display: flex; flex-direction: column; gap: var(--space-2); margin: 0 calc(-1 * var(--row-out)); padding: 0; list-style: none; }
 @media (max-width: 767px), (max-width: 900px) and (max-height: 520px) {
-  .lc-vitrine--equip .lc-exhibit { width: 96px; height: 92px; }
+  .lc-vitrine--equip .lc-exhibit { width: 76px; height: 92px; }
+  .lc-vitrine--equip .lc-exhibit-table { width: 100%; }
   /* Picture, name and capsule stand on one middle line. What a piece costs hangs under its name. */
   .lc-vitrine--equip :is(.lc-exhibit-card, .lc-exhibit-stool, .lc-exhibit-object, .lc-exhibit-table) { top: 50%; }
-  .lc-vitrine--equip .lc-fach-text { padding: 0 var(--space-5) 0 var(--space-4); }
+  .lc-vitrine--equip .lc-fach-text { padding: 0 0 0 var(--space-8); }
   .lc-vitrine--equip .lc-fach-name { position: relative; flex: 1 1 0; }
   .lc-vitrine--equip .lc-fach-price { position: absolute; left: 0; right: 0; top: 100%; }
-}
-@media (max-width: 360px) {
-  .lc-vitrine--equip .lc-exhibit { width: 80px; }
 }
 
 /* Atelier, round 2: object shelves (throws, badges, titles), floor, sticker tray editor */
@@ -164,13 +162,10 @@
 .lc-emote-name { font-size: var(--text-small); color: var(--washi-soft); text-align: center; }
 .lc-emote-price { font-size: var(--text-mini); color: var(--washi-quiet); white-space: nowrap; }
 @media (max-width: 767px), (max-width: 900px) and (max-height: 520px) {
-  .lc-vitrine--small .lc-exhibit { width: 96px; height: 76px; }
+  .lc-vitrine--small .lc-exhibit { height: 76px; }
   .lc-emote-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .lc-emote-mark { width: calc((100% - 2 * var(--space-2)) / 4); height: calc((100% - 2 * var(--space-2)) / 2); transform: translate(calc(var(--pick-col) * 100%), calc(var(--pick-row) * 100%)); }
   .lc-emote-pool { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (max-width: 360px) {
-  .lc-vitrine--small .lc-exhibit { width: 80px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .lc-emote-mark { transition: none; }
@@ -185,7 +180,7 @@
   .lc-exhibit-chips.lc-exhibit-chipset { --s: 1.3px; }
 }
 .lc-exhibit-stool .lc-win-rest { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; pointer-events: none; }
-.lc-suit-colors { flex: none; max-width: 360px; padding: 0 var(--space-8); }
+.lc-suit-colors { flex: none; max-width: 360px; }
 /* On the shelf there is no hollow: the look that is worn lies on the plate of every worn piece. */
 .lc-suit-colors .suit-choice { --suit-well: transparent; --suit-drop: var(--glass-chosen); padding: 0; }
 .lc-suit-colors .suit-choice :is(.rail-mark, .suit-choice-option) { border-radius: var(--radius-panel); }
@@ -197,7 +192,6 @@
   justify-content: space-between;
   gap: var(--space-8);
   min-height: 48px;
-  padding: 0 var(--space-8);
   font-size: var(--text-body);
   color: var(--washi-soft);
 }
@@ -207,7 +201,7 @@
   align-items: center;
   gap: var(--space-6);
   min-height: 56px;
-  padding: var(--space-4) var(--space-8);
+  padding: var(--space-4) var(--row-out);
   border-radius: var(--radius-panel);
   font-size: var(--text-body);
   color: var(--washi-soft);
@@ -253,26 +247,20 @@
   grid-template-columns: 120px minmax(0, 1fr);
   gap: var(--space-6);
   margin: var(--space-9) 0 var(--space-10);
-  padding: 0 var(--space-8);
   font-size: var(--text-note);
   line-height: 1.5;
   color: var(--washi-quiet);
 }
 .lc-season-name { font-weight: var(--weight-strong); color: var(--washi-soft); }
 @media (max-width: 767px), (max-width: 900px) and (max-height: 520px) {
-  .lc-set-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-2); padding: var(--space-5); }
+  .lc-set-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-2); padding-block: var(--space-5); }
   .lc-set-parts { grid-column: 1 / -1; grid-row: 2; }
   .lc-set-price { grid-column: 1; justify-content: flex-start; }
   .lc-set-wear { grid-column: 2; grid-row: 1 / span 1; }
-  .lc-switch-row, .lc-suit-colors { padding: 0 var(--space-5); }
-  .lc-season-note { grid-template-columns: 1fr; row-gap: var(--space-2); padding: 0 var(--space-5); }
+  .lc-season-note { grid-template-columns: 1fr; row-gap: var(--space-2); }
 }
-/* Tablet and computer: the two looks of the cards begin on the edge of the plates above them, and a shelf is drawn
-   when it comes into view (its pictures and chip piles are heavy). */
+/* Tablet and computer: a shelf is drawn when it comes into view (its pictures and chip piles are heavy). */
 @media (min-width: 768px) and (min-height: 521px) {
-  .lc-suit-colors { padding: 0; }
-  /* Words without a capsule end on the edge of the capsules. */
-  .lc-vitrine--equip :is(.is-worn, .is-locked) .lc-fach-status { padding-right: 0; }
   .lc-vitrine--equip { content-visibility: auto; contain-intrinsic-block-size: auto 230px; }
 }
 @media (hover: hover) {

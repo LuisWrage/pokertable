@@ -303,6 +303,9 @@
 .friends .lc-board-line .friend-btn { flex: none; margin-block: calc(-1 * var(--space-4)); }
 .friends-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .friends-body:not(:has(.party)) { grid-template-columns: minmax(0, 1fr); }
+/* The lines reach past the edge of the page as in the Rangliste, their words stand on it. */
+.friends-body, .friends-list { margin-inline: calc(-1 * var(--row-out)); }
+.friends-body { padding-inline: var(--row-out); }
 .friends-list {
   min-height: 0;
   container-type: inline-size;
@@ -314,9 +317,8 @@
   mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
 }
 .friends-list::-webkit-scrollbar { display: none; }
-.friends-group { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ivory-16); }
-/* One line between two groups. */
-.friends-group:not(:last-child) > :last-child { border-bottom: 0; }
+.friends-group { margin: 0; padding: 0; list-style: none; }
+.friends-group:first-child { background: linear-gradient(var(--ivory-16), var(--ivory-16)) top / calc(100% - 2 * var(--row-out)) 1px no-repeat; }
 .friend-row {
   position: relative;
   display: grid;
@@ -324,7 +326,8 @@
   column-gap: var(--space-8);
   align-items: center;
   min-height: 60px;
-  border-bottom: 1px solid var(--lc-hair-soft);
+  padding-inline: var(--row-out);
+  background: var(--row-line) bottom / calc(100% - 2 * var(--row-out)) 1px no-repeat;
 }
 .friend-row.is-invite { grid-template-columns: minmax(0, 1fr) auto; }
 .friend-who { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
@@ -391,8 +394,10 @@
 .party-drop:active:not(:disabled) svg { background: var(--key-press); transform: scale(0.9); }
 .party-drop:focus-visible { outline-offset: -2px; }
 .party-drop:disabled { opacity: 0.55; cursor: default; }
-.party-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); }
+/* The way on, and the way out as quiet words in the middle below it. */
+.party-actions { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
 .party-actions .lc-cta { width: 100%; }
+.party-actions .friend-remove { margin: 0; font-size: var(--text-note); color: var(--washi-soft); }
 
 @media (max-width: 900px) {
   .friends-body, .friends-body:not(:has(.party)) {
@@ -417,11 +422,10 @@
 @media (max-width: 900px), (pointer: coarse) {
   .friend-row { min-height: 64px; }
 }
-/* Tablet and computer: a line has the inset of the Rangliste, so the wash under the mouse has air around the words.
-   A list holds up to 100 friends: only the lines in view are drawn. */
+/* Tablet and computer: a list holds up to 100 friends, only the lines in view are drawn. */
 @media (min-width: 768px) and (min-height: 521px) {
   .friends .lc-board-line .friend-btn { margin-top: 0; }
-  .friend-row { padding-inline: var(--space-8); content-visibility: auto; contain-intrinsic-block-size: auto 59px; }
+  .friend-row { content-visibility: auto; contain-intrinsic-block-size: auto 60px; }
 }
 /* An upright tablet: the party stands above the list and is not stretched across it. */
 @media (min-width: 768px) and (max-width: 900px) and (min-height: 521px) {
@@ -440,7 +444,7 @@
   .party-stool { width: 56px; height: 56px; }
   .party-name { max-width: 48px; }
   .party-seats { margin: 0; }
-  .party-actions { gap: var(--space-4); }
+  .party-actions { gap: 0; }
   .party-actions .lc-cta { height: 48px; }
   /* "Meine Zahlen" at the right edge and clear of the line below it, as upright. */
   .friends .lc-sheet-head { padding-bottom: var(--space-5); }
