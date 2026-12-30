@@ -47,6 +47,8 @@
 }
 .lc-set-list::-webkit-scrollbar { display: none; }
 .lc-setup-actions { flex: none; display: flex; justify-content: flex-end; gap: var(--space-6); margin-top: auto; }
+/* Two buttons are equally large and give way together where their column is narrow. */
+.is-pair > button { flex: 0 1 180px; min-width: 0; height: var(--size-main); padding-inline: var(--space-4); }
 /* While the server is asked the button keeps its light and its size; its words breathe. */
 .lc-setup-actions .lc-cta[aria-busy='true'] { background: var(--action-next); color: var(--action-next-ink); cursor: progress; }
 .lc-setup-actions .lc-cta[aria-busy='true'] > span { animation: lc-working var(--dur-breath) ease-in-out infinite; }
@@ -306,6 +308,11 @@
   }
   .lc-set-list + .lc-setup-actions { grid-area: 2 / 1; margin-right: clamp(var(--space-9), 3.4vw, var(--space-13)); }
   .lc-set-list + .lc-setup-actions .lc-cta { flex: 1 1 0; }
+  /* The table is open: two buttons stand below the title, so both halves are equally wide. */
+  .lc-dock--step[data-step='ready'] .lc-setup { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--space-4); }
+  .lc-setup .lc-pane-note { text-wrap: balance; }
+  .lc-set-list + .is-pair { gap: var(--space-4); }
+  .lc-set-list + .is-pair .lc-ghost { flex: 1 1 0; }
   /* One line, so the last row of the list is seen whole. */
   .lc-fold-text { flex-direction: row; align-items: center; gap: var(--space-5); }
   .lc-fold-text .lc-set-name { white-space: nowrap; }

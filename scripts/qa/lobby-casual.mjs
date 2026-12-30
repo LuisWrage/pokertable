@@ -26,6 +26,10 @@ const stepAudit = ({ main, touch }) => {
     const list = cell.closest('.lc-set-list')?.getBoundingClientRect();
     if (list && shown(cell) && cell.getBoundingClientRect().right > list.right + 0.5) out.push(`"${cell.textContent}" is cut at the edge of the list`);
   }
+  for (const button of [...dock.querySelectorAll('.lc-ghost, .lc-cta')].filter(shown)) {
+    const [b, room] = [button.getBoundingClientRect(), button.parentElement.getBoundingClientRect()];
+    if (b.left < room.left - 0.5 || b.right > room.right + 0.5) out.push(`"${button.textContent}" runs ${Math.round(Math.max(room.left - b.left, b.right - room.right))}px out of its column`);
+  }
   const buttons = [...dock.querySelectorAll('.lc-ghost, .lc-cta')].filter(shown).map((b) => [b.textContent, b.getBoundingClientRect()]);
   for (const [i, [name, a]] of buttons.entries()) {
     for (const [other, b] of buttons.slice(i + 1)) if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) out.push(`"${name}" runs under "${other}"`);
