@@ -30,6 +30,8 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - Vibration: höchstens ein Impuls je Ereignis, so will es der Auftrag. Der Wunsch vom selben Tag nach doppelten Impulsen ist damit abgelöst, luis erfährt es am Halt 2.
 - Das Randlicht liegt unter dem Fuß des Bildschirms (`--layer-glow`), damit Tablett und Knöpfe eine ruhige Farbe haben.
 
+- 2026-12-30, 01:07, luis zum Pilot: „bisschen in eine Art Liquid Glass Design anpassen“. Entwurf dazu: `preview/modernisierung/glas.css`, wird für Bilder hinter das fertige CSS gehängt und ist nicht Teil der Seite. Sagt er Ja, wird er in Tokens und die Dateien der Dinge eingebaut, und der Lock bekommt Glas und runde Knöpfe als seine neueste Entscheidung. Offen dabei: „… ist am Zug“ passt bei 375px nicht zwischen die Kapseln, Safari kann das Bild hinter dem Glas nicht verbiegen, Tempo auf dem echten iPhone messen.
+
 ## Für Phase 5 aufgeschrieben
 - Noch im alten Stil: Competitive, Challenges, Rangliste, Atelier, Fenster am Tisch (Freunde, Spieler), Menü zur Hälfte (Kartenfarben mit Unterstrich, kühle Hinweise, 20px Rand, X zu weit innen).
 - `LinkQuestion` und `PasswordGate` kommen, aber gehen noch ohne Bewegung. Fläche der Schiene rechts 3 statt 4px, wenn die letzte Zelle gewählt ist.
