@@ -13,6 +13,8 @@ import { listNames, sortFriends } from './socialWords';
 export interface TodayRow {
   id: 'evening' | 'table' | 'watch' | 'friends' | 'task' | 'hand' | 'week';
   text: string;
+  /** Who it is about: the first words of `text`. */
+  who?: string;
   /** What a tap does or brings. */
   way: string;
   /** RP to win, or already won. */
@@ -65,12 +67,14 @@ export function todayRows({ table, friends, progress, guest, hand, weekSeen, eve
   const playing = sortFriends(friends).filter((f) => f.plays);
   if (playing.length) {
     const goal: TodayRow['goal'] = playing.length === 1 ? { watch: playing[0].id } : { view: 'freunde' };
-    rows.push({ id: 'watch', text: `${someNames(playing)} ${playing.length === 1 ? 'spielt' : 'spielen'} gerade`, way: 'Zuschauen', goal });
+    const who = someNames(playing);
+    rows.push({ id: 'watch', who, text: `${who} ${playing.length === 1 ? 'spielt' : 'spielen'} gerade`, way: 'Zuschauen', goal });
   }
   if (last && !table.seatsTaken) rows.push(last);
   const free = sortFriends(friends).filter((f) => f.presence === 'online' && !f.busy);
   if (free.length) {
-    rows.push({ id: 'friends', text: `${someNames(free)} ${free.length === 1 ? 'ist' : 'sind'} online`, way: 'Einladen', goal: { view: 'freunde' } });
+    const who = someNames(free);
+    rows.push({ id: 'friends', who, text: `${who} ${free.length === 1 ? 'ist' : 'sind'} online`, way: 'Einladen', goal: { view: 'freunde' } });
   }
   if (!weekSeen && progress?.weeks && developmentOf(progress.weeks)) rows.push({ id: 'week', text: 'So hat sich dein Spiel verändert', way: 'Ansehen', goal: 'numbers' });
   const task = progress ? taskById(progress.day.id) : guest ? tasksAt(now).day : null;

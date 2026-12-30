@@ -5,7 +5,7 @@ html, body, #root { margin: 0; min-height: 100%; }
 html { -webkit-tap-highlight-color: transparent; }
 html, body {
   padding: 0;
-  background: var(--bg-stone);
+  background: var(--surface-canvas);
   color: var(--washi-ivory);
   font-family: var(--font-ui);
   /* The natural height of both fonts. Left to the browser, some read the numbers' font 5px taller. */

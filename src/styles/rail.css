@@ -1,4 +1,4 @@
-/* A rail: a dark hollow with equal cells, and one brighter drop of glass in it that glides to the chosen cell (`GlideMark`).
+/* A rail: a dark hollow with equal cells, and one brighter plate in it that glides to the chosen cell (`GlideMark`).
    Everything where one of a few is chosen looks like this: the views of the lobby, a setting, the quick sizes. Its ends
    are round; where a cell holds two lines, they would stand in the round, so it takes the corners of a key (--cell). */
 .rail {
@@ -8,10 +8,10 @@
   align-items: stretch;
   min-width: 0;
   height: var(--size-rail);
-  padding: var(--space-2);
-  border-radius: calc(var(--cell) + var(--space-2));
-  background: var(--glass-well);
-  box-shadow: var(--shadow-glass-well);
+  padding: var(--rail-pad);
+  border-radius: calc(var(--cell) + var(--rail-pad));
+  background: var(--rail-track);
+  box-shadow: var(--shadow-rail);
 }
 .rail > button {
   position: relative;
@@ -26,7 +26,7 @@
   background: none;
   border: 0;
   border-radius: var(--cell);
-  color: var(--washi-soft);
+  color: var(--rail-word);
   font-family: var(--font-ui);
   font-size: var(--text-lead);
   font-weight: var(--weight-strong);
@@ -35,24 +35,24 @@
   transition: color var(--dur-slow) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
 /* The finger gets 44px and more, whatever the rail measures: the target reaches over its edge. */
-.rail > button::after { content: ''; position: absolute; inset: calc((var(--size-rail) - var(--size-row)) / 2 - var(--space-2)) 0; }
-.rail > :is([aria-checked='true'], [aria-pressed='true'], [aria-current='page']) { color: var(--washi-bright); }
-.rail > button:active { color: var(--washi-bright); transform: scale(0.94); }
+.rail > button::after { content: ''; position: absolute; inset: calc((var(--size-rail) - var(--size-row)) / 2 - var(--rail-pad)) 0; }
+.rail > :is([aria-checked='true'], [aria-pressed='true'], [aria-current='page']) { color: var(--rail-word-chosen); }
+.rail > button:active { color: var(--rail-word-chosen); transform: scale(0.94); }
 .rail > button:focus-visible { outline-offset: -2px; }
 @media (hover: hover) {
-  .rail > button:hover { color: var(--washi-bright); }
+  .rail > button:hover { color: var(--rail-word-chosen); }
 }
 .rail-mark {
   position: absolute;
   z-index: 0;
   left: 0;
-  top: var(--space-2);
-  bottom: var(--space-2);
+  top: var(--rail-pad);
+  bottom: var(--rail-pad);
   width: 0;
   opacity: 0;
   border-radius: var(--cell);
-  background: var(--glass-mark);
-  box-shadow: var(--shadow-glass-key);
+  background: var(--rail-plate);
+  box-shadow: var(--shadow-rail-plate);
   transform-origin: 0 50%;
   pointer-events: none;
   transition: opacity var(--dur-slow) var(--ease-glide);

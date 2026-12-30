@@ -1,6 +1,7 @@
 /**
- * The lobby on a phone held upright, measured: one left and one right edge for everything, a sheet flush with the screen,
- * corners one inside another, no letter in a corner, 44px for every finger, room for the home bar, one button that leads.
+ * The lobby on a phone held upright, measured: one left and one right edge for everything on the room and one for what
+ * lies on the sheet, a sheet flush with the screen, no letter in a corner, 44px for every finger, room for the home bar,
+ * one button that leads, and clear cloth between the light line of the table and what lies inside it.
  *   node scripts/qa/lobby-upright.mjs [WxH,...]
  */
 import { launch, openPage, settle, atRest, BASE, IPHONE_EDGES } from './harness.mjs';
@@ -43,7 +44,11 @@ const measure = async (page) => { await atRest(page); return page.evaluate(() =>
     const missed = [[0, -21], [0, 21], [-21, 0], [21, 0]].filter(([dx, dy]) => !hits(dx, dy));
     return missed.length ? [`${e.dataset.qa ?? e.className} (${Math.round(r.width)}x${Math.round(r.height)})`] : [];
   });
-  return { lines, small, wide: document.documentElement.scrollWidth, sheet: box('.lc-dock-wrap'), brand: box('.lc-brand-mark') ?? box('.lc-bankroll'), profile: box('.lc-profile'), nav: box('.lc-nav'), mark: box('.lc-nav .rail-mark'), today: box('.lc-today'), cta: box('.lc-dock-wrap .lc-cta'), pair: box('.lc-paths-pair'), ghosts: [...document.querySelectorAll('.lc-paths-pair .lc-ghost')].filter(seen).map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })), tall: box('.lc-tiers.rail'), tallMark: box('.lc-tiers.rail > .rail-mark'), tabs: box('.lc-tabs'), strip: (({ backgroundImage, boxShadow, backdropFilter }) => [backgroundImage, boxShadow, backdropFilter ?? 'none'].filter((v) => v !== 'none'))(getComputedStyle(document.querySelector('.lc-tabs') ?? document.body)), word: box('.lc-tab > span'), h2: [...document.querySelectorAll('.lc-paths h2')].filter((e) => e.getBoundingClientRect().height > 2).map((e) => e.textContent) };
+  /* The light line of the painted table runs from 268 to 655 of its 924 rows (inner edges). */
+  const oval = ((r) => ({ top: r.top + (r.height * 268) / 924, bottom: r.top + (r.height * 655) / 924 }))(document.querySelector('.lc-table').getBoundingClientRect());
+  const onCloth = [...document.querySelectorAll('.lc-felt :is(.lc-felt-word, .lc-felt-blinds, .lc-card-face, .kyoto-chip-disc)')].filter(seen).map((e) => e.getBoundingClientRect());
+  const cloth = { above: Math.min(...onCloth.map((r) => r.top)) - oval.top, below: oval.bottom - Math.max(...onCloth.map((r) => r.bottom)), wide: document.querySelector('.lc-table').offsetWidth };
+  return { lines, small, cloth, wide: document.documentElement.scrollWidth, sheet: box('.lc-dock-wrap'), brand: box('.lc-brand-mark') ?? box('.lc-bankroll'), profile: box('.lc-profile'), nav: box('.lc-nav'), mark: box('.lc-nav .rail-mark'), today: box('.lc-today'), cta: box('.lc-dock-wrap .lc-cta'), pair: box('.lc-paths-pair'), ghosts: [...document.querySelectorAll('.lc-paths-pair .lc-ghost')].filter(seen).map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })), tall: box('.lc-tiers.rail'), tallMark: box('.lc-tiers.rail > .rail-mark'), tabs: box('.lc-tabs'), strip: (({ backgroundImage, boxShadow, backdropFilter }) => [backgroundImage, boxShadow, backdropFilter ?? 'none'].filter((v) => v !== 'none'))(getComputedStyle(document.querySelector('.lc-tabs') ?? document.body)), word: box('.lc-tab > span'), h2: [...document.querySelectorAll('.lc-paths h2')].filter((e) => e.getBoundingClientRect().height > 2).map((e) => e.textContent) };
 }); };
 
 const browser = await launch();
@@ -58,8 +63,8 @@ async function run(w, h, { who, account, name, state, challenges }) {
   await page.goto(BASE);
   await settle(page, 1200);
 
-  const edge = w < 375 ? 16 : 20;
-  const onEdges = (what, b, left = true, right = true) => check(at, b && (!left || Math.abs(b.left - edge) <= 1.5) && (!right || Math.abs(w - b.right - edge) <= 1.5), `${what} stands on the edges of ${edge}px (${b ? `${b.left.toFixed(1)}, ${(w - b.right).toFixed(1)}` : 'missing'})`);
+  const [edge, onSheet] = [16, 18];
+  const onEdges = (what, b, left = true, right = true, by = edge) => check(at, b && (!left || Math.abs(b.left - by) <= 1.5) && (!right || Math.abs(w - b.right - by) <= 1.5), `${what} stands on the edges of ${by}px (${b ? `${b.left.toFixed(1)}, ${(w - b.right).toFixed(1)}` : 'missing'})`);
   const common = (m, view) => {
     check(at, m.wide <= w, `${view}: nothing scrolls sideways (${m.wide})`);
     check(at, !m.small.length, `${view}: 44px for a finger: ${m.small.join(', ')}`);
@@ -67,7 +72,7 @@ async function run(w, h, { who, account, name, state, challenges }) {
     onEdges(`${view}: the player`, m.profile, false, true);
     if (m.nav) {
       onEdges(`${view}: the switch`, m.nav);
-      check(at, Math.abs(m.nav.height / 2 - m.mark.height / 2 - (m.mark.top - m.nav.top)) <= 0.5 && Math.abs(m.mark.top - m.nav.top - 4) <= 0.5, `${view}: plate and switch have one centre, 4px apart`);
+      check(at, Math.abs(m.nav.height / 2 - m.mark.height / 2 - (m.mark.top - m.nav.top)) <= 0.5 && Math.abs(m.mark.top - m.nav.top - 3) <= 0.5, `${view}: plate and switch have one centre, 3px apart`);
     }
     if (m.tabs) {
       check(at, m.tabs.left === 0 && m.tabs.right === w && Math.abs(m.tabs.bottom - h) <= 0.5, `${view}: the destinations are flush with the screen`);
@@ -77,7 +82,7 @@ async function run(w, h, { who, account, name, state, challenges }) {
   };
   const sheet = (m, view) => {
     const s = m.sheet;
-    check(at, s && s.left <= 0 && s.right >= w && Math.abs(s.bottom - h) <= 0.5 && s.radius >= 24 && s.radius <= 28 && s.foot === 0, `${view}: the sheet is docked, round only above`);
+    check(at, s && s.left <= 0 && s.right >= w && Math.abs(s.bottom - h) <= 0.5 && s.radius === 24 && s.foot === 0, `${view}: the sheet is docked, round only above`);
     for (const t of m.lines) {
       // The curve at the height of the first letters: how far it reaches in from the side.
       const down = t.top - s.top;
@@ -86,15 +91,19 @@ async function run(w, h, { who, account, name, state, challenges }) {
     }
   };
 
+  /* Below cards and chips, where the line was crossed once, stands the most air: 12px on a table 355px wide and more. */
+  const onCloth = (m, view) => check(at, m.cloth.wide < 200 || (m.cloth.above >= 3 && m.cloth.below >= (m.cloth.wide >= 355 ? 12 : m.cloth.wide * 0.025)), `${view}: nothing touches the line on the cloth (${m.cloth.above.toFixed(1)}px above, ${m.cloth.below.toFixed(1)}px below, table ${m.cloth.wide}px)`);
+
   let m = await measure(page);
   common(m, 'casual');
+  onCloth(m, 'casual');
   sheet(m, 'casual');
-  onEdges('the status line', m.today);
-  onEdges('the main button', m.cta);
-  onEdges('the own table', m.pair);
-  check(at, m.cta.height >= 52 && m.cta.height <= 56 && m.ghosts.every((g) => g.height === 44) && Math.abs(m.ghosts[0].width - m.ghosts[1].width) <= 1, `one large button, two small equal ones (${m.cta.height}, ${JSON.stringify(m.ghosts)})`);
+  onEdges('the status line', m.today, true, true, onSheet);
+  onEdges('the main button', m.cta, true, true, onSheet);
+  onEdges('the own table', m.pair, true, true, onSheet);
+  check(at, m.cta.height === 52 && m.ghosts.every((g) => g.height === 46) && Math.abs(m.ghosts[0].width - m.ghosts[1].width) <= 1, `one large button, two small equal ones (${m.cta.height}, ${JSON.stringify(m.ghosts)})`);
   const loudest = Math.max(...m.lines.map((l) => l.size));
-  check(at, m.lines.filter((l) => l.size === loudest && l.weight >= 700).map((l) => l.text).join() === 'Öffentlicher Runde beitreten', 'the main button has the largest type in the sheet');
+  check(at, m.lines.filter((l) => l.size === loudest && l.weight >= 650).map((l) => l.text).join() === 'Öffentlicher Runde beitreten', 'the main button has the largest type in the sheet');
   check(at, !m.h2.includes('Heute'), 'no heading "Heute" in sight');
   if (who === 'player') check(at, m.lines.some((l) => l.text === 'Tages-Challenge geschafft') && m.lines.some((l) => l.text === '+2 RP'), 'the challenge of the day is one line with what it brought');
 
@@ -104,8 +113,9 @@ async function run(w, h, { who, account, name, state, challenges }) {
     m = await measure(page);
     common(m, 'competitive');
     sheet(m, 'competitive');
-    onEdges('the stakes', m.tall);
-    onEdges('"Platz nehmen"', m.cta);
+    onCloth(m, 'competitive');
+    onEdges('the stakes', m.tall, true, true, onSheet);
+    onEdges('"Platz nehmen"', m.cta, true, true, onSheet);
     check(at, Math.abs(m.tall.radius - m.tallMark.radius - (m.tallMark.top - m.tall.top)) <= 0.5, `stakes: outer corner is inner corner plus distance (${m.tall.radius}, ${m.tallMark.radius}, ${m.tallMark.top - m.tall.top})`);
   }
   for (const view of ['challenges', 'rangliste', 'shop']) {

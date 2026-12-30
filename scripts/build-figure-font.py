@@ -27,7 +27,9 @@ SHARE = 0.93
 font = TTFont(SOURCE)
 options = Options()
 options.layout_features = []
-options.drop_tables += ['GSUB', 'GPOS', 'GDEF', 'STAT', 'DSIG', 'MVAR']
+# STAT stays: without it Safari takes the font for one of the old kind, whose weights run around 1.0, and shows every
+# figure in the thinnest cut whatever weight is asked for (https://bugs.webkit.org/show_bug.cgi?id=170119).
+options.drop_tables += ['GSUB', 'GPOS', 'GDEF', 'DSIG', 'MVAR']
 options.name_IDs = [0, 1, 2, 3, 4, 6, 13, 14]
 options.notdef_outline = True
 subsetter = Subsetter(options)

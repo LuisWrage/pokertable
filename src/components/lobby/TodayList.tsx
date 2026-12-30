@@ -34,8 +34,14 @@ interface Week {
   failed: boolean;
 }
 
-/** The picture in front of a line on a phone held upright; a task that is done wears the check instead. */
-const ICONS: Record<TodayRow['id'], LobbyIconName> = { evening: 'play', table: 'play', watch: 'friends', friends: 'friends', task: 'goal', week: 'ranking', hand: 'play' };
+/** The picture in front of a line on a phone held upright: a task that is done wears the check instead, a line about
+    people who are around has a light. */
+const ICONS: Partial<Record<TodayRow['id'], LobbyIconName>> = { evening: 'play', table: 'play', task: 'goal', week: 'ranking', hand: 'play' };
+
+function TodayMark({ icon, done }: { icon?: LobbyIconName; done?: boolean }) {
+  if (!icon) return <span className="lc-today-mark is-live" aria-hidden="true" />;
+  return <LobbyIcon name={icon} size={18} className={done ? 'lc-today-mark is-done' : 'lc-today-mark'} />;
+}
 
 /** As many lines as the block shows, at most. */
 const LINES = 2;
@@ -154,12 +160,18 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
       <div className="lc-today-body" ref={body} aria-busy={loading}>
         {rows.length > 0 || (loading && expected > 0) ? (
           <ul className={arriving ? 'is-arriving' : undefined}>
-            {rows.map(({ id, text, way, gain, done, goal }) => (
+            {rows.map(({ id, text, who, way, gain, done, goal }) => (
               <li key={id}>
                 <button type="button" data-qa={`today-${id}`} {...(goal === 'numbers' ? { 'data-opens-player': '' } : {})} onClick={(e) => follow(goal, e.currentTarget)}>
-                  <LobbyIcon name={done ? 'check' : ICONS[id]} size={18} className={done ? 'lc-today-mark is-done' : 'lc-today-mark'} />
-                  <span className="lc-today-text">{text}</span>
-                  <span className={gain ? 'lc-today-way is-gain' : 'lc-today-way'}>{way}</span>
+                  <TodayMark icon={done ? 'check' : ICONS[id]} done={done} />
+                  <span className="lc-today-text">
+                    {who && <span className="lc-today-who">{who}</span>}
+                    {who ? text.slice(who.length) : text}
+                  </span>
+                  <span className={gain ? 'lc-today-way is-gain' : 'lc-today-way'}>
+                    {way}
+                    {!gain && <LobbyIcon name="onward" size={14} />}
+                  </span>
                 </button>
               </li>
             ))}

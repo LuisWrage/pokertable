@@ -16,6 +16,7 @@ import { feel } from '../../utils/feel';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { createTable } from './createTable';
 import JoinByCode from './JoinByCode';
+import LobbyIcon from './LobbyIcons';
 import { DEFAULT_CASUAL_PREVIEW, type CasualPreview } from './stageScene';
 import TableReady from './TableReady';
 import { DEFAULT_SETUP, plannedStart, startOf, tableSkinFor, type TableSetup } from './tableSetup';
@@ -235,9 +236,11 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
               <h2 className="lc-pane-title">Eigener Tisch</h2>
               <div className="lc-paths-pair">
                 <button type="button" className="lc-ghost" data-qa="casual-create-open" disabled={finding} onClick={() => setStep('create')}>
+                  <LobbyIcon name="plus" size={16} />
                   Tisch erstellen
                 </button>
                 <button type="button" className="lc-ghost" data-qa="casual-join-open" disabled={finding} onClick={() => setStep('join')}>
+                  <LobbyIcon name="key" size={16} />
                   Mit Code beitreten
                 </button>
               </div>

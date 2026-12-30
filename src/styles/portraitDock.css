@@ -22,7 +22,7 @@
 .m-room:has(.hud-modal-scrim) .m-quickseat { visibility: hidden; }
 .m-quickseat-btn {
   width: 100%;
-  height: var(--size-main);
+  height: var(--size-dock);
   border: 0;
   border-radius: var(--radius-cta);
   background: var(--action-next);
@@ -73,7 +73,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 /* The two answers of the dealer share the 66px with the time line above them. */
-.m-dock.deal-choice .m-btn { height: var(--size-main); }
+.m-dock.deal-choice .m-btn { height: var(--size-dock); }
 .m-btn-amt { font-weight: var(--weight-strong); }
 .m-btn-amt.is-mid { font-size: var(--text-body); }
 .m-btn-amt.is-long { font-size: var(--text-note); }

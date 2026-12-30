@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background-color: var(--bg-stone);
+  background-color: var(--surface-canvas);
   background-image: var(--kyoto-floor, url('/assets/raster/floor-stone.webp'));
   background-size: cover;
   background-position: center;

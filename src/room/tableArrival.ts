@@ -132,6 +132,6 @@ function flightOf(lobby: HTMLElement, picture: HTMLElement): Flight | null {
   });
   turn.append(shadow, mid, left, right, ...stools.map((s) => s.el));
   copy.before(turn);
-  for (const el of copy.querySelectorAll('.lc-table-img, .lc-stool')) el.remove();
+  for (const el of copy.querySelectorAll('.lc-table-ground, .lc-table-img, .lc-stool')) el.remove();
   return { box, turn, left, mid, right, shadow, stools };
 }

@@ -1,6 +1,7 @@
 /* The buttons of the lobby: the one light one, the second choice, and a deed in plain type. */
 
-/* The one light button: where it goes on. Matte, never stretched across the screen on desktop. */
+/* The one light button: where it goes on. Cut like a card: a fine light on its upper edge and a soft shadow. Never
+   stretched across the screen on desktop. */
 .lc-cta {
   flex: none;
   display: inline-flex;
@@ -12,11 +13,12 @@
   padding: 0 var(--space-11);
   background: var(--action-next);
   border: 0;
-  border-radius: var(--radius-cta);
+  border-radius: var(--radius-key);
+  box-shadow: var(--shadow-cream);
   color: var(--action-next-ink);
   font-family: var(--font-ui);
-  font-size: var(--text-name);
-  font-weight: var(--weight-title);
+  font-size: var(--text-field);
+  font-weight: var(--weight-main);
   letter-spacing: var(--track-title);
   white-space: nowrap;
   cursor: pointer;
@@ -27,35 +29,41 @@
 }
 .lc-cta:active:not(:disabled) { background: var(--action-next-press); transform: scale(0.985); }
 /* Switched off or busy: often a word that has to be read ("Tisch wird gesucht …"), so the ink stays readable. */
-.lc-cta:disabled { background: var(--action-next-off); color: var(--washi-soft); cursor: default; }
+.lc-cta:disabled { background: var(--action-next-off); box-shadow: none; color: var(--text-secondary); cursor: default; }
 /* Asking the server is not switched off: the button keeps its light. */
-.lc-cta[aria-busy='true'] { background: var(--action-next); color: var(--action-next-ink); cursor: progress; }
+.lc-cta[aria-busy='true'] { background: var(--action-next); box-shadow: var(--shadow-cream); color: var(--action-next-ink); cursor: progress; }
 /* A whole sentence in the button (locked stake, too few chips, running pause) steps its type down. */
 .lc-cta.is-quiet:disabled { font-size: var(--text-body); font-weight: var(--weight-strong); }
 .lc-cta.is-quiet .kc-line-icon { color: var(--signal-loss); }
-/* The second choice steps back: a face hardly lighter than the glass, a fine edge, its word a step smaller and lighter. */
+/* The second choice steps back: one step brighter than the sheet, a hairline, its word smaller and lighter. A picture in
+   front of the word is quieter than the word. */
 .lc-ghost {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
   min-width: 150px;
-  height: var(--size-row);
+  height: var(--size-second);
   padding: 0 var(--space-10);
-  background: var(--glass-key);
+  background: var(--surface-elevated);
   border: 0;
-  border-radius: var(--radius-key);
-  box-shadow: var(--shadow-glass-key);
-  color: var(--washi-bright);
+  border-radius: var(--radius-second);
+  box-shadow: var(--shadow-hair);
+  color: var(--text-primary);
   font-family: var(--font-ui);
-  font-size: var(--text-lead);
-  font-weight: var(--weight-text);
+  font-size: var(--text-body);
+  font-weight: var(--weight-key);
   letter-spacing: var(--track-title);
   cursor: pointer;
   transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
 @media (hover: hover) {
-  .lc-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
+  .lc-ghost:hover:not(:disabled) { background: var(--surface-elevated-hover); }
 }
-.lc-ghost:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.975); }
-.lc-ghost:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
+.lc-ghost:active:not(:disabled) { background: var(--surface-elevated-hover); transform: scale(0.975); }
+.lc-ghost:disabled { background: color-mix(in srgb, var(--surface-elevated) 55%, transparent); box-shadow: none; color: var(--washi-off); cursor: default; }
+.lc-ghost > .lc-icon { flex: none; color: var(--text-secondary); }
 .lc-text-btn {
   display: inline-flex;
   align-items: center;

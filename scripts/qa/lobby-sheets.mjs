@@ -48,10 +48,11 @@ for (const [w, h] of sizes) {
   console.log('   ', rank.filter((x) => x.startsWith('INFO')).join(' '));
   // One press to the top of the table and one back to the own row; the name never runs into its neighbours.
   const jump = page.locator('[data-qa="board-jump"]');
-  const own = () => page.evaluate(() => { const b = document.querySelector('.lc-board-scroll').getBoundingClientRect(); const r = document.querySelector('.lc-row.is-you').getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; });
+  const ownInView = () => { const b = document.querySelector('.lc-board-scroll').getBoundingClientRect(); const r = document.querySelector('.lc-row.is-you').getBoundingClientRect(); return r.top >= b.top && r.bottom <= b.bottom; };
   const steps = [];
   await hit(jump);
-  await settle(page, 1100);
+  // The list glides over some hundred rows; how long that takes is up to the browser and the computer.
+  await page.waitForFunction(() => document.querySelector('.lc-board-scroll').scrollTop <= 1, null, { timeout: 5000 }).catch(() => {});
   if (await page.evaluate(() => document.querySelector('.lc-board-scroll').scrollTop) > 1) steps.push('"Zur Spitze" does not reach the top');
   steps.push(...await page.evaluate(() => [...document.querySelectorAll('.lc-board-scroll .lc-row')].flatMap((row) => {
     const cells = [...row.children].filter((c) => getComputedStyle(c).display !== 'none');
@@ -59,8 +60,8 @@ for (const [w, h] of sizes) {
   })));
   await station('rangliste-top', steps);
   await hit(jump);
-  await settle(page, 1100);
-  if (!(await own())) { console.log(`FAIL ${w}x${h} "Zu meinem Platz" does not show the own row`); fails.push('jump back'); }
+  await page.waitForFunction(ownInView, null, { timeout: 5000 }).catch(() => {});
+  if (!(await page.evaluate(ownInView))) { console.log(`FAIL ${w}x${h} "Zu meinem Platz" does not show the own row`); fails.push('jump back'); }
   if (boardOnly) {
     await page.context().close();
     continue;

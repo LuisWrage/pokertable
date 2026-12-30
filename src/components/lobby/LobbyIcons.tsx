@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** The line icons of the lobby: 24 by 24, one stroke, round ends, in the colour of the text around them. */
-export type LobbyIconName = 'play' | 'challenges' | 'ranking' | 'atelier' | 'person' | 'friends' | 'check' | 'goal';
+export type LobbyIconName = 'play' | 'challenges' | 'ranking' | 'atelier' | 'person' | 'friends' | 'check' | 'goal' | 'plus' | 'key' | 'onward';
 
 const DRAWING: Record<LobbyIconName, ReactNode> = {
   /* A hand of two cards, the spade of the club on the upper one. */
@@ -64,10 +64,19 @@ const DRAWING: Record<LobbyIconName, ReactNode> = {
       <circle cx="12" cy="12" r="3.2" />
     </>
   ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  /* A key with a round bow. */
+  key: (
+    <>
+      <circle cx="15.6" cy="8.4" r="5" />
+      <path d="M12 12 3.8 20.2M6.6 17.4l2.6 2.6" />
+    </>
+  ),
+  onward: <path d="m9.5 6 6 6-6 6" />,
 };
 
 /** Small ones have the heavier stroke, so that all of them look equally strong beside their words. */
-const strokeFor = (size: number) => (size < 22 ? 2 : 1.6);
+const strokeFor = (size: number) => (size < 20 ? 2 : 1.75);
 
 export default function LobbyIcon({ name, size = 24, className }: { name: LobbyIconName; size?: number; className?: string }) {
   return (

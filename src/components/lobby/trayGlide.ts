@@ -1,7 +1,7 @@
 import { DUR, EASE_GLIDE } from '../../config/motion';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 
-/** Where the menu is a pane of glass (lobbyMenu.css): everywhere but on a phone low on its side. */
+/** Where the menu is a pane (lobbyMenu.css): everywhere but on a phone low on its side. */
 const PANE = '(min-height: 521px), (orientation: portrait)';
 const GLIDE_ID = 'lc-pane-glide';
 export const EASING = `cubic-bezier(${EASE_GLIDE.join(', ')})`;
