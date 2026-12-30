@@ -31,6 +31,8 @@ const FEELS = {
   /** Something thrown lands on the own stool. */
   hit: 'medium',
   win: 'success',
+  /** The own clock calls the player back while there is still time to decide. */
+  late: 'warning',
   /** The last seconds of the own clock. */
   hurry: 'warning',
 } as const satisfies Record<string, Haptic>;

@@ -102,3 +102,37 @@ export function timerTickSecond(deadlineTs: number | null, now: number): number 
   const left = Math.ceil((deadlineTs - now) / 1000);
   return left >= 1 && left <= TIMER_TICK_FROM_S ? left : null;
 }
+
+/** So much of the own clock is left when it calls the player back: time enough to look and to decide. */
+const TIMER_CALL_MS = 10_000;
+
+/** How much of a turn of `turnSec` is left when its clock calls: ten seconds, in a shorter turn half of it. */
+export function timerCallMs(turnSec: number): number {
+  return Math.min(TIMER_CALL_MS, turnSec * 500);
+}
+
+/** From this second on the hand is warned once more. */
+const TIMER_FELT_FROM_S = 3;
+
+/** What the own clock has said in this turn. */
+export interface ClockSaid {
+  called: boolean;
+  warned: boolean;
+  /** The last second that ticked. */
+  second: number | null;
+}
+export const CLOCK_SILENT: ClockSaid = { called: false, warned: false, second: null };
+
+/**
+ * What the hero's clock says at `now` and what it has said after that. While there is still time to decide it calls the
+ * player back, once: the chime of the turn again and a warning in the hand. Every whole second of the last five ticks
+ * quietly, and with three left the hand is warned once more. Call and warning come again only for a clock with more
+ * time on it; seconds that tick already need no call, and a clock that has run out says nothing.
+ */
+export function clockSays(said: ClockSaid, deadlineTs: number, turnSec: number, now: number): { said: ClockSaid; sound: PokerSoundName | null; feel: Feel | null } {
+  const left = deadlineTs - now;
+  const sec = timerTickSecond(deadlineTs, now);
+  const next: ClockSaid = { called: left <= timerCallMs(turnSec), warned: sec !== null && sec <= TIMER_FELT_FROM_S, second: sec ?? said.second };
+  if (next.called && !said.called && sec === null && left > 0) return { said: next, sound: 'turnChime', feel: 'late' };
+  return { said: next, sound: sec !== null && sec !== said.second ? 'timerTick' : null, feel: next.warned && !said.warned ? 'hurry' : null };
+}
