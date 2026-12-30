@@ -54,6 +54,7 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - Auch am iPhone gefasst, weil es dieselben Teile sind: Kopfzeile der Lobby verteilt ihre Luft gleichmäßig, das Spielerfenster im Querformat hält Abstand zu Kapsel und Pot, Ziffern wie die Wörter.
 - Tempo, dieselbe Messung wie in Phase 0 (375x667 und 393x852, sechs und zwei Spieler, 1x, 4x und 6x gedrosselt): kein Wert schlechter, unter Drosselung 0 bis 19 Bilder je Sekunde mehr. Startpaket 443 statt 461 KB (146 statt 150 gepackt), CSS 336 statt 275 KB (57 statt 49 gepackt).
 - Prüfungen im Browser: 104 Läufe (WebKit fehlt auf diesem Rechner), fünf davon erst im zweiten Anlauf (zwei Prüfungen maßen den alten Stand, zwei hingen an der vollen Last, eine fand einen echten Fehler in der Kopfzeile bei 667x375).
+- Galerie zum Schluss: 78 Szenen in 16 Größen, 1.248 Bilder, `read` überall ohne Fund. Beim Durchsehen fielen drei Stellen auf, alle behoben und nachgemessen: Floppy stand auf großen Bildschirmen auf „Hand teilen“ (`share-hand.mjs` prüft das jetzt), der eigene Name war bei 440x956 ohne Freunde-Zeichen gekürzt, ein Satz unter „Heute“ bei 956x440.
 - Offen: Tempo, Vibration und der dunkle Augenblick beim Start auf dem echten iPhone. Der Satz „All-In. Karten werden aufgedeckt.“ steht auch, solange ein Gegner noch überlegt; das war schon vorher so.
 
 ## Pilot auf dem iPhone von luis
