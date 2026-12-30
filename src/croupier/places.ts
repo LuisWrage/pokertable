@@ -40,7 +40,7 @@ export interface Screen {
   /** The own hole cards and the own stool. */
   cards: Box | null;
   stool: Box | null;
-  /** Desktop: the choice which cards to show after a hand, right of the own stool. */
+  /** Desktop: what there is to press after a hand, right of the own stool: which cards to show, sharing the hand. */
   menu?: Box | null;
 }
 
@@ -60,7 +60,7 @@ function tallOn(screen: Screen): number {
   return screen.height < 520 ? 72 : 102;
 }
 
-/** Desktop: right of the own stool its last action and WIN light up (TableStage, calloutSide), then the cards to show. He stands beyond them. */
+/** Desktop: right of the own stool its last action and WIN light up (TableStage, calloutSide), then what there is to press after a hand. He stands beyond it. */
 const beyondStool = (stool: Box, menu: Box | null | undefined): number => Math.max(stool.right + (stool.right - stool.left) * 0.9, (menu?.right ?? 0) + 10);
 
 /** The floor he stands on at the front. */

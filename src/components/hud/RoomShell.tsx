@@ -357,6 +357,7 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
   }, [seatedHere]);
   const croupierAway =
     !!state?.dealChoice || !!state?.discard || !!state?.twiceOffer || offersTime || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+  const offersShare = !!me && sharing.offers(state);
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -368,6 +369,7 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
           intro={introRound}
           ranked={introRound && introFromRanked()}
           away={croupierAway}
+          sharing={offersShare}
           lifted={croupierSpeaks}
           onLift={setCroupierSpeaks}
           onNextTable={introFromRanked() ? exitToLobby : () => void search.next()}
@@ -409,7 +411,6 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
   );
 
   /** What stands beside the own stool, in the dock or in the column once a hand is over. */
-  const offersShare = !!me && sharing.offers(state);
   const afterHand = (
     <div className="after-hand">
       {heroOverlay}

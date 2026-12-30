@@ -140,8 +140,8 @@
   /* While the name is typed it needs the room of its neighbours to the right. */
   .lc-top.is-editing :is(.lc-identity-rp, .lc-account-link) { display: none; }
 }
-/* The emblem alone stands for the club, so the numbers beside it keep their units. */
-@media (max-width: 430px) {
+/* The emblem alone stands for the club, so the numbers beside it keep their units and the name its letters. */
+@media (max-width: 500px) {
   .lc-brand-name { display: none; }
 }
 /* A long number steps its type down, it is never cut. */

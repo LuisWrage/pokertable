@@ -163,7 +163,9 @@
   .lc-paths-pair { display: flex; }
   .lc-paths-pair .lc-ghost { flex: 0 1 176px; min-width: max-content; }
   .lc-today-body { height: var(--size-row); margin-top: auto; }
-  .lc-today li > button { font-size: var(--text-note); }
+  /* The column is slim: the way stands under the sentence, so the sentence has the whole width. */
+  .lc-today li > button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; font-size: var(--text-note); line-height: 1.2; }
+  .lc-today-text { flex: none; line-height: inherit; text-wrap: balance; }
   .lc-today li:nth-child(n + 2) { display: none; }
 }
 

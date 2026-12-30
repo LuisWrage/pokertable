@@ -54,7 +54,7 @@ export function readScreen(layout: TableLayoutMode): Screen {
     const top = around(all('.kyoto-col, .kyoto-pre, .kyoto-col-reveal, .casual-watch, .hud-line'), boxOf)?.top ?? height;
     dock = { left: width - free + 8, top, right: width, bottom: height };
   }
-  return { layout, width, height, dock, cards: around(all(HERO_CARDS)), stool: around(all('.kyoto-seat.is-hero')), menu: around([...document.querySelectorAll('.kyoto-reveal')]) };
+  return { layout, width, height, dock, cards: around(all(HERO_CARDS)), stool: around(all('.kyoto-seat.is-hero')), menu: around([...document.querySelectorAll('.after-hand > *')]) };
 }
 
 const seatOf = (el: Element, name: string): number => Number(el.closest(`[${name}]`)?.getAttribute(name) ?? -1);
