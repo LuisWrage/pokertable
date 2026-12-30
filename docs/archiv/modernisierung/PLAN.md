@@ -52,8 +52,8 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - Zwei Runden mit frischem Blick. Behoben sind alle Funde an der Ursache; bewusst geblieben: „Zuschauen“ und „Einladen“ unter „Heute“ als Wörter, „10/20“ auf Tisch und Tablett, „Einladen“ auch bei Freunden, die offline sind.
 - Gleich breite Ziffern gibt es nur in Uhren und Spalten (`scripts/build-figure-font.py`). In freien Zahlen ließen sie hinter der 1 eine Lücke.
 - Auch am iPhone gefasst, weil es dieselben Teile sind: Kopfzeile der Lobby verteilt ihre Luft gleichmäßig, das Spielerfenster im Querformat hält Abstand zu Kapsel und Pot, Ziffern wie die Wörter.
-- Tempo, dieselbe Messung wie in Phase 0 (375x667 und 393x852, sechs und zwei Spieler, 1x, 4x und 6x gedrosselt): kein Wert schlechter, unter Drosselung 4 bis 19 Bilder je Sekunde mehr oder gleich. Startpaket 443 statt 461 KB (146 statt 150 gepackt), CSS 336 statt 275 KB (57 statt 49 gepackt).
-- Prüfungen im Browser: 105 Läufe, fünf davon erst im zweiten Anlauf (zwei Prüfungen maßen den alten Stand, zwei hingen an der vollen Last, eine fand einen echten Fehler in der Kopfzeile bei 667x375).
+- Tempo, dieselbe Messung wie in Phase 0 (375x667 und 393x852, sechs und zwei Spieler, 1x, 4x und 6x gedrosselt): kein Wert schlechter, unter Drosselung 0 bis 19 Bilder je Sekunde mehr. Startpaket 443 statt 461 KB (146 statt 150 gepackt), CSS 336 statt 275 KB (57 statt 49 gepackt).
+- Prüfungen im Browser: 104 Läufe (WebKit fehlt auf diesem Rechner), fünf davon erst im zweiten Anlauf (zwei Prüfungen maßen den alten Stand, zwei hingen an der vollen Last, eine fand einen echten Fehler in der Kopfzeile bei 667x375).
 - Offen: Tempo, Vibration und der dunkle Augenblick beim Start auf dem echten iPhone. Der Satz „All-In. Karten werden aufgedeckt.“ steht auch, solange ein Gegner noch überlegt; das war schon vorher so.
 
 ## Pilot auf dem iPhone von luis
