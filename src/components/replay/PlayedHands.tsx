@@ -29,7 +29,7 @@ export default function PlayedHands({ hands, lastHandId, send, share }: Props) {
       <section className="hud-section">
         <h3>Deine letzten Hände</h3>
         {hands === before ? (
-          <ul className="kd-card kd-card--flush played-hands" aria-busy="true" aria-label="Hände werden geladen">
+          <ul className="kd-group kd-group--wide played-hands" aria-busy="true" aria-label="Hände werden geladen">
             <li className="played-hand-wait" aria-hidden="true">
               <span />
               <span />
@@ -37,7 +37,7 @@ export default function PlayedHands({ hands, lastHandId, send, share }: Props) {
             </li>
           </ul>
         ) : (
-          <p className="kd-card played-hands-none">Noch keine Hand zu Ende gespielt.</p>
+          <p className="kd-group played-hands-none">Noch keine Hand zu Ende gespielt.</p>
         )}
       </section>
     );
@@ -45,7 +45,7 @@ export default function PlayedHands({ hands, lastHandId, send, share }: Props) {
   return (
     <section className="hud-section">
       <h3>Deine letzten Hände</h3>
-      <ul className="kd-card kd-card--flush played-hands" data-qa="played-hands">
+      <ul className="kd-group kd-group--wide played-hands" data-qa="played-hands">
         {hands.slice(0, all ? undefined : FIRST).map((hand) => {
           const open = hand.handId === openHand;
           return (

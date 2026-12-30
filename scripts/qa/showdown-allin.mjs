@@ -25,7 +25,7 @@ const RECORDER = () => {
     for (const m of list) for (const n of m.addedNodes) {
       if (n.nodeType !== 1) continue;
       for (const img of [n, ...n.querySelectorAll('img.kyoto-card[alt]')]) {
-        if (!(img.matches && img.matches('img.kyoto-card[alt]')) || !img.alt || img.closest('.kd-card, .kyoto-ledger-hands, [role="dialog"]')) continue;
+        if (!(img.matches && img.matches('img.kyoto-card[alt]')) || !img.alt || img.closest('.kd-group, .kyoto-ledger-hands, [role="dialog"]')) continue;
         (R.added[codeOf(img)] ??= []).push(Math.round(performance.now() - R.t0));
       }
     }

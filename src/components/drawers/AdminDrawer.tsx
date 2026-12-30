@@ -63,7 +63,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
           </button>
         </div>
         {!isPublicTable(state) && (
-          <div className="kd-card kd-rows">
+          <div className="kd-group kd-rows">
             <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Schneller" note="Kürzere Pause nach jeder Hand" />
           </div>
         )}
@@ -101,12 +101,12 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
       {state.pendingRebuys.length > 0 && (
         <section className="hud-section">
           <h3>Nachkauf-Anfragen</h3>
-          <ul className="kd-card kd-rows">
+          <ul className="kd-group kd-rows">
             {state.pendingRebuys.map((r) => (
               <li key={r.playerId} className="kd-row">
                 <span className="kd-row-name">
-                  {r.name}
-                  <span className="kd-num kd-row-amount">{fmtInt(r.amount)}</span>
+                  <span className="kd-row-label">{r.name}</span>
+                  <span className="kd-row-sub">{fmtInt(r.amount)}</span>
                 </span>
                 <span className="kd-row-actions">
                   <button
@@ -133,50 +133,47 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
 
       <section className="hud-section">
         <h3>Spieler</h3>
-        <ul className="kd-card kd-rows" data-qa="host-players">
+        <ul className="kd-group kd-rows" data-qa="host-players">
           {seated.map((s) => (
             <li key={s.playerId} className="kd-row">
               <span className="kd-row-name">
                 <span className="kd-row-label">{s.name}</span>
-                {s.isHost ? <span className="kd-tag">Host</span> : null}
+                <span className="kd-row-sub">{[s.isHost && 'Host', s.status === 'sitting_out' && 'setzt aus', fmtInt(s.stack)].filter(Boolean).join(' · ')}</span>
               </span>
-              <span className="kd-row-end">
-                {confirmKick === s.playerId ? (
-                  <motion.span className="kd-row-actions" role="group" aria-label={`${s.name} vom Tisch entfernen?`} {...FADE}>
-                    <button type="button" className="kd-btn is-ghost is-sm" autoFocus onClick={() => setConfirmKick(null)}>
-                      Abbrechen
+              {confirmKick === s.playerId ? (
+                <motion.span className="kd-row-actions" role="group" aria-label={`${s.name} vom Tisch entfernen?`} {...FADE}>
+                  <button type="button" className="kd-btn is-ghost is-sm" autoFocus onClick={() => setConfirmKick(null)}>
+                    Abbrechen
+                  </button>
+                  <button
+                    type="button"
+                    className="kd-btn is-alarm is-sm"
+                    data-qa="kick-confirm"
+                    onClick={() => {
+                      setConfirmKick(null);
+                      send({ type: 'admin:kick', playerId: s.playerId });
+                    }}
+                  >
+                    Entfernen
+                  </button>
+                </motion.span>
+              ) : s.playerId !== myPlayerId && !s.isBot && (
+                <span className="kd-row-actions">
+                  {s.status !== 'sitting_out' && (
+                    <button type="button" className="kd-btn is-ghost is-sm" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
+                      Aussetzen
                     </button>
-                    <button
-                      type="button"
-                      className="kd-btn is-alarm is-sm"
-                      data-qa="kick-confirm"
-                      onClick={() => {
-                        setConfirmKick(null);
-                        send({ type: 'admin:kick', playerId: s.playerId });
-                      }}
-                    >
-                      Entfernen
-                    </button>
-                  </motion.span>
-                ) : s.playerId !== myPlayerId && !s.isBot && (
-                  <span className="kd-row-actions">
-                    {s.status === 'sitting_out' ? <span className="kd-row-note">setzt aus</span> : (
-                      <button type="button" className="kd-btn is-ghost is-sm" onClick={() => send({ type: 'admin:forceSitOut', playerId: s.playerId })}>
-                        Aussetzen
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="kd-btn is-ghost is-sm"
-                      data-qa="kick"
-                      onClick={() => setConfirmKick(s.playerId)}
-                    >
-                      Entfernen
-                    </button>
-                  </span>
-                )}
-                {confirmKick !== s.playerId && <span className="kd-num kd-row-stack">{fmtInt(s.stack)}</span>}
-              </span>
+                  )}
+                  <button
+                    type="button"
+                    className="kd-btn is-ghost is-sm"
+                    data-qa="kick"
+                    onClick={() => setConfirmKick(s.playerId)}
+                  >
+                    Entfernen
+                  </button>
+                </span>
+              )}
             </li>
           ))}
         </ul>

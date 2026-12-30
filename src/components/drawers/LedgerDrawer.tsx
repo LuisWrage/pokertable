@@ -218,7 +218,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
       {extras}
       <section className="hud-section">
         {extras && <h3>{standing ? 'Stand' : 'Abrechnung'}</h3>}
-        <div className="kd-card kd-card--flush">
+        <div className="kd-group kd-group--wide">
           {standing ? <Standing rows={standing} me={me?.playerId} /> : (
           <table className="kd-ledger">
             <thead>
@@ -261,7 +261,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
       <section className="hud-section">
         <h3>Letzte Hand</h3>
         {log ? (
-          <div className="kd-card kd-last" data-qa="ledger-last-hand">
+          <div className="kd-group kd-last" data-qa="ledger-last-hand">
             {log.winners.length === 0 ? (
               <div className="kd-last-head">
                 <span className="kd-last-title">Hand beendet</span>
@@ -313,7 +313,7 @@ export default function LedgerDrawer({ open, onClose, state, me, send, onLeave, 
             </p>
           </div>
         ) : (
-          <div className="kd-card kd-empty">Noch keine Hand gespielt.</div>
+          <div className="kd-group kd-empty">Noch keine Hand gespielt.</div>
         )}
       </section>
 
