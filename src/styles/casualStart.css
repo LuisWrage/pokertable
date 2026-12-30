@@ -193,6 +193,7 @@
   @container casual-dock (max-width: 759px) {
     .lc-paths:has(.lc-today) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .lc-paths .lc-pane.lc-today { display: none; }
+    .lc-paths-pair .lc-icon { display: none; }
     /* The public round fills its half up to the edge of the top line, as the two ways fill theirs. */
     .lc-paths:has(.lc-today) .lc-public { align-items: stretch; padding-right: 0; }
   }
