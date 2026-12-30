@@ -39,7 +39,7 @@ page.on('response', (r) => {
   if (r.url().endsWith('/api/push')) calls.push(`${r.request().method()} ${r.status()}`);
 });
 await page.goto(APP);
-await page.locator('.lc-account-link').first().click();
+await page.locator('[data-qa="account"]').click();
 const box = page.locator('[data-qa="push-switches"]');
 await box.scrollIntoViewIfNeeded();
 await settle(page, 600);

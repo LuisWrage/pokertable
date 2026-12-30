@@ -3,7 +3,7 @@
  * is round, what stands on one edge, what a tap on the own seat does. (.claude/rules/kyoto-visual-lock.md)
  *   node scripts/qa/look.mjs
  */
-import { launch, openPage, MockRoom, BASE, settle } from './harness.mjs';
+import { launch, openPage, MockRoom, BASE, settle, openView } from './harness.mjs';
 
 const fails = [];
 const check = (where, ok, what) => { if (!ok) fails.push(`${where}: ${what}`); };
@@ -47,8 +47,8 @@ const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(li
 
 /** The corners there are (--radius-* in design-tokens.css): everything visible has one of them or round ends. Glass that
     blurs is dear on an old phone, so only what floats over the room is made of it. */
-const CORNERS = [0, 3, 4, 5, 10, 14, 24, 26, 34];
-const GLASS = '.lc-dock-wrap, .lc-nav';
+const CORNERS = [0, 3, 4, 5, 10, 14, 18, 24, 26, 28, 34];
+const GLASS = '.lc-dock-wrap, .lc-nav, .lc-tabs';
 const strays = (page, root) => page.evaluate(({ selector, corners, glass }) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
@@ -68,7 +68,7 @@ async function lobby(w, h) {
   const at = `lobby ${w}x${h}`;
   const page = await openLobby(w, h);
   const open = async (view) => {
-    await page.locator(`[data-qa="mode-${view}"]`).click({ timeout: 8000 });
+    await openView(page, view);
     await settle(page, 900);
     for (const stray of await strays(page, '.lc-lobby')) check(`${at} ${view}`, false, stray);
   };
@@ -76,17 +76,17 @@ async function lobby(w, h) {
   await open('casual');
   if (w < 768 && h > w) {
     const air = await page.evaluate(() => {
-      const said = document.querySelector('.lc-today-body').lastElementChild.lastElementChild.getBoundingClientRect();
-      return Math.round(document.querySelector('.lc-today + .lc-pane').getBoundingClientRect().top - said.bottom);
+      const said = document.querySelector('.lc-today').getBoundingClientRect();
+      return Math.round(document.querySelector('.lc-cta').getBoundingClientRect().top - said.bottom);
     });
-    check(at, air <= 24, `"Heute" is as tall as what it says, not ${air}px taller`);
+    check(at, air <= 24, `the main button follows on the line of the day, not ${air}px below it`);
   }
   let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane:not(.lc-today) .lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav .rail-mark', '.lc-cta']);
   for (const s of ['.lc-top', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
   const upright = w < 768 && h > w;
   const low = h <= 520 && w > h;
   check(at, l['.lc-dock-wrap'].ground === !low, 'the menu is a pane of glass everywhere but on a phone low on its side');
-  if (upright) check(at, l['.lc-dock-wrap'].left === 8 && w - l['.lc-dock-wrap'].right === 8 && l['.lc-dock-wrap'].radius === 34, `the pane floats 8px from both sides with corners of 34px (${l['.lc-dock-wrap'].left}, ${l['.lc-dock-wrap'].radius})`);
+  if (upright) check(at, l['.lc-dock-wrap'].left <= 0 && l['.lc-dock-wrap'].right >= w && l['.lc-dock-wrap'].radius === 28, `the sheet is docked to three sides with corners of 28px above (${l['.lc-dock-wrap'].left}, ${l['.lc-dock-wrap'].radius})`);
   if (w > 900 && h > 520) check(at, l['.lc-top'].height === 64, `the head line is 64px high, not ${l['.lc-top'].height}`);
   if (!upright && !low) check(at, l['.lc-dock-wrap'].width <= 1180 && Math.abs(l['.lc-dock-wrap'].left - (w - l['.lc-dock-wrap'].right)) <= 1, `the pane stands in the middle, at most 1180px wide (${l['.lc-dock-wrap'].width})`);
   if (low) check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane:not(.lc-today) .lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane:not(.lc-today) .lc-pane-title'].left})`);
@@ -97,14 +97,14 @@ async function lobby(w, h) {
   check(at, l['.lc-nav-item.is-active'].color !== l['.lc-nav-item:not(.is-active)'].color, 'the open room is brighter than the others');
 
   await open('competitive');
-  l = await looks(page, ['.lc-brand', '.lc-tier.is-active', '.lc-dock-wrap .rail-mark', '.lc-tier.is-locked', '.lc-tier.is-locked::before', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
+  l = await looks(page, ['.lc-brand', '.lc-tier.is-active', '.lc-dock-wrap .rail-mark', '.lc-tier.is-locked', '.lc-tier.is-locked::before', '.lc-cta', '.lc-dock--competitive', '.lc-dock-wrap .lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
   if (low) check(at, !l['.lc-tier.is-locked'].ground && l['.lc-tier.is-locked::before'].cssHeight === '1px', 'a stake is a plain line with a hairline below, not a box');
   check(at, l['.lc-tier.is-active'].ground || l['.lc-dock-wrap .rail-mark']?.ground, 'the chosen stake lies on a plate');
   check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
   const lines = await page.evaluate(() => [...document.querySelectorAll('.lc-tier')].map((el) => `${el.offsetHeight}px, ${[...el.children].filter((c) => !c.matches('.lc-visually-hidden, .lc-tier-lock')).length} parts`));
   check(at, new Set(lines).size === 1, `all four stakes are built the same (${lines.join(' | ')})`);
   check(at, /^"?DM Sans/.test(l['.lc-qty .lc-num'].font) && /^"?DM Sans/.test(l['.lc-qty-unit'].font), 'number and unit in DM Sans');
-  check(at, l['.lc-qty'].gap === '4px', 'number and unit stand 4px apart');
+  check(at, l['.lc-dock-wrap .lc-qty'].gap === '4px', 'number and unit stand 4px apart');
   check(at, l['.lc-cta'].height >= 44, `the main button is at least 44px high, not ${l['.lc-cta'].height}`);
   if (w > 900) check(at, l['.lc-cta'].width <= l['.lc-dock--competitive'].width / 3, 'the main button is not as wide as the menu');
   const dim = await page.evaluate(() => [...document.querySelectorAll('.lc-tier.is-locked')].map((el) => {

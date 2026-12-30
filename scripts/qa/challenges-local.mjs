@@ -3,7 +3,7 @@
  * of them in the real page; then the lobby shows what was counted, and Competitive opens for the account only.
  *   NO_PROXY=localhost node scripts/qa/challenges-local.mjs [tag]
  */
-import { launch, BASE, settle, shot } from './harness.mjs';
+import { launch, BASE, settle, shot, openView } from './harness.mjs';
 
 const tag = process.argv[2] ?? 'challenges-local';
 const MOCK = process.env.QA_OAUTH_MOCK ?? 'http://localhost:9999';
@@ -69,7 +69,7 @@ check(first.status === 200 && first.rp === 0 && first.day.count === 0, 'a new ac
 check((await progress(pia)).status === 401, 'a guest has no progress');
 
 // The public table: Mina opens it in the lobby and plays in the page, the others over the wire.
-await mina.locator('[data-qa="mode-casual"]').click();
+await openView(mina, 'casual');
 await mina.locator('[data-qa="casual-create-open"]').click();
 await mina.locator('[data-qa="access-public"]').click();
 await mina.locator('[data-qa="casual-create"]').click();
@@ -121,7 +121,7 @@ check(JSON.parse(await mina.evaluate(() => localStorage.getItem('kyoto_competiti
 await shot(mina, `${tag}/lobby`);
 
 // Competitive: locked for the guest, in the page and on the server; open for the account.
-await pia.locator('[data-qa="mode-competitive"]').click();
+await openView(pia, 'competitive');
 await settle(pia, 700);
 check(await pia.locator('[data-qa="competitive-gate"]').isVisible(), 'the guest reads that an account is needed');
 await shot(pia, `${tag}/guest`);
@@ -147,7 +147,7 @@ check((await sit(pia, 'COMP-BASALT-QAQAQ')) === 'ROOM_NOT_FOUND', 'an invented C
 check((await sit(ole, held.roomCode, held.reservationId)) === 'seated', 'the account sits down on the held chair');
 
 // A Competitive session in the page, from the lobby to the summary. Leaving a table nobody else plays at costs nothing.
-await mina.locator('[data-qa="mode-competitive"]').click();
+await openView(mina, 'competitive');
 await mina.locator('[data-qa="competitive-start"]').click();
 await mina.waitForURL(/\/room\/COMP-/);
 await settle(mina, 1500);

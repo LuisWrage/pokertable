@@ -312,6 +312,24 @@ export async function settle(page, ms = 500) {
   await page.waitForTimeout(ms);
 }
 
+/** One of the lobby's views by its id. A phone held upright shows the two ways to play only while one of them is open. */
+export async function openView(page, view) {
+  await page.locator('[data-qa="lobby-top"]').waitFor();
+  const way = page.locator(`[data-qa="mode-${view}"]`);
+  if (!(await way.count())) {
+    await page.locator('[data-qa="tab-play"]').click();
+    await way.waitFor();
+  }
+  await way.click();
+}
+
+/** A name written in "Konto" and confirmed. */
+export async function rename(page, name) {
+  if (!(await page.locator('[data-qa="name-edit"]').count())) await page.locator('[data-qa="account"]').click();
+  await page.locator('[data-qa="name-edit"]').fill(name);
+  await page.keyboard.press('Enter');
+}
+
 /** Every movement with an end has reached it, however slow the machine is. What breathes for ever is left alone. */
 export const atRest = (page) =>
   page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));

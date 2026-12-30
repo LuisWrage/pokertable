@@ -29,9 +29,11 @@ const SCREENS = {
     const page = await openPage(browser, size);
     await page.goto(`${BASE}/`);
     await settle(page, 900);
-    await page.locator('[data-qa="name"]').tap();
-    await look(page, `${at} name in the lobby`);
-    await page.keyboard.press('Escape');
+    await page.locator('[data-qa="account"]').tap();
+    await settle(page, 500);
+    await look(page, `${at} name in "Konto"`);
+    await page.goto(`${BASE}/`);
+    await settle(page, 900);
     await page.locator('[data-qa="casual-join-open"]').tap();
     await settle(page, 500);
     await look(page, `${at} code of a table`);

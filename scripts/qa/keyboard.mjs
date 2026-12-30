@@ -78,6 +78,8 @@ async function lobby(browser, [w, h], view) {
   await settle(page, 900);
   await page.locator(view).first().click();
   await settle(page, 900);
+  // From the top of the page, wherever the button stood that opened the view.
+  await page.evaluate(() => { document.body.tabIndex = -1; document.body.focus(); document.body.removeAttribute('tabindex'); });
   await walk(page, `${w}x${h} lobby ${view.slice(10, -2)}`);
   await page.context().close();
 }

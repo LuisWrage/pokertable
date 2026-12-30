@@ -3,7 +3,7 @@
  * refused consent, sign-out, delete. Never runs against production.
  *   node scripts/qa/account-flow.mjs [tag]
  */
-import { launch, BASE, settle, shot } from './harness.mjs';
+import { launch, BASE, settle, shot, rename } from './harness.mjs';
 import { someone } from './local-account.mjs';
 
 const tag = process.argv[2] ?? 'accounts';
@@ -42,7 +42,7 @@ const me = (page) => page.evaluate(() => fetch('/api/account/me').then((r) => r.
 
 // Device A: a guest with a name and an equipped card back signs in with Google for the first time.
 const A = await device(1440, 900, PERSON, { name: 'Tischkönig', loadout: { deck: 'deck_indigo_wave', frame: 'frame_bamboo' } });
-check((await A.page.locator('[data-qa="account"]').textContent()) === 'Anmelden', 'guest sees "Anmelden" beside the name');
+check((await A.page.locator('[data-qa="account"] .lc-profile-way').textContent()) === 'Anmelden', 'guest sees "Anmelden" beside the name');
 await tap(A.page, '[data-qa="account"]');
 await settle(A.page, 600);
 check((await sheetStatus(A.page)) === 'guest', 'account sheet opens as guest');
@@ -52,7 +52,7 @@ await A.page.waitForURL(`${BASE}/`);
 await settle(A.page, 1200);
 check((await sheetStatus(A.page)) === 'signed-in', 'back from Google: signed in, sheet shown');
 check((await A.page.locator('[data-qa="account-line"]').textContent())?.startsWith('Konto angelegt') ?? false, 'result line "Konto angelegt"');
-check((await A.page.locator('.lc-sheet-title').textContent()) === 'Tischkönig', 'account took the guest name, not the Google name');
+check((await A.page.locator('[data-qa="name-edit"]').inputValue()) === 'Tischkönig', 'account took the guest name, not the Google name');
 check(!A.page.url().includes('konto='), 'result parameter removed from the address');
 let acc = (await me(A.page)).account;
 check(acc?.loadout?.deck === 'deck_indigo_wave' && acc?.loadout?.frame === 'frame_bamboo', 'account took the guest loadout');
@@ -67,15 +67,13 @@ await tap(B.page, '[data-qa="signin-google"]');
 await B.page.waitForURL(`${BASE}/`);
 await settle(B.page, 1200);
 check((await B.page.locator('[data-qa="account-line"]').textContent())?.startsWith('Angemeldet') ?? false, 'phone: "Angemeldet"');
-check((await B.page.locator('.lc-sheet-title').textContent()) === 'Tischkönig', 'phone shows the account name');
+check((await B.page.locator('[data-qa="name-edit"]').inputValue()) === 'Tischkönig', 'phone shows the account name');
 check(JSON.parse((await ls(B.page, 'pokerclub:loadout')) ?? '{}').deck === 'deck_indigo_wave', 'phone now wears the account card back');
 check((await ls(B.page, 'pokerclub:name')) === 'Tischkönig', 'phone stores the account name for the table');
 await shot(B.page, `${tag}/393x852-2-signed-in`);
 
 // Rename on the phone, see it on the desktop.
-await tap(B.page, '[data-qa="name"]');
-await B.page.locator('[data-qa="name-edit"]').fill('Kyoto Luis');
-await B.page.keyboard.press('Enter');
+await rename(B.page, 'Kyoto Luis');
 await settle(B.page, 1000);
 await A.page.reload();
 await settle(A.page, 1200);
@@ -102,17 +100,13 @@ await tap(B.page, '[data-qa="account"]');
 await settle(B.page, 500);
 check((await sheetStatus(B.page)) === 'unreachable', 'server away: the sheet says so instead of "no accounts"');
 await shot(B.page, `${tag}/393x852-3-unreachable`);
-await tap(B.page, '[data-qa="name"]');
-await B.page.locator('[data-qa="name-edit"]').fill('Ohne Netz');
-await B.page.keyboard.press('Enter');
+await rename(B.page, 'Ohne Netz');
 await B.page.unroute('**/api/account/**');
 await B.page.waitForFunction(() => document.querySelector('[data-qa="account-sheet"]')?.getAttribute('data-status') === 'signed-in', null, { timeout: 15000 }).catch(() => {});
 await settle(B.page, 800);
 check((await me(B.page)).account?.name === 'Ohne Netz', 'the name chosen meanwhile reaches the account');
 check((await B.page.locator('[data-qa="name"]').textContent()) === 'Ohne Netz', 'and stays on the phone');
-await tap(B.page, '[data-qa="name"]');
-await B.page.locator('[data-qa="name-edit"]').fill('Kyoto Luis');
-await B.page.keyboard.press('Enter');
+await rename(B.page, 'Kyoto Luis');
 await settle(B.page, 800);
 
 // Desktop connects Discord as a second way in.

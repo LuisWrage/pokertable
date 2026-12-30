@@ -4,7 +4,7 @@
  *   NO_PROXY=localhost node scripts/qa/refill-local.mjs [tag]
  */
 import { spawnSync } from 'node:child_process';
-import { launch, BASE, settle, shot } from './harness.mjs';
+import { launch, BASE, settle, shot, openView } from './harness.mjs';
 
 const tag = process.argv[2] ?? 'refill-local';
 const MOCK = process.env.QA_OAUTH_MOCK ?? 'http://localhost:9999';
@@ -38,7 +38,7 @@ const main = page.locator('[data-qa="competitive-start"]');
 async function broke() {
   await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({ ...JSON.parse(localStorage.getItem(key)), bankroll: 0 })), PROFILE);
   await page.reload();
-  await page.locator('[data-qa="mode-competitive"]').click();
+  await openView(page, 'competitive');
   await settle(page, 1200);
 }
 
