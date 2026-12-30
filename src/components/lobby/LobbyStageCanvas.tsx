@@ -143,6 +143,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
         <div className="lc-plane" ref={planeRef}>
           <div className="lc-table" ref={tableRef}>
             <span className="lc-light" />
+            <span className="lc-table-ground" />
             <img className="lc-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
 
             {Array.from({ length: MAX_STOOLS }, (_, i) => {
