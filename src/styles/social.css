@@ -164,7 +164,8 @@
 .pw-standing { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-6); margin-bottom: calc(-1 * var(--space-7)); }
 .pw-foot:not(:has(.pw-buttons)) .pw-standing { margin-top: calc(-1 * var(--space-7)); }
 .pw-standing p { margin: 0; font-size: var(--text-note); color: var(--washi-quiet); white-space: nowrap; }
-/* A quiet deed: words at rest, a face under the finger. */
+/* A quiet deed: words at rest, a face under the finger. At the end of the line it shares with a sentence, alone in the
+   middle below the keys. */
 .friend-remove {
   white-space: nowrap;
   min-height: 44px;
@@ -184,6 +185,7 @@
 }
 .friend-remove:active { background: var(--glass-key-press); color: var(--signal-loss-soft); transform: scale(0.96); }
 .friend-remove:focus-visible { outline-offset: -2px; }
+.friend-remove:only-child { margin-inline: auto; }
 
 @media (pointer: coarse), (max-width: 900px) {
   .friend-btn { min-height: 44px; }
