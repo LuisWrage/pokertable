@@ -251,7 +251,7 @@
   border: none;
   border-radius: var(--radius-tag);
   background: var(--surface-0);
-  color: var(--ink-secondary);
+  color: var(--washi-quiet);
   font-size: var(--text-mini);
   letter-spacing: var(--track-wide);
   white-space: nowrap;

@@ -21,7 +21,7 @@
 .deal-choice-column { display: grid; gap: var(--space-3); }
 
 /* ---------- Which card goes ---------- */
-/* The question and its time in one capsule: solid where it lies on the table, glass in the dock and the column. */
+/* The question and its time in one capsule of glass: beside the own stool, in the dock or in the column. */
 .discard-note {
   display: grid;
   gap: var(--space-3);
@@ -29,7 +29,10 @@
   max-width: 100%;
   padding: var(--space-4) var(--space-9) var(--space-5);
   border-radius: var(--radius-window);
-  background: var(--plate);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   font-family: var(--font-ui);
   font-size: var(--text-body);
   font-weight: var(--weight-strong);
@@ -39,12 +42,6 @@
 }
 .discard-note .deal-time { height: 4px; border-radius: var(--radius-round); background: var(--glass-well); }
 .discard-note .deal-time > span { border-radius: var(--radius-round); }
-:is(.m-dock-zone, .kyoto-col-note) .discard-note {
-  background: var(--glass);
-  box-shadow: var(--shadow-glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
 .m-dock-zone .discard-note { margin-bottom: var(--space-6); }
 /* In the narrow column the words take the whole width; the line under them stays clear of the round corners. */
 .kyoto-col-note .discard-note .deal-time { margin-inline: var(--space-6); }

@@ -260,20 +260,30 @@
   .lc-dock--step[data-step='create'] .lc-setup-side { flex-direction: row; align-items: center; gap: var(--space-13); }
   .lc-dock--step[data-step='create'] .lc-setup-side > .lc-step-head,
   .lc-access.rail { flex: 1 1 0; margin-top: 0; }
+  /* The list and the button share one cell: the button stands at the end of the last line, beside "Weitere Optionen",
+     and under everything once these are open. */
+  .lc-dock--step[data-step='create'] .lc-setup-body { display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); column-gap: var(--space-13); }
+  .lc-dock--step[data-step='create'] .lc-setup-actions { grid-area: 1 / 2; align-self: end; }
   /* Four lines, whatever is chosen: the pane keeps its height when lines come or go. Unfolded it grows (trayGlide.ts). */
-  .lc-dock--step[data-step='create'] .lc-set-list { align-content: start; min-height: calc(4 * var(--size-row)); }
+  .lc-dock--step[data-step='create'] .lc-set-list { grid-area: 1 / 1 / 2 / -1; align-content: start; min-height: calc(3 * var(--size-row) + var(--size-main)); }
+  .lc-dock--step[data-step='create'] .lc-set-list:has(.lc-set--fold.is-open) { padding-bottom: calc(var(--size-main) + var(--space-6)); }
+  .lc-dock--step[data-step='create'] .lc-set--fold { grid-column: 1; min-height: var(--size-main); }
   .lc-dock--step[data-step='create'] .lc-set-list,
   .lc-setup-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-13); }
   .lc-setup-more { grid-column: 1 / -1; }
 }
 @media (max-width: 999px) and (min-width: 768px) and (min-height: 521px), (max-width: 999px) and (min-height: 521px) and (orientation: landscape) {
   .lc-setup,
-  .lc-dock--step[data-step='create'] :is(.lc-setup-side, .lc-set-list, .lc-setup-more) { column-gap: var(--space-11); }
-  .lc-dock--step[data-step='create'] .lc-set:not(.lc-set--fold) > .lc-set-name { width: 88px; }
+  .lc-dock--step[data-step='create'] :is(.lc-setup-side, .lc-setup-body, .lc-set-list, .lc-setup-more) { column-gap: var(--space-10); }
+  .lc-dock--step[data-step='create'] .lc-set:not(.lc-set--fold) > .lc-set-name { width: 90px; }
 }
 /* A small window: one line per setting, and the list scrolls and goes out softly above the button. */
 @media (max-width: 767px) and (min-height: 521px) and (orientation: landscape) {
-  .lc-set-list { padding-bottom: var(--space-4); -webkit-mask-image: linear-gradient(0deg, transparent, var(--shade) var(--space-6)); mask-image: linear-gradient(0deg, transparent, var(--shade) var(--space-6)); }
+  .lc-dock--step[data-step='create'] .lc-setup-body { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); row-gap: var(--space-6); }
+  .lc-dock--step[data-step='create'] .lc-setup-actions { grid-area: 2 / 1; }
+  .lc-dock--step[data-step='create'] .lc-set-list { grid-area: 1 / 1; -webkit-mask-image: linear-gradient(0deg, transparent, var(--shade) var(--space-6)); mask-image: linear-gradient(0deg, transparent, var(--shade) var(--space-6)); }
+  .lc-dock--step[data-step='create'] .lc-set-list,
+  .lc-dock--step[data-step='create'] .lc-set-list:has(.lc-set--fold.is-open) { padding-bottom: var(--space-4); }
   .lc-dock--step[data-step='create'] :is(.lc-set-list, .lc-setup-more) { grid-template-columns: minmax(0, 1fr); }
 }
 

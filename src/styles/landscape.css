@@ -6,9 +6,12 @@
    Same tree, same assets, same tokens as the desktop table.
    ========================================================================== */
 
+:root { --col-w: clamp(160px, 18.5vw, 208px); }
 .hud-room.is-column {
-  --col-w: clamp(160px, 18.5vw, 208px);
   --col-pad: 6px;
+  /* Its distance from the edges of the window: on the line of the corner capsules above it. */
+  --col-edge: var(--hud-edge-x);
+  --col-foot: var(--hud-edge-bottom);
   --safe-t: env(safe-area-inset-top, 0px);
   --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px);
@@ -17,13 +20,13 @@
      zone and off the edges, the stools themselves never do. In a low window the upper stool stays clear of the
      status line by this much. */
   --land-hud: calc(var(--hud-mid) - 14px);
-  --avail-w: calc(100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px);
+  --avail-w: calc(100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - var(--col-edge) - 12px);
   --avail-h: calc(var(--app-h) - var(--land-hud) - var(--safe-t) - var(--safe-b));
   --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) * 16 / 9);
 }
 .hud-room.is-column .kyoto-viewport--live {
   box-sizing: border-box;
-  padding: calc(var(--land-hud) + var(--safe-t)) calc(var(--col-w) + var(--safe-r) + var(--space-6)) var(--safe-b) calc(var(--safe-l) + var(--space-4));
+  padding: calc(var(--land-hud) + var(--safe-t)) calc(var(--col-w) + var(--safe-r) + var(--col-edge) + var(--space-2)) var(--safe-b) calc(var(--safe-l) + var(--space-4));
 }
 .hud-room.is-column .kyoto-stage {
   --s: calc(var(--stage-w) / 1440);
@@ -36,8 +39,8 @@
    A pane of glass that floats beside the table; the answers on it have round ends. */
 .hud-room .kyoto-col {
   position: fixed;
-  right: calc(var(--safe-r) + 8px);
-  bottom: max(8px, var(--safe-b));
+  right: calc(var(--safe-r) + var(--col-edge));
+  bottom: max(var(--col-foot), var(--safe-b));
   z-index: var(--layer-console);
   box-sizing: border-box;
   width: calc(var(--col-w) - 4px);
@@ -61,7 +64,7 @@
 /* What the empty table says (RoomGate.tsx) when its cloth is too low for it: where the buttons will be. */
 .hud-room .table-aside {
   position: fixed;
-  inset: var(--safe-t) calc(var(--safe-r) + 8px) var(--safe-b) auto;
+  inset: var(--safe-t) calc(var(--safe-r) + var(--col-edge)) var(--safe-b) auto;
   width: calc(var(--col-w) - 4px);
   display: grid;
   align-content: center;
@@ -177,8 +180,8 @@
 /* After the hand the column is empty: the three "Zeigen" buttons take the place where the action buttons stood. */
 .hud-room .kyoto-col-reveal {
   position: fixed;
-  right: calc(var(--safe-r) + 8px);
-  bottom: max(8px, var(--safe-b));
+  right: calc(var(--safe-r) + var(--col-edge));
+  bottom: max(var(--col-foot), var(--safe-b));
   z-index: var(--layer-console);
   width: calc(var(--col-w) - 4px);
 }
@@ -191,7 +194,7 @@
 /* Three-card hand: what to do, where the buttons stand afterwards. */
 .hud-room .kyoto-col-note {
   position: fixed;
-  right: calc(var(--safe-r) + 8px);
+  right: calc(var(--safe-r) + var(--col-edge));
   bottom: max(20px, var(--safe-b));
   z-index: var(--layer-console);
   width: calc(var(--col-w) - 4px);
@@ -204,8 +207,8 @@
 
 /* Pre-actions in the column: two full-width 44px switches where Fold / Call will appear. */
 .hud-room .kyoto-pre.is-column {
-  right: calc(var(--safe-r) + 8px);
-  bottom: max(8px, var(--safe-b));
+  right: calc(var(--safe-r) + var(--col-edge));
+  bottom: max(var(--col-foot), var(--safe-b));
   box-sizing: border-box;
   width: calc(var(--col-w) - 4px);
   flex-direction: column;
@@ -214,12 +217,17 @@
 .hud-room .kyoto-pre.is-column .kyoto-pre-toggle { height: 44px; justify-content: flex-start; padding: 0 var(--space-8); }
 .hud-room .kyoto-pre--whisper.is-column { text-align: center; }
 
-/* Status line and plates over the middle of the table, not of the window. */
+/* The question for the password lies over the middle of the bare table (PasswordGate.tsx). */
+.hud-room.is-column:not(.is-mobile-landscape) ~ .hud-center-note { padding-right: calc(var(--col-w) + var(--hud-edge-x) + var(--space-2)); }
+
+/* Status line, and on the phone the plates, over the middle of the table, not of the window. */
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-turn-banner-slot,
-.hud-room.is-column .hud-top-center { left: calc(var(--safe-l) + 8px + (100vw - var(--col-w) - var(--safe-l) - var(--safe-r) - 20px) / 2); }
+.hud-room.is-mobile-landscape .hud-top-center { left: calc(var(--safe-l) + 8px + var(--avail-w) / 2); }
 
 /* ---------- Phone on its side: one 30px head zone, 44px touch targets, larger name circles ---------- */
 .hud-room.is-mobile-landscape {
+  --col-edge: 8px;
+  --col-foot: 8px;
   --land-hud: 30px;
   --stage-w: min(var(--avail-w) / 0.89, var(--avail-h) / 0.9 * 16 / 9);
   touch-action: manipulation;

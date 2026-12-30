@@ -35,6 +35,12 @@
 }
 .kyoto-drawer-panel .hud-drawer-body:last-child { border-radius: 0 0 var(--radius-window) var(--radius-window); }
 
+/* Wide: it stands on the lines of the corner capsules it covers, and is only as tall as what it holds. */
+@media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
+  .hud-drawer:not(.is-sheet) { --float: var(--hud-edge-x); bottom: auto; max-height: var(--app-h); padding-top: var(--space-5); padding-bottom: var(--hud-edge-bottom); }
+  .hud-drawer.kyoto-drawer-panel:not(.is-sheet)::before { top: var(--space-5); bottom: var(--hud-edge-bottom); }
+}
+
 /* ---------- Head: bold DM Sans title + quiet icon close ---------- */
 .kyoto-drawer-panel .hud-drawer-head {
   position: relative;

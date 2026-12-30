@@ -80,7 +80,7 @@
   gap: var(--space-4) var(--space-8);
   min-height: 60px;
   padding: var(--space-4) var(--space-8);
-  color: var(--washi-soft);
+  color: var(--washi-bright);
   font-size: var(--text-body);
 }
 .lc-account-row + .lc-account-row { border-top: 1px solid var(--line); }
@@ -101,7 +101,7 @@
   background: none;
   border: 0;
   border-radius: 0;
-  color: var(--ink-secondary);
+  color: var(--washi-quiet);
   font-family: var(--font-ui);
   font-size: var(--text-note);
   font-weight: var(--weight-text);

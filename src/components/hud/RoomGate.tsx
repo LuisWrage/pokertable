@@ -6,7 +6,7 @@ import PortraitTableTop from '../mobile/PortraitTableTop';
 import { useStageFit } from '../mobile/portraitStage';
 import { TABLE_FRAME } from '../table/layout';
 
-/** Most tables have six seats; with more the oval changes by a few pixels only. */
+/** Most tables have six seats. With more, a window of middle size docks the buttons at the right and the table steps aside a little. */
 const SEATS = 6;
 
 interface Props {
@@ -19,7 +19,7 @@ interface Props {
  * join it (`data-bare` tells the two apart). Loading, password, no answer and a closed table all speak from here.
  */
 export default function RoomGate({ children }: Props) {
-  const mode = useTableLayoutMode(9);
+  const mode = useTableLayoutMode(SEATS);
   if (mode === 'portrait') {
     return (
       <div className="m-room" data-layout="portrait">

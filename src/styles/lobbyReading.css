@@ -51,7 +51,7 @@
 }
 .lc-sheet-heading { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 .lc-sheet-title { margin: 0; font-size: var(--text-display-l); font-weight: var(--weight-title); line-height: 1.15; letter-spacing: var(--track-dense); color: var(--washi-bright); }
-.lc-sheet-sub { margin: 0; font-size: var(--text-note); line-height: 1.45; color: var(--ink-secondary); }
+.lc-sheet-sub { margin: 0; font-size: var(--text-note); line-height: 1.45; color: var(--washi-quiet); }
 
 .lc-board-line { display: flex; align-items: baseline; gap: var(--space-2) var(--space-9); }
 .lc-board-line .lc-text-btn { flex: none; }
@@ -80,7 +80,7 @@
 .lc-standing-body { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .lc-standing-rank { margin: 0; font-size: var(--text-body); font-weight: var(--weight-strong); color: var(--lc-text); }
 .lc-standing-rp { margin-left: var(--space-3); font-weight: var(--weight-text); }
-.lc-standing-next { margin: 0; font-size: var(--text-small); color: var(--ink-secondary); }
+.lc-standing-next { margin: 0; font-size: var(--text-small); color: var(--washi-quiet); }
 .lc-progress { height: 4px; margin-top: var(--space-4); overflow: hidden; border-radius: var(--radius-round); background: var(--ivory-16); }
 .lc-progress-fill { display: block; height: 100%; border-radius: inherit; }
 
@@ -178,7 +178,7 @@
 .lc-fach-text { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-6); padding: var(--space-2) var(--space-9) var(--space-odd-18); }
 .lc-fach-name { min-width: 0; font-size: var(--text-field); font-weight: var(--weight-title); letter-spacing: var(--track-title); color: var(--washi-bright); }
 .lc-fach-price { display: block; margin-top: var(--space-1); font-size: var(--text-note); font-weight: var(--weight-soft); letter-spacing: 0; color: var(--rank-gold); }
-.lc-fach-status { flex: none; font-size: var(--text-small); color: var(--ink-secondary); }
+.lc-fach-status { flex: none; font-size: var(--text-small); color: var(--washi-quiet); }
 
 @media (max-width: 900px) {
   .lc-main { padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px)); }
@@ -216,6 +216,7 @@
 /* --- tablet and computer: every page that is read has one width, one left edge and one height for its heading --- */
 @media (min-width: 768px) and (min-height: 521px) {
   .lc-main { --read-w: 960px; padding-top: calc(var(--lobby-top, 64px) + var(--space-10)); }
+  .lc-board .lc-board-line .lc-text-btn { margin-top: 0; }
   /* Small type that has to be read, also on the own plate. */
   .lc-row .lc-move.is-up { color: color-mix(in srgb, var(--rank-up) 80%, var(--washi-bright)); }
   .lc-row .lc-move.is-down { color: color-mix(in srgb, var(--rank-down) 80%, var(--washi-bright)); }

@@ -63,8 +63,9 @@
   --ivory-07: color-mix(in srgb, var(--washi-ivory) 7%, transparent);
   --ivory-04: color-mix(in srgb, var(--washi-ivory) 4%, transparent);
 
-  /* Cool ink, bright to faint. --ink-muted is the darkest one for text that must be read (4.5:1 up to --surface-1; the
-     tray takes the washi inks); --ink-faint is for separators, placeholders and switched-off things. */
+  /* Cool ink, bright to faint, for the table and for figures in long lists; words on a pane and side remarks take the
+     washi inks. --ink-secondary is the state line of a stool. --ink-muted is the darkest one for text that must be read
+     (4.5:1 up to --surface-1); --ink-faint is for separators, placeholders and switched-off things. */
   --ink-bright: #EFF2F6;
   --ink-soft: #DBDFE7;
   --ink-mid: #C4CAD4;

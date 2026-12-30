@@ -1,15 +1,27 @@
 .casual-watch { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3) var(--space-5); align-items: center; width: min(94vw, 430px); margin: auto; pointer-events: auto; }
 .casual-watch span { grid-column: 1/-1; text-align: center; text-wrap: balance; font-size: var(--text-watch); color: var(--washi-dim); }
-.casual-bb { grid-column: 1/-1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); font: var(--weight-text) var(--text-mini)/1.2 var(--font-ui); color: var(--ink-secondary); }
+.casual-bb { grid-column: 1/-1; display: flex; align-items: center; justify-content: center; gap: var(--space-2); font: var(--weight-text) var(--text-mini)/1.2 var(--font-ui); color: var(--washi-quiet); }
 .casual-watch .casual-bb span { font-family: var(--font-figure); font-size: var(--text-mini); color: inherit; }
 /* The light button stands on the right, as in every pair. */
 .casual-watch .hud-btn--call { grid-area: 2 / 2; }
 .casual-watch .hud-btn { font-size: var(--text-watch-button); min-height: 44px; padding: var(--space-odd-5) var(--space-4); }
 /* Where a seated player's action console floats (tableLayoutMode.ts keeps that corner clear of every seat), so the
    status line never lies on the bottom stool. Docked layouts reserve the column on the right for it. */
-.hud-room > .casual-watch { position: absolute; z-index: var(--layer-console); margin: 0; right: 22px; bottom: 22px; width: 376px; max-width: calc(100vw - 44px); }
-.hud-room.is-column > .casual-watch { grid-template-columns: 1fr; width: calc(var(--col-w) - 4px); right: calc(var(--safe-r) + 8px); bottom: max(10px, var(--safe-b)); }
+.hud-room > .casual-watch { position: absolute; z-index: var(--layer-console); margin: 0; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); width: 376px; max-width: calc(100vw - 2 * var(--hud-edge-x)); }
+.hud-room.is-column > .casual-watch { grid-template-columns: 1fr; width: calc(var(--col-w) - 4px); right: calc(var(--safe-r) + var(--col-edge)); bottom: max(10px, var(--col-foot), var(--safe-b)); }
 .hud-room.is-column > .casual-watch > * { grid-area: auto; }
+/* The same pane of glass as the console whose place it takes; a sentence alone makes it only as wide as itself. */
+.hud-room:not(.is-mobile-landscape) > .casual-watch {
+  box-sizing: border-box;
+  padding: var(--space-7) var(--space-6) var(--space-6);
+  border-radius: var(--radius-float);
+  background: var(--glass-tray);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.hud-room:not(.is-mobile-landscape) > .casual-watch:not(:has(.hud-btn)) { display: block; width: max-content; padding: var(--space-4) var(--space-8); border-radius: var(--radius-window); }
+.hud-room.is-column:not(.is-mobile-landscape) > .casual-watch:not(:has(.hud-btn)) { width: calc(var(--col-w) - 4px); text-align: center; }
 @media (max-height: 500px) and (orientation: landscape) {
   .hud-room > .casual-watch > span { font-size: var(--text-mini); }
 }

@@ -21,7 +21,7 @@
 /* The room stays as a shadow behind the figures; its words would only be read through them. */
 .lc-lobby.has-result :is(.lc-top-wrap, .lc-main, .lc-dock-wrap) { visibility: hidden; }
 .lc-result-column { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 480px; margin: auto 0; text-align: center; }
-.lc-result-context { margin: 0; font-size: var(--text-note); color: var(--ink-secondary); }
+.lc-result-context { margin: 0; font-size: var(--text-note); color: var(--washi-quiet); }
 .lc-result-context .lc-num { font-size: var(--text-small); }
 
 /* Hero: the sharp 56px emblem directly above the 56px figure. */
@@ -34,18 +34,18 @@
   from { transform: scale(0.86); }
   to { transform: scale(1); }
 }
-.lc-result-rp { display: flex; align-items: baseline; justify-content: center; margin: var(--space-odd-18) 0 0; color: var(--ink-secondary); white-space: nowrap; }
+.lc-result-rp { display: flex; align-items: baseline; justify-content: center; margin: var(--space-odd-18) 0 0; color: var(--washi-quiet); white-space: nowrap; }
 .lc-result-rp.is-pos { color: var(--signal-win); }
 .lc-result-rp.is-neg { color: var(--signal-loss); }
 .lc-result-rp-value { font-size: var(--text-figure-l); font-weight: var(--weight-title); line-height: 1; letter-spacing: var(--track-figure); }
 .lc-result-rp-unit { margin-left: var(--space-3); font-size: var(--text-field); font-weight: var(--weight-text); }
-.lc-result-caption { margin: var(--space-5) 0 0; font-size: var(--text-note); line-height: 1.4; color: var(--ink-secondary); text-wrap: balance; }
+.lc-result-caption { margin: var(--space-5) 0 0; font-size: var(--text-note); line-height: 1.4; color: var(--washi-quiet); text-wrap: balance; }
 
 .lc-result-league { width: 100%; margin: var(--space-odd-28) 0; text-align: left; }
 .lc-result-league-line { display: flex; align-items: baseline; justify-content: space-between; margin: 0 0 var(--space-odd-9); }
 .lc-result-league-name { font-size: var(--text-body); font-weight: var(--weight-strong); color: var(--lc-text-2); }
 .lc-result-league-line .lc-num { font-size: var(--text-body); font-weight: var(--weight-text); color: var(--washi-ivory); }
-.lc-result-league-line .lc-qty-unit { font-size: var(--text-mini); color: var(--ink-secondary); }
+.lc-result-league-line .lc-qty-unit { font-size: var(--text-mini); color: var(--washi-quiet); }
 .lc-result-track { height: 4px; border-radius: var(--radius-round); background: var(--ivory-11); overflow: hidden; isolation: isolate; }
 /* Slides in from the left (--frac): its right end stays round at every length. */
 .lc-result-fill { display: block; height: 100%; border-radius: inherit; transform: translateX(calc((var(--frac) - 1) * 100%)); }
@@ -70,12 +70,12 @@
 .lc-result-strip > div { display: flex; flex-direction: column-reverse; align-items: center; gap: var(--space-odd-7); min-width: 0; padding: var(--space-1) var(--space-4); }
 .lc-result-strip > div + div { border-left: 1px solid var(--ivory-07); }
 .lc-result-strip dd { margin: 0; font-size: var(--text-title); font-weight: var(--weight-strong); line-height: 1.1; letter-spacing: var(--track-display); color: var(--washi-bright); white-space: nowrap; }
-.lc-result-strip dt { font-size: var(--text-small); color: var(--ink-secondary); white-space: nowrap; }
-.lc-result-hands-of { color: var(--ink-secondary); }
+.lc-result-strip dt { font-size: var(--text-small); color: var(--washi-quiet); white-space: nowrap; }
+.lc-result-hands-of { color: var(--washi-quiet); }
 .lc-result-note { display: flex; align-items: flex-start; justify-content: center; gap: var(--space-4); margin: var(--space-odd-22) 0 0; font-size: var(--text-small); line-height: 1.45; color: var(--signal-loss-soft); }
 .lc-result-note + .lc-result-note { margin-top: var(--space-4); }
 .lc-result-note.is-lock .kc-line-icon { flex: none; margin-top: var(--space-1); color: var(--signal-loss); }
-.lc-result-continue { min-width: 190px; height: var(--size-row); margin-top: var(--space-odd-36); }
+.lc-result-continue { min-width: 190px; height: var(--size-main); margin-top: var(--space-odd-36); }
 .lc-result:focus { outline: none; }
 
 @media (max-width: 420px) {
@@ -87,7 +87,7 @@
   .lc-result-column { min-height: 100%; margin: 0; }
   .lc-result-context { margin-top: auto; }
   .lc-result-column::after { content: ''; order: 1; margin-top: auto; }
-  .lc-result-continue { order: 2; width: 100%; height: var(--size-main); }
+  .lc-result-continue { order: 2; width: 100%; }
 }
 /* Phone on its side: the emblem and the big figure on the left, league, figures and the way on to their right. */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -98,7 +98,7 @@
   .lc-result-column > :not(.lc-result-hero, .lc-visually-hidden) { grid-column: 2; }
   .lc-result-league { margin: 0 0 var(--space-odd-18); }
   .lc-result-note { margin-top: var(--space-7); }
-  .lc-result-continue { justify-self: center; margin-top: var(--space-odd-22); }
+  .lc-result-continue { justify-self: center; height: var(--size-row); margin-top: var(--space-odd-22); }
 }
 
 @media (prefers-reduced-motion: reduce) {

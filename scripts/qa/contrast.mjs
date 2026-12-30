@@ -9,6 +9,15 @@ const SET_BACK = ':disabled, [aria-disabled="true"], [aria-hidden="true"], [iner
 const readTexts = (SET_BACK) => {
   const out = { texts: [], nameless: [] };
   const opacityOf = (el) => { let o = 1; for (let e = el; e?.nodeType === 1; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; };
+  /** On its way out at the soft edge of a list that scrolls: one more turn of the wheel and it stands in full light. */
+  const goesOut = (el, r) => {
+    for (let e = el.parentElement; e; e = e.parentElement) {
+      if (e.scrollHeight <= e.clientHeight + 1 || getComputedStyle(e).maskImage === 'none') continue;
+      const list = e.getBoundingClientRect();
+      if (r.bottom > list.bottom - 28 || (e.scrollTop > 0 && r.top < list.top + 28)) return true;
+    }
+    return false;
+  };
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
     const el = walker.currentNode.parentElement;
@@ -23,9 +32,10 @@ const readTexts = (SET_BACK) => {
     const top = document.elementsFromPoint(x, y).find((e) => !e.closest('.kyoto-z-puck'));
     const css = getComputedStyle(el);
     if (css.pointerEvents !== 'none' && top && !(top.contains(el) || el.contains(top))) continue;
-    // A bet or a pot under an open window: the text itself takes no taps, so the window is asked.
-    const window = top?.closest('[role="dialog"]');
+    // A bet or a pot under an open window or Floppy's note: the text itself takes no taps, so what covers it is asked.
+    const window = top?.closest('[role="dialog"], .croupier-note');
     if (window && !window.contains(el)) continue;
+    if (goesOut(el, r)) continue;
     const opacity = opacityOf(el);
     if (opacity < 0.05 || /[,/] 0\)$/.test(css.color)) continue;
     const size = parseFloat(css.fontSize) * (el.offsetHeight ? el.getBoundingClientRect().height / el.offsetHeight || 1 : 1);

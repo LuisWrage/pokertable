@@ -18,7 +18,11 @@ import type { TablePlayers } from '../social/playerContext';
 /** A ranked table is found by the server, so nobody brings friends there. */
 const PARTY_TABLE = /^(CLUB|CASUAL)-/;
 /** What a player needs while the window of somebody is open: the buttons most of all, then the own cards, the top line, the board. */
-const KEEP_CLEAR = [['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 40], [HERO_CARDS, 60], ['.kyoto-turn-text', 40], ['.kyoto-seat.is-hero', 6], ['.m-hud', 1.5], ['.kyoto-board', 0.4]] as const;
+const KEEP_CLEAR = [
+  ['.m-dock-zone, .kyoto-action-dock, .kyoto-col, .kyoto-pre', 40], [HERO_CARDS, 60], ['.kyoto-turn-text', 40], ['.kyoto-seat.is-hero', 6], ['.m-hud', 1.5], ['.kyoto-board', 0.4],
+  // Beside the table there is room for the corner capsules and the other stools as well.
+  ['.hud-room:not(.is-mobile-landscape) :is(.kyoto-hud-tl, .kyoto-hud-tr)', 1.5], ['.hud-room:not(.is-mobile-landscape) .kyoto-seat:not(.is-hero)', 0.3],
+] as const;
 
 /** The equipped floor: only in this player's own view, set for the room and cleared on leave. */
 export function useWornFloor(): void {

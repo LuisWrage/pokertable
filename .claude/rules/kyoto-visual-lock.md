@@ -27,7 +27,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 
 | Piece | How it looks |
 |---|---|
-| Pane that floats (menu of the lobby, sheet, amount field, side drawer, action console) | `--glass-tray` or, where much is read on it, `--glass-window`; `--shadow-glass-tray`; corners `--radius-float`, near a round screen corner parallel to it. 8px from the edge of a phone, 16px of a tablet, 24px of a computer |
+| Pane that floats (menu of the lobby, sheet, amount field, side drawer, action console) | `--glass-tray` or, where much is read on it, `--glass-window`; `--shadow-glass-tray`; corners `--radius-float`, near a round screen corner parallel to it. 8px from the edge of a phone, 16px of a tablet, 24px of a computer; at the table on the line of the corner capsules (`--hud-edge-x`) |
 | Window, dialog, note | `--glass-window`, corners `--radius-window` |
 | Capsule (rail of the lobby, the two corners of the table, choices in advance) | `--glass`, `--shadow-glass`, round ends, 44px high |
 | Group of lines on a pane | sunk in: `--glass-well`, corners `--radius-panel` |
@@ -44,7 +44,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 
 ## Measures, states, movement
 - Distances come from one scale, 2 4 6 8 10 12 14 16 20 24 32 40 48 (`--space-1` to `--space-13`). `--space-odd-*` are leftovers of single drawn pieces, never for something new. Heights: rail 40, line 48, main button 56, answer at the table 60 (`--size-*`).
-- Type has roles, not sizes: a view `--text-display`, a window or sheet `--text-headline`, a step `--text-title`, a section `--text-field` or `--text-name` with `--weight-title`; reading text `--text-lead` and `--text-body`, a side remark `--text-note` in `--washi-soft` or quieter `--washi-quiet`; the large number `--text-figure`. A wide window uses the same steps, it never stretches them.
+- Type has roles, not sizes: a view `--text-display`, a window or sheet `--text-headline`, a step `--text-title`, a section `--text-field` or `--text-name` with `--weight-title`; reading text `--text-lead` and `--text-body`, a side remark `--text-note` in `--washi-soft` or quieter `--washi-quiet`, never in another grey (the cool inks are for the table and for figures in long lists); the large number `--text-figure`. A wide window uses the same steps, it never stretches them.
 - Every piece that can be tapped has all of its states: rest, pressed (`--dur-press`, smaller or darker), focus, off, busy, wrong. Hover only under `@media (hover: hover)`. The one focus ring stands in `base.css` (2px, 2px away); a piece that is clipped at its edges draws it inside (`outline-offset: -2px`), nobody else says anything about it. Busy keeps the light and the size of the button, its words breathe.
 - Coming and going (`src/config/motion.ts`): whatever appears has a way in, and going is shorter than coming. Windows open where they stand, sheets come from their edge, one step gives way to the next in place, a pane whose content grows glides to its new height (`lobby/trayGlide.ts`). Only `transform` and `opacity` move. Rows follow each other by `--stagger-row`, eight at most.
 - Sheets on a phone follow the finger and close by pulling down; everywhere they close by X, Escape and a tap or click beside them. The page behind does not scroll. Above an open keyboard the sheet stands on it.
@@ -62,7 +62,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 
 ## Layouts
 - The lobby and everything around the table know three areas: a phone upright (`max-width: 767px` and portrait), a phone low on its side (`max-height: 520px` and landscape) and wide, which is everything else. Low on its side there is no pane: the menu lies on the bare room and its hollows are a shade brighter than it.
-- Wide: the pane at the foot stands in the middle, at most 1180px, and the main button always at its lower right. Reading views share one width, 960px, and begin at the same height. The status line stands on the middle line of the corner capsules and clear of the upper stool.
+- Wide: the pane at the foot stands in the middle, at most 1180px, and the main button always at its lower right, at the end of the last line. A pane at the side is only as tall as what it holds. Reading views share one width, 960px, and begin at the same height. The status line stands on the middle line of the corner capsules and clear of the upper stool.
 - At the table the layout comes from width and height (`utils/tableLayoutMode.ts`), never from a device list: `portrait`, `landscape` (height up to 520: action column on the right), `column` (touch, or where the floating console would lie on a stool) and `desktop`. The console gives way only where a round stool really reaches into it (`desktopConsoleFits`); 9 seats at 1920 x 1080 keep it.
 - Phones show the desktop table (luis, 2026-12-16): the same stools and the same painted table, only the long axis stands upright (`scripts/build-portrait-table.py`). Never a second identity, never a CSS table.
 - Portrait has two densities: 2 to 6 seats with larger card backs side by side, own chips and the pot pile on the cloth (`roomyGeometry`); 7 to 9 seats with tight lanes (`compactGeometry`).
@@ -147,7 +147,7 @@ Judge looks only by screenshots (`scripts/qa/gallery.mjs`), never by reading the
 - One state per friend: Online, Spielt gerade, Spielt Competitive, Hat gerade keine Zeit, Offline. "Einladen" and "Zuschauen" only show where they can work.
 - "Zuschauen" (luis, 2026-12-26) stands under "Heute", in the list and in the window of a friend who sits at a table, in green. It leads to that table without a seat; a free one is taken with a tap, and without one you look on. At a Competitive table friends only look on (luis, 2026-12-26: "da kann man sich dann halt nicht an den Tisch setzen"): empty stools offer nothing there, one line says where to play. Never in an intro round.
 - A party sits on the stools of the table. Somebody who has not answered yet sits in the shade.
-- A message from friends is one plate at the top middle, below the status line and over the middle of the table, never over cards, buttons or that line, and leaves by itself.
+- A message from friends is one plate, never over cards, buttons or the status line, and leaves by itself: on a phone below that line over the middle of the table, wide at the right under the top line or the corner capsule, where it covers no stool.
 - Simulated players are friends like all others (luis, 2026-12-24): not always online, 65 of 100 say yes, and nobody is free while the same name sits at a table (`party/social/persona.ts`).
 
 ## Sharing a hand

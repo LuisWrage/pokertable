@@ -92,7 +92,7 @@
 }
 .lc-hero-blinds .lc-num { letter-spacing: var(--track-figure); }
 .lc-hero-slash { margin: 0 0.2em; font-family: var(--font-ui); font-weight: 300; color: var(--tier-accent); }
-.lc-hero-meta { margin: 0; font-size: var(--text-note); color: var(--ink-secondary); white-space: nowrap; }
+.lc-hero-meta { margin: 0; font-size: var(--text-note); color: var(--washi-quiet); white-space: nowrap; }
 .lc-hero-meta .lc-num { font-size: var(--text-small); }
 .lc-hero-play { display: flex; }
 /* Public tables: sit down at one that runs, or look for a fresh one, in a rail; one honest status line beside it. */
@@ -107,18 +107,18 @@
 @media (max-width: 359px) {
   .lc-match-options > button { flex-basis: 0; line-height: 1.15; white-space: normal; text-wrap: balance; }
 }
-.lc-match-status { margin: 0; font-size: var(--text-small); line-height: 16px; color: var(--ink-secondary); white-space: nowrap; }
+.lc-match-status { margin: 0; font-size: var(--text-small); line-height: 16px; color: var(--washi-quiet); white-space: nowrap; }
 .lc-match-status.is-open { color: var(--ink-soft); white-space: normal; }
 .lc-hero-buyin { display: flex; align-items: center; }
 .lc-buyin-value { min-width: 96px; }
 .lc-buyin-number { font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--washi-bright); }
-.lc-buyin-value .lc-qty-unit { font-size: var(--text-mini); color: var(--ink-secondary); }
+.lc-buyin-value .lc-qty-unit { font-size: var(--text-mini); color: var(--washi-quiet); }
 /* One quiet line beside the stake (reload, floor after a winning exit, why a stake is locked): the block never jumps. */
 .lc-hero-note { min-width: 0; margin: 0; font-size: var(--text-note); line-height: 18px; text-wrap: balance; }
 /* Where chips are bought the price and the question about it take this place in turn: room for two lines, so the tray
    does not jump between them. */
 .lc-hero-note.is-refill { min-height: 36px; }
-.lc-context-note { color: var(--ink-secondary); }
+.lc-context-note { color: var(--washi-quiet); }
 .lc-context-note.is-alert { color: var(--signal-loss-soft); }
 .lc-context-note.is-asked { color: var(--washi-bright); }
 
@@ -268,7 +268,7 @@
   background: none;
   border: 0;
   border-radius: 0;
-  color: var(--ink-secondary);
+  color: var(--washi-quiet);
   font-size: var(--text-note);
   font-weight: var(--weight-strong);
   text-decoration: underline;

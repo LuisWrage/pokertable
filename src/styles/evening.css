@@ -122,7 +122,7 @@
 .evening-field:focus-within { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .evening-field input { min-width: 0; height: 44px; padding: 0; border: 0; background: none; color: var(--washi-bright); color-scheme: dark; font-family: var(--font-ui); font-size: var(--text-field); text-align: right; }
 .evening-field input:focus { outline: none; }
-.evening-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--space-10); font-size: var(--text-body); color: var(--ink-secondary); }
+.evening-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: var(--space-10); font-size: var(--text-body); color: var(--washi-quiet); }
 .evening-more button { min-height: 44px; padding: 0 var(--space-6); border: 0; border-radius: var(--radius-round); background: none; color: var(--washi-bright); font-family: var(--font-ui); font-size: var(--text-body); font-weight: var(--weight-strong); transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide); }
 .evening-more button:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.96); }
 @media (hover: hover) {

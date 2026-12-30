@@ -205,6 +205,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Wide: in one line with the pane of the lobby, over the whole top line, and only as tall as what it holds. */
+@media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
+  .lc-try { --try-float: var(--space-8); top: var(--space-5); bottom: auto; max-height: calc(var(--app-h) - var(--space-5) - var(--try-float)); }
+}
+@media (min-width: 1200px) and (min-height: 521px) {
+  .lc-try { --try-float: var(--space-10); }
+}
+
 .lc-try-head {
   flex: none;
   display: flex;
@@ -351,7 +359,7 @@
 }
 .lc-try-wear {
   min-width: 180px;
-  min-height: var(--size-row);
+  min-height: var(--size-main);
   padding: 0 var(--space-11);
   border: 0;
   border-radius: var(--radius-round);
@@ -384,7 +392,7 @@
     border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--try-float));
   }
   .lc-try-foot { padding-bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px) - var(--try-float)); }
-  .lc-try-wear { width: 100%; min-height: var(--size-main); }
+  .lc-try-wear { width: 100%; }
 }
 
 /* Phone on its side: the seat stays in view on the left while price and pieces scroll beside it. */

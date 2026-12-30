@@ -93,7 +93,7 @@
   .lc-paths { column-gap: clamp(var(--space-11), 3.4vw, var(--space-13)); }
   .lc-paths .lc-pane { justify-content: space-between; gap: var(--space-6); }
   .lc-paths .lc-pane-title { font-size: var(--text-title); line-height: 1.15; letter-spacing: var(--track-display); }
-  .lc-paths .lc-pane-note { color: var(--washi-soft); }
+  .lc-paths .lc-pane-note { color: var(--washi-soft); text-wrap: balance; }
   /* "Heute" is as tall as what it says, right under its title. */
   .lc-paths .lc-pane.lc-today { justify-content: flex-start; gap: var(--space-4); }
   /* The air of a line counts as part of the distance above and below the list. */

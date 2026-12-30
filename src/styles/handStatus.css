@@ -273,6 +273,8 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   gap: var(--space-3);
   pointer-events: none;
 }
+/* Beside the table there is room: under the right corner capsule, off every stool. */
+.hud-room:not(.is-mobile-landscape) .hud-top-center { top: calc(var(--hud-mid) + 22px + var(--space-4)); left: auto; right: var(--hud-edge-x); align-items: flex-end; translate: none; }
 .hud-top-center > * { pointer-events: auto; }
 .hud-conn, .hud-toast, .kyoto-toast {
   max-width: 100%;

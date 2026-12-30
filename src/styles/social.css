@@ -401,6 +401,7 @@
 /* Tablet and computer: a line has the inset of the Rangliste, so the wash under the mouse has air around the words.
    A list holds up to 100 friends: only the lines in view are drawn. */
 @media (min-width: 768px) and (min-height: 521px) {
+  .friends .lc-board-line .friend-btn { margin-top: 0; }
   .friend-row { padding-inline: var(--space-8); content-visibility: auto; contain-intrinsic-block-size: auto 59px; }
 }
 /* An upright tablet: the party stands above the list and is not stretched across it. */
@@ -441,6 +442,10 @@
   max-width: calc(100vw - 32px);
   translate: -50% 0;
   pointer-events: none;
+}
+/* Wide: at the right below the top line. There it covers no stool and stands under "Freunde". */
+@media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
+  .lc-notices { left: auto; right: max(var(--lobby-edge), env(safe-area-inset-right, 0px)); align-items: flex-end; translate: none; }
 }
 /* A plate of glass; a single line of it is round by itself. */
 .notice {

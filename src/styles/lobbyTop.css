@@ -39,9 +39,9 @@
 }
 .lc-nav.rail > button::after { inset: calc(-1 * var(--space-2)) 0; }
 .lc-lobby .lc-nav-item:focus-visible { outline-offset: -2px; }
-/* Needs an account first: greyed out, with a lock after the word. It still opens and says what is missing. */
-.lc-nav-item.is-locked { gap: var(--space-1); color: var(--washi-off); }
-.lc-nav-item.is-locked.is-active { color: var(--washi-soft); }
+/* Needs an account first: a shade quieter, with a lock after the word. It still opens and says what is missing. */
+.lc-nav-item.is-locked { gap: var(--space-1); color: var(--washi-quiet); }
+.lc-nav-item.is-locked.is-active { color: var(--washi-bright); }
 
 /* Every word and number stands on one line of type, the pictures on its middle. Two distances: inside a group, and
    between friends, chips, player and account. Where the line gets tight the player's own name gives way first. */
