@@ -29,11 +29,13 @@ export default function GlideMark({ at }: Props) {
         mark.style.opacity = '0';
         return;
       }
+      const x = cell.offsetLeft;
+      // Already there or on its way there.
+      if (!glide && mark.style.opacity === '1' && mark.style.width === `${width}px` && mark.style.transform === `translateX(${x}px)`) return;
       const now = new DOMMatrix(getComputedStyle(mark).transform);
       const from = { x: now.m41, width: mark.offsetWidth * now.a };
       const wasShown = mark.style.opacity === '1' && from.width > 0;
       run.current?.cancel();
-      const x = cell.offsetLeft;
       mark.style.opacity = '1';
       mark.style.width = `${width}px`;
       mark.style.transform = `translateX(${x}px)`;
@@ -45,11 +47,7 @@ export default function GlideMark({ at }: Props) {
     };
     place(true);
     // Fonts, turning the phone, a rail that was folded away: the mark follows without a movement.
-    let first = true;
-    const ro = new ResizeObserver(() => {
-      if (!first) place(false);
-      first = false;
-    });
+    const ro = new ResizeObserver(() => place(false));
     for (const el of [rail, ...rail.children]) if (el !== mark) ro.observe(el);
     return () => ro.disconnect();
   }, [at]);
