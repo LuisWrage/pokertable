@@ -193,6 +193,8 @@ for (const [dy, want] of [[-47, 0], [-48, 1], [-65, 1]]) {
   await s.moveTo(-65);
   s.room.patch = (st) => ({ ...st, activeSeatIndex: 1 });
   await resync(s);
+  // The buttons leave with a movement; a slow computer needs more than half a second for it.
+  await s.page.locator('[data-action="fold"]').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
   check((await s.page.locator('[data-action="fold"]').count()) === 0, 'hero is no longer on the clock');
   await s.up();
   await settle(s.page, 700);
