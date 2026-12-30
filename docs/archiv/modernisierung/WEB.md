@@ -1,7 +1,7 @@
 # Paket G: der Look auf Tablet und Computer
 
 Das iPhone ist fertig. Hier steht, wie dieselben Teile auf einem breiten Fenster aussehen. Maßstab bleibt
-`.claude/rules/kyoto-visual-lock.md`, das Rezept jedes Teils `docs/modernisierung/AUSROLLEN.md`.
+`.claude/rules/kyoto-visual-lock.md`, das Rezept jedes Teils `AUSROLLEN.md`.
 
 **Unantastbar:** Die Bilder in 393x852, 852x393, 375x667, 440x956, 320x568 und 667x375 ändern sich nicht
 (`scripts/qa/pixel-diff.mjs` gegen die Bilder aus Phase 6). Was nur die breite Ansicht betrifft, steht hinter der
