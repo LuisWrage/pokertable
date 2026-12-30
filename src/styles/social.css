@@ -209,9 +209,10 @@
 @media (max-height: 700px) {
   .pw-hands li:nth-child(n + 3) { display: none; }
 }
-/* A flat screen: the numbers stand beside the hand and the buttons, and the own cards stay free. */
+/* A flat screen: the numbers stand beside the hand and the buttons, and the own cards stay free. On a narrow one the
+   numbers give way, so that the column with the buttons (--col-w) is free too. */
 @media (max-height: 520px) {
-  .pw:has(.pw-foot, .pw-best):has(.pw-figures) { display: grid; grid-template: 'head figures' 1fr 'best figures' auto 'foot figures' auto / var(--pw-left, 204px) 196px; column-gap: var(--space-9); width: auto; padding-block: var(--space-6) var(--space-5); }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) { display: grid; grid-template: 'head figures' 1fr 'best figures' auto 'foot figures' auto / var(--pw-left, 204px) minmax(0, 196px); column-gap: var(--space-9); width: auto; max-width: calc(100vw - var(--col-w) - var(--edge) - var(--space-4)); padding-block: var(--space-6) var(--space-5); }
   /* "Ihr seid befreundet" and the way out of it stand in one line. */
   .pw:has(.pw-standing p):not(:has(.pw-rivals)) { --pw-left: 244px; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-head { grid-area: head; position: static; padding: 0 0 var(--space-4); }
