@@ -9,7 +9,6 @@
   --surface-sheet: #101318;
   --surface-0: #161920;
   --surface-1: #1D212B;
-  --surface-2: #242832;
   --surface-3: #2E3440;
   /* Solid: a hollow, and a key at rest, under the finger and switched off */
   --well: var(--surface-sheet);
@@ -323,7 +322,6 @@
   --edge: 20px;
   /* Distance of the corner controls from the window edge */
   --hud-edge-x: 22px;
-  --hud-edge-top: 18px;
   --hud-edge-bottom: 20px;
 }
 @supports (height: 100dvh) {
@@ -333,7 +331,7 @@
   :root { --edge: 16px; }
 }
 @media (max-height: 520px) {
-  :root { --hud-edge-x: 14px; --hud-edge-top: 10px; --hud-edge-bottom: 12px; }
+  :root { --hud-edge-x: 14px; --hud-edge-bottom: 12px; }
 }
 /* Whoever asks the system for more contrast: quiet ink comes forward, lines and the edge of the tray can be seen. */
 @media (prefers-contrast: more) {
