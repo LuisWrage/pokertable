@@ -63,6 +63,7 @@ describe('Heute', () => {
 
   it('shows a guest the challenge of the day and an account when it is done', () => {
     expect(todayRows({ ...nothing, guest: true })).toHaveLength(1);
-    expect(todayRows({ ...nothing, progress: { day: { id: 'win-three', count: 3 } } })[0].text).toBe('Challenge von heute geschafft');
+    expect(todayRows({ ...nothing, guest: true })[0].done).toBeUndefined();
+    expect(todayRows({ ...nothing, progress: { day: { id: 'win-three', count: 3 } } })[0]).toMatchObject({ text: 'Tages-Challenge geschafft', way: '+2 RP', gain: true, done: true });
   });
 });

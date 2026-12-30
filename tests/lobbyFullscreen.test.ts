@@ -15,6 +15,7 @@ import { buyInStops, snapBuyIn } from '../src/components/lobby/BuyInScale';
 import { KEEPSAKES, LEAGUE_GOAL } from '../shared/challenges/keepsakes';
 import CosmeticShopView from '../src/components/lobby/CosmeticShopView';
 import Lobby from '../src/components/lobby/Lobby';
+import AccountSheet from '../src/components/lobby/AccountSheet';
 import LobbyStageCanvas from '../src/components/lobby/LobbyStageCanvas';
 import LobbyTopBar from '../src/components/lobby/LobbyTopBar';
 import {
@@ -53,10 +54,13 @@ const topBar = (view: LobbyView, extra: Record<string, unknown> = {}) =>
       rank: getRank('bronze'),
       rp: 0,
       name: 'Luis',
-      onCommitName: () => undefined,
+      nav: LOBBY_VIEWS,
       ...extra,
     }),
   );
+
+/** What stands inside the profile chip. */
+const profileChip = (html: string) => /<button[^>]*data-qa="account"[^>]*>(.*?)<\/button>/.exec(html)?.[1] ?? '';
 
 describe('flat navigation', () => {
   it('has exactly Casual, Competitive, Challenges, Rangliste, Atelier in this order', () => {
@@ -72,6 +76,12 @@ describe('flat navigation', () => {
       expect(count(html, 'class="lc-nav-item')).toBe(LOBBY_VIEWS.length);
       expect(html).not.toContain('role="tablist"');
     }
+  });
+
+  it('draws the destinations it is given, and no rail for none', () => {
+    const two = topBar('casual', { nav: LOBBY_VIEWS.slice(0, 2) });
+    expect(count(two, 'class="lc-nav-item')).toBe(2);
+    expect(topBar('shop', { nav: [] })).not.toContain('lc-nav');
   });
 
   it('remembers the chosen view and still reads the old casual / competitive values', () => {
@@ -114,19 +124,41 @@ describe('flat navigation', () => {
   });
 });
 
-describe('inline player name', () => {
-  it('stands as plain type until it is clicked: no input in the top line', () => {
-    const html = topBar('competitive');
+describe('the player: one chip in the top line, the name changed in Konto', () => {
+  it('is one button with the league, the name and the Ranking Points, and no field', () => {
+    const html = topBar('competitive', { rp: 70, accountLabel: 'Konto' });
+    expect(count(html, 'data-qa="account"')).toBe(1);
+    expect(html).toContain('aria-label="Konto: Luis, 70 RP, Liga Bronze"');
+    const chip = profileChip(html);
+    expect(chip).toContain('alt="Bronze"');
+    expect(chip).toContain('data-qa="name">Luis<');
+    expect(chip).toContain('data-qa="rp">70</span><span class="lc-qty-unit">RP<');
+    expect(chip).not.toContain('Konto');
     expect(html).not.toContain('<input');
-    expect(html).toMatch(/<button[^>]*data-qa="name"[^>]*>Luis<\/button>/);
   });
 
-  it('turns into one underlined inline edit while editing', () => {
-    const html = topBar('competitive', { initialEditing: true });
+  it('shows a guest a person, the name if there is one, and the way to an account', () => {
+    const said = (name: string) => profileChip(topBar('casual', { rp: null, name, accountLabel: 'Anmelden' })).replace(/<[^>]*>/g, '');
+    expect(said('Luis')).toBe('Luis·Anmelden');
+    expect(said('')).toBe('Anmelden');
+  });
+
+  it('asks for a name on the chip while there is none', () => {
+    expect(profileChip(topBar('casual', { name: '' }))).toContain('data-qa="name">Name wählen<');
+  });
+
+  it('marks the chip as the open page on Konto', () => {
+    expect(topBar('konto', { nav: [], accountLabel: 'Konto' })).toMatch(/<button[^>]*aria-current="page"[^>]*data-qa="account"/);
+  });
+
+  it('has one field for the name in Konto, with the length cap', () => {
+    const html = renderToStaticMarkup(createElement(AccountSheet, { name: 'Luis', onCommitName: () => undefined, asksName: false }));
+    expect(html).toContain('<h2 class="lc-sheet-title">Konto</h2>');
+    expect(html).toContain('Dein Name');
     expect(count(html, '<input')).toBe(1);
-    expect(html).toContain('class="lc-name-edit"');
+    expect(html).toContain('data-qa="name-edit"');
+    expect(html).toContain('value="Luis"');
     expect(html).toContain(`maxLength="${MAX_PLAYER_NAME}"`);
-    expect(html).not.toContain('data-qa="name"');
   });
 
   it('saves one edit for Casual (join name) and Competitive (profile) at once', () => {
@@ -356,9 +388,9 @@ const competitiveDock = (profile: CompetitiveProfile) =>
   );
 
 describe('corner HUD', () => {
-  it('never sets a number and its unit as one monospace string', () => {
+  it('never sets a number and its unit as one string; the clay chip stands for the word Chips', () => {
     const html = topBar('competitive', { bankroll: 5_000, rp: 46 });
-    expect(html).toMatch(/data-qa="bankroll">5\.000<\/span><span class="lc-qty-unit">Chips</);
+    expect(html).toMatch(/src="\/assets\/chips\/clay-5\.webp"[^>]*\/><span class="lc-num tabular-nums" data-qa="bankroll">5\.000<\/span><span class="lc-qty-unit lc-visually-hidden">Chips</);
     expect(html).toMatch(/>46<\/span><span class="lc-qty-unit">RP</);
     for (const t of monoTexts(html)) expect(t, t).not.toMatch(/RP|Chips|Coins|\s/);
     expect(html).toContain('width="22" height="22" alt="Bronze"');

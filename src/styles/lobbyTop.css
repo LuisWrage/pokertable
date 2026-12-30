@@ -1,4 +1,5 @@
-/* The top of the lobby: club mark, friends, chips and identity, and the rail of the five views (rail.css). */
+/* The top line of the lobby: the club sign, the chips and the friends at the left, the player at the right. Its rail of
+   views: lobbyNav.css. */
 
 /* ============================================================================ corner HUD (top) */
 .lc-top-wrap {
@@ -21,185 +22,137 @@
 .lc-brand-mark { display: block; flex: none; }
 .lc-brand-name { font-size: var(--text-field); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--washi-ivory); white-space: nowrap; }
 
-/* The five views: each cell as wide as its word plus an equal share of what is left, 44px to hit. */
-/* It floats over the room, so it is glass itself. */
-.lc-nav.rail {
-  height: calc(var(--size-rail) + var(--space-2));
-  background: var(--glass);
-  box-shadow: var(--shadow-glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
-.lc-nav.rail > button {
-  flex: 1 1 auto;
-  min-width: 44px;
-  padding-inline: clamp(var(--space-4), 1.2vw, var(--space-8));
-  font-size: var(--text-body);
-  letter-spacing: var(--track-title);
-}
-.lc-nav.rail > button::after { inset: calc(-1 * var(--space-2)) 0; }
-.lc-lobby .lc-nav-item:focus-visible { outline-offset: -2px; }
-/* Needs an account first: a shade quieter, with a lock after the word. It still opens and says what is missing. */
-.lc-nav-item.is-locked { gap: var(--space-1); color: var(--washi-quiet); }
-.lc-nav-item.is-locked.is-active { color: var(--washi-bright); }
-
-/* Every word and number stands on one line of type, the pictures on its middle. Two distances: inside a group, and
-   between friends, chips, player and account. Where the line gets tight the player's own name gives way first. */
-.lc-status { --pair-gap: 8px; --group-gap: clamp(16px, 1.8vw, 24px); display: flex; align-items: baseline; justify-content: flex-end; gap: var(--group-gap); min-width: 0; }
+/* Where the line gets tight the player's own name gives way, never a number. */
+.lc-status { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); min-width: 0; }
 .lc-status > * { flex: none; }
-.lc-bankroll .lc-num { font-size: var(--text-name); font-weight: var(--weight-title); color: var(--washi-bright); }
-.lc-bankroll .lc-qty-unit { font-size: var(--text-note); color: var(--washi-quiet); }
-.lc-status > .lc-identity { flex: 0 1 auto; display: inline-flex; align-items: baseline; gap: var(--pair-gap); min-width: 0; }
-.lc-identity > * { flex: none; }
-.lc-identity-rank { display: block; flex: none; align-self: center; }
-.lc-identity > .lc-name {
-  flex: 0 1 auto;
-  min-width: 4ch;
-  max-width: 16ch;
-  overflow: hidden;
-  padding: var(--space-1) 0;
+.lc-status > .lc-profile { flex: 0 1 auto; }
+
+/* The chips: a clay chip and the number in a dark hollow. Nothing to press. */
+.lc-bankroll {
+  align-items: center;
+  gap: var(--space-3);
+  height: 36px;
+  padding: 0 var(--space-6) 0 var(--space-4);
+  border-radius: var(--radius-round);
+  background: var(--glass-well);
+  box-shadow: var(--edge-dock-key);
+}
+.lc-bankroll-chip { display: block; flex: none; }
+.lc-bankroll .lc-num { font-size: var(--text-body); font-weight: var(--weight-title); color: var(--washi-bright); }
+/* A long number steps its type down, it is never cut. */
+.lc-bankroll.is-long .lc-num { font-size: var(--text-note); }
+
+/* The player: one capsule of glass to "Konto", painted 36px high, 44px for the finger. */
+.lc-profile {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 44px;
+  height: 44px;
+  padding: 0 var(--space-6) 0 var(--space-3);
   background: none;
   border: 0;
-  border-bottom: 1px solid transparent;
-  border-radius: 0;
+  border-radius: var(--radius-round);
   color: var(--washi-bright);
-  font-size: var(--text-field);
-  font-weight: var(--weight-strong);
-  text-overflow: ellipsis;
+  font-size: var(--text-body);
   white-space: nowrap;
-  cursor: text;
+  cursor: pointer;
+}
+.lc-profile::before {
+  content: '';
+  position: absolute;
+  inset: var(--space-2) 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--glass);
+  box-shadow: var(--shadow-glass);
+  transition: background-color var(--dur-press) var(--ease-glide);
 }
 @media (hover: hover) {
-  .lc-name:hover { border-bottom-color: var(--ivory-36); }
+  .lc-profile:hover::before { background-image: linear-gradient(var(--wash-2), var(--wash-2)); }
 }
-.lc-name.is-empty { color: var(--washi-quiet); }
-/* The name becomes editable in place: same type, one underline, no box. Never below 16px, iOS would zoom. */
-.lc-identity > .lc-name-edit {
-  flex: 0 1 auto;
-  min-width: 6ch;
-  padding: var(--space-1) 0;
-  background: none;
-  border: 0;
-  border-bottom: 1px solid var(--lc-line);
-  border-radius: 0;
-  color: var(--washi-bright);
-  font-family: var(--font-ui);
-  font-size: var(--text-field);
-  font-weight: var(--weight-strong);
-  outline: none;
-}
-.lc-name-edit::placeholder { color: var(--washi-quiet); font-weight: var(--weight-text); }
-.lc-identity-rp .lc-num { font-size: var(--text-lead); font-weight: var(--weight-strong); color: var(--washi-soft); }
-.lc-identity-rp .lc-qty-unit { font-size: var(--text-note); color: var(--washi-quiet); }
-.lc-top .lc-account-link { color: var(--washi-soft); font-size: var(--text-lead); }
+.lc-profile.is-active::before { background-image: linear-gradient(var(--glass-chosen), var(--glass-chosen)); }
+.lc-profile > * { flex: none; }
+.lc-profile > :first-child { margin-right: var(--space-2); }
+.lc-profile-rank { display: block; }
+.lc-profile-person { margin-left: var(--space-2); }
+.lc-profile > .lc-profile-name { flex: 0 1 auto; min-width: 2ch; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; font-weight: var(--weight-strong); }
+.lc-profile-name.is-empty { color: var(--washi-quiet); font-weight: var(--weight-text); }
+.lc-profile-dot { color: var(--washi-quiet); }
+.lc-profile-way { font-size: var(--text-body); font-weight: var(--weight-strong); color: var(--washi-soft); }
+/* A guest without a name: the word is all there is. */
+.lc-profile-person + .lc-profile-way { color: var(--washi-bright); }
+.lc-profile-rp .lc-num { font-weight: var(--weight-strong); color: var(--washi-soft); }
+.lc-profile-rp .lc-qty-unit { font-size: var(--text-small); color: var(--washi-quiet); }
 
-/* Friends, name and account give way under the finger. */
-.lc-status :is(.lc-friends, .lc-name, .lc-account-link) { transition: transform var(--dur-press) var(--ease-glide), opacity var(--dur-press) var(--ease-glide), color var(--dur-fast) ease; }
-.lc-status :is(.lc-friends, .lc-name, .lc-account-link):active { transform: scale(0.94); opacity: 0.6; }
+/* Friends and the player give way under the finger. */
+.lc-status > :is(.lc-friends, .lc-profile) { transition: transform var(--dur-press) var(--ease-glide), opacity var(--dur-press) var(--ease-glide), color var(--dur-fast) ease; }
+.lc-status > :is(.lc-friends, .lc-profile):active { transform: scale(0.94); opacity: 0.6; }
 
 @media (max-width: 1280px) {
   .lc-top { grid-template-columns: max-content minmax(max-content, 1fr) minmax(0, max-content); }
-  .lc-nav { justify-self: center; }
 }
 @media (min-width: 901px) and (max-width: 1100px) {
   .lc-brand-name { display: none; }
   .lc-top { column-gap: var(--space-6); }
-  .lc-nav.rail > button { padding-inline: var(--space-4); font-size: var(--text-note); }
 }
-/* Two rows: the line, and the rail across the whole width. */
+/* The line, and below it the rail across the whole width where there is one. Chips and friends stand beside the club
+   sign, the player at the other edge. */
 @media (max-width: 900px) {
   .lc-top {
     grid-template-columns: auto minmax(0, 1fr);
-    grid-template-rows: 46px 44px;
-    column-gap: var(--space-6);
+    grid-template-rows: 52px;
+    column-gap: var(--space-4);
     height: auto;
   }
-  .lc-nav { grid-row: 2; grid-column: 1 / -1; justify-self: stretch; }
-  .lc-nav.rail > button { padding-inline: 0; font-size: var(--text-note); }
-  .lc-status { --group-gap: 14px; }
-  .lc-identity > .lc-name:not(.is-empty) { max-width: 11ch; }
-  /* While the name is being typed the wordmark steps back first; the emblem stays, the chips keep their place. */
-  .lc-top.is-editing .lc-brand-name { display: none; }
-  .lc-top.is-editing .lc-name-edit { max-width: 46vw; }
+  .lc-status { justify-content: flex-start; gap: var(--space-4); }
+  .lc-profile { margin-left: auto; }
 }
-@media (max-width: 900px), (pointer: coarse) {
-  .lc-name,
-  .lc-name-edit { min-height: 44px; }
-  .lc-identity > .lc-name { min-width: max(4ch, 44px); }
-}
-/* A phone held upright: everything in the line shares the air evenly, the identity group dissolves for that. */
+/* A phone held upright: more air between the line and the switch below it. A guest reads the one word that leads on, the
+   own name stands in "Konto". */
 @media (max-width: 767px) and (orientation: portrait) {
-  .lc-top .lc-status { justify-content: space-between; gap: var(--pair-gap); }
-  /* Without friends in front there are too few groups to fill the line: they stay together on the right. */
-  .lc-top .lc-status:not(:has(.lc-friends)) { justify-content: flex-end; gap: var(--group-gap); }
-  /* The picture alone takes room in the line; its 44px target reaches over the air and the number beside it. */
-  .lc-top .lc-friends { position: relative; min-width: 0; margin: 0 var(--space-2) 0 var(--space-3); }
-  .lc-top .lc-friends::after { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-7)) 0 calc(-1 * var(--space-6)); }
-  .lc-status > .lc-identity { display: contents; }
-  .lc-status .lc-account-link { padding-left: 0; }
-  /* While the name is typed it needs the room of its neighbours to the right. */
-  .lc-top.is-editing :is(.lc-identity-rp, .lc-account-link) { display: none; }
+  .lc-top { row-gap: var(--space-2); }
 }
-/* The emblem alone stands for the club, so the numbers beside it keep their units and the name its letters. */
+@media (max-width: 429px) {
+  .lc-profile.is-guest :is(.lc-profile-name, .lc-profile-dot) { display: none; }
+  /* Beside a long number the name needs the room of the league. */
+  .lc-top:has(.lc-bankroll.is-long) .lc-profile-rank { display: none; }
+  .lc-top:has(.lc-bankroll.is-long) .lc-profile:not(.is-guest) { padding-left: var(--space-6); }
+}
+/* The emblem alone stands for the club, so the name keeps its letters. */
 @media (max-width: 500px) {
   .lc-brand-name { display: none; }
 }
-/* A long number steps its type down, it is never cut. */
-@media (max-width: 430px) {
-  .lc-bankroll.is-long .lc-num { font-size: var(--text-body); }
-  .lc-bankroll.is-long .lc-qty-unit { font-size: var(--text-mini); }
-  .lc-top:has(.lc-bankroll.is-long) .lc-identity-rp .lc-num { font-size: var(--text-note); }
-}
-/* Where even that is not enough, the emblem leaves as a whole before a number does. */
+/* The small phones: the league leaves, so that a name of ten letters stays whole. On the smallest, and beside a long number,
+   the club sign leaves too. */
 @media (max-width: 389px) {
+  .lc-profile-rank { display: none; }
+  .lc-profile:not(.is-guest) { padding-left: var(--space-6); }
   .lc-top:has(.lc-bankroll.is-long) .lc-brand { display: none; }
   .lc-top:has(.lc-bankroll.is-long) .lc-status { grid-column: 1 / -1; }
 }
-/* The small phones: the line steps its type down as a whole, so a name of ten letters stays whole. */
-@media (max-width: 389px) {
-  .lc-bankroll .lc-num,
-  .lc-identity > .lc-name { font-size: var(--text-lead); }
-  .lc-bankroll .lc-qty-unit { font-size: var(--text-small); }
-  .lc-top .lc-account-link { font-size: var(--text-note); }
-}
-@media (max-width: 370px) {
-  .lc-nav.rail > button { font-size: var(--text-small); }
-}
-/* Below 360px the capsule reaches out to the line of the pane at the foot, 8px from the edge: the five words and the
-   lock of a guest keep air between them. */
 @media (max-width: 359px) {
-  .lc-nav.rail { margin-inline: calc(-1 * var(--space-4)); }
-}
-/* 320px: the five words and the lock of a guest still fit. */
-@media (max-width: 340px) {
-  .lc-nav.rail { padding-inline: var(--space-1); }
+  .lc-brand { display: none; }
+  .lc-status { grid-column: 1 / -1; }
 }
 
 /* Phone in landscape: one line, the rail in its middle. */
 @media (max-height: 520px) and (orientation: landscape) {
-  .lc-top { grid-template-columns: auto 1fr auto; grid-template-rows: 48px; column-gap: var(--space-9); height: auto; }
-  .lc-nav { grid-row: 1; grid-column: 2; }
-  .lc-status { grid-column: 3; }
-  .lc-brand-name,
-  .lc-identity-rank { display: none; }
+  .lc-top { grid-template-columns: auto minmax(max-content, 1fr) minmax(0, max-content); grid-template-rows: 48px; column-gap: var(--space-9); height: auto; }
+  .lc-status { grid-column: 3; justify-content: flex-end; }
+  .lc-brand-name { display: none; }
 }
-/* Between the notch and the other edge the line is shorter than the screen: the room between the groups gives way, the
-   words themselves stay whole down to a line of 700px. The capsule of the views keeps 12px to the emblem and to the
-   numbers. */
+/* Between the notch and the other edge the line is shorter than the screen: the air gives way first, on the shortest
+   line the league too. */
 @media (max-height: 520px) and (orientation: landscape) {
   @container lobby-top (max-width: 780px) {
-    .lc-top { column-gap: var(--space-6); }
-    .lc-nav { justify-self: stretch; }
-    .lc-status { --pair-gap: 6px; --group-gap: 12px; }
+    .lc-top { column-gap: var(--space-4); }
+    .lc-status { gap: var(--space-3); }
   }
-}
-@media (max-height: 520px) and (orientation: landscape) and (max-width: 760px) {
-  /* On the shortest line the air beside the capsule comes out of the distances between the numbers. */
-  .lc-top { grid-template-columns: auto minmax(max-content, 1fr) minmax(0, max-content); column-gap: var(--space-4); }
-  .lc-status { --group-gap: 8px; }
-  /* The picture takes its own width, its 44px target reaches over the air beside it. */
-  .lc-top .lc-friends { position: relative; min-width: 0; }
-  .lc-top .lc-friends::after { content: ''; position: absolute; inset: 0 calc(-1 * var(--space-8)) 0 calc(-1 * var(--space-4)); }
-  .lc-nav.rail > button { padding-inline: var(--space-1); font-size: var(--text-small); }
-  .lc-identity-rp { display: none; }
+  @container lobby-top (max-width: 700px) {
+    .lc-profile-rank { display: none; }
+    .lc-profile:not(.is-guest) { padding-left: var(--space-6); }
+  }
 }

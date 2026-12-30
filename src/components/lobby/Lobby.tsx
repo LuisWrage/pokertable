@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties } from 'react';
 import { useMobileLayout } from '../../hooks/useMobileLayout';
+import { useUprightPhone } from '../../hooks/useUprightPhone';
 import { accountPart, challengesPart, friendsPart, playerPart, rankingPart, roomPart, shopPart, whenQuiet } from '../../utils/appParts';
 import { preloadTableSprites, preloadClubAssets } from '../../utils/assetPreloader';
 import { soundEngine } from '../../audio/soundEngine';
@@ -22,8 +23,9 @@ import CasualDock from './CasualDock';
 import { renameAccount, useAccount } from '../../account/accountStore';
 import type { AccountStatus } from '../../account/accountSync';
 import LobbyStageCanvas from './LobbyStageCanvas';
+import LobbyTabs from './LobbyTabs';
 import LobbyTopBar from './LobbyTopBar';
-import { commitPlayerName, isTableView, LOBBY_VIEWS, readLobbyView, readPlayerName, writeLobbyView, type LobbyView } from './lobbyState';
+import { commitPlayerName, isTableView, LOBBY_VIEWS, PLAY_VIEWS, readLobbyView, readPlayerName, writeLobbyView, type LobbyView } from './lobbyState';
 import {
   DEFAULT_CASUAL_PREVIEW,
   DEFAULT_COMPETITIVE_PREVIEW,
@@ -77,15 +79,16 @@ function ViewFailed({ view }: { view: LobbyView }) {
 }
 
 /** Least free height (px) between top line and menu in which the table still reads as a table. */
-const MIN_ROOM_PX = 128;
+const MIN_ROOM_PX = 120;
 
 interface Props {
   navigate: Navigate;
 }
 
 const NOTHING: readonly string[] = [];
-/** The top line stays free while the window of a player is open. */
-const KEEP_CLEAR = [['.lc-top-wrap', 1.5]] as const;
+const NO_VIEWS: typeof LOBBY_VIEWS = [];
+/** The top line and the destinations at the foot stay free while the window of a player is open. */
+const KEEP_CLEAR = [['.lc-top-wrap', 1.5], ['.lc-tabs', 1]] as const;
 
 const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<keyof T>).every((k) => a[k] === b[k]);
 
@@ -93,28 +96,36 @@ const samePreview = <T extends object>(a: T, b: T) => (Object.keys(a) as Array<k
 const ACCOUNT_LABEL: Partial<Record<AccountStatus, string>> = { guest: 'Anmelden', 'signed-in': 'Konto', unreachable: 'Konto' };
 
 /**
- * Fullscreen lobby: the lit poker room fills the viewport and is the interface. One flat top line switches between
- * Casual, Competitive, Challenges, Rangliste and Atelier; the two table views steer the room from an edge-anchored console at the
- * bottom, the reading views open as a frameless sheet in front of the dimmed room.
+ * Fullscreen lobby: the lit poker room fills the viewport and is the interface. One flat navigation switches between
+ * Casual, Competitive, Challenges, Rangliste and Atelier (in the top line; on a phone held upright it is parted between
+ * the top line and the foot). The two table views steer the room from a menu at the bottom, the reading views open as a
+ * frameless sheet in front of the dimmed room.
  */
 export default function Lobby({ navigate }: Props) {
   const [summary, setSummary] = useState<CompetitiveSummary | null>(() => readSummary());
   const [view, setViewState] = useState<LobbyView>(() => readLobbyView(deviceStore, !!readSummary()));
   /** The table the room keeps showing behind Rangliste / Atelier. */
-  const [tableView, setTableView] = useState<'casual' | 'competitive'>(() => (view === 'casual' ? 'casual' : 'competitive'));
+  const [tableView, setTableView] = useState<'casual' | 'competitive'>(() => (view === 'competitive' ? 'competitive' : 'casual'));
   // The window of a player, from the Rangliste or the list of friends. It belongs to the view it was opened in.
   const [player, setPlayer] = useState<OpenPlayer | null>(null);
+  /** "Platz nehmen" needs a name: Konto opens with the focus in its field. */
+  const [asksName, setAsksName] = useState(false);
   const setView = useCallback((next: LobbyView) => {
     setViewState(next);
     setPlayer(null);
+    setAsksName(false);
     if (next === 'casual' || next === 'competitive') setTableView(next);
     writeLobbyView(deviceStore, next);
   }, []);
+  const onNeedName = useCallback(() => {
+    setView('konto');
+    setAsksName(true);
+  }, [setView]);
 
   const mobile = useMobileLayout();
+  const upright = useUprightPhone();
   const profile = useCompetitiveProfile();
   const [name, setName] = useState(() => readPlayerName(deviceStore, profile));
-  const [nameEditRequest, setNameEditRequest] = useState(0);
   const account = useAccount();
   // Signed in: the account's name is the name (the store already wrote it to storage and the profile).
   const accountName = account.account?.name ?? null;
@@ -206,7 +217,8 @@ export default function Lobby({ navigate }: Props) {
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(top);
-    ro.observe(dock);
+    // With its padding: the foot of the sheet makes room for the destinations or only for the home bar.
+    ro.observe(dock, { box: 'border-box' });
     window.addEventListener('resize', measure);
     return () => {
       ro.disconnect();
@@ -235,8 +247,7 @@ export default function Lobby({ navigate }: Props) {
           rank={rank}
           rp={guest ? null : profile.rp}
           name={name}
-          onCommitName={onCommitName}
-          editRequest={nameEditRequest}
+          nav={!upright ? LOBBY_VIEWS : isTableView(view) ? PLAY_VIEWS : NO_VIEWS}
           lockedView={guest ? 'competitive' : null}
           accountLabel={ACCOUNT_LABEL[account.status] ?? null}
           friends={friendsMark}
@@ -265,7 +276,7 @@ export default function Lobby({ navigate }: Props) {
             {view === 'challenges' && <ChallengesView progress={progress} rp={profile.rp} position={position} onSignIn={guest ? () => setView('konto') : null} />}
             {view === 'rangliste' && <SeasonLeaderboard profile={profile} name={name.trim()} onOpenPlayer={guest || signedIn ? openPlayer : undefined} ownNumbers={signedIn} />}
             {view === 'shop' && <CosmeticShopView owned={progress?.keepsakes ?? NOTHING} />}
-            {view === 'konto' && <AccountSheet />}
+            {view === 'konto' && <AccountSheet name={name} onCommitName={onCommitName} asksName={asksName} />}
           </Suspense>
         </ErrorBoundary>
       </main>
@@ -280,7 +291,7 @@ export default function Lobby({ navigate }: Props) {
               active={view === 'competitive'}
               profile={profile}
               name={name}
-              onNeedName={() => setNameEditRequest((n) => n + 1)}
+              onNeedName={onNeedName}
               onPreview={onCompetitivePreview}
               leftTable={leftTable}
             />
@@ -290,6 +301,9 @@ export default function Lobby({ navigate }: Props) {
           <CasualDock navigate={navigate} active={view === 'casual'} name={name} onName={onCommitName} onPreview={onCasualPreview} today={{ status: account.status, progress, onView: setView, onNumbers: openOwn }} />
         </div>
       </div>
+
+      {/* After the menu: the stylesheets read from it whether they lie on its foot (lobbyNav.css). */}
+      {upright && !summary && <LobbyTabs view={view} onNavigate={setView} playView={tableView} />}
 
       <ErrorBoundary key={player?.id ?? 'no-player'} instead={null}>
         <Suspense fallback={null}>

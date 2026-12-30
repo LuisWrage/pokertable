@@ -220,7 +220,18 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
         {step === 'start' && (
           <div className="lc-paths">
             {active && <TodayList {...today} navigate={navigate} />}
-            <div className="lc-pane">
+            <div className="lc-pane lc-public">
+              <button type="button" className="lc-cta" data-qa="casual-public" disabled={finding} aria-busy={finding} onClick={() => void watch()}>
+                <span>{finding ? 'Tisch wird gesucht …' : 'Öffentlicher Runde beitreten'}</span>
+              </button>
+              {/* What went wrong takes the place of the note. */}
+              {watchError ? (
+                <p className="lc-way-note lc-error" role="alert">{watchError}</p>
+              ) : (
+                <p className="lc-way-note lc-pane-note">{along ?? 'Du schaust erst zu und steigst ein, wann du willst.'}</p>
+              )}
+            </div>
+            <div className="lc-pane lc-own">
               <h2 className="lc-pane-title">Eigener Tisch</h2>
               <div className="lc-paths-pair">
                 <button type="button" className="lc-ghost" data-qa="casual-create-open" disabled={finding} onClick={() => setStep('create')}>
@@ -230,13 +241,6 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
                   Mit Code beitreten
                 </button>
               </div>
-            </div>
-            <div className="lc-pane">
-              <p className="lc-pane-note">{along ?? 'Du schaust erst zu und steigst ein, wann du willst.'}</p>
-              {watchError && <p className="lc-error" role="alert">{watchError}</p>}
-              <button type="button" className="lc-cta" data-qa="casual-public" disabled={finding} aria-busy={finding} onClick={() => void watch()}>
-                {finding ? 'Tisch wird gesucht …' : 'Öffentlicher Runde beitreten'}
-              </button>
             </div>
           </div>
         )}

@@ -1,0 +1,94 @@
+/* The buttons of the lobby: the one light one, the second choice, and a deed in plain type. */
+
+/* The one light button: where it goes on. Matte, never stretched across the screen on desktop. */
+.lc-cta {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-width: 180px;
+  height: var(--size-main);
+  padding: 0 var(--space-11);
+  background: var(--action-next);
+  border: 1px solid transparent;
+  border-radius: var(--radius-round);
+  color: var(--action-next-ink);
+  font-family: var(--font-ui);
+  font-size: var(--text-name);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--track-title);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
+}
+@media (hover: hover) {
+  .lc-cta:hover:not(:disabled) { background: var(--washi-bright); }
+}
+.lc-cta:active:not(:disabled) { background: var(--action-next-press); transform: scale(0.985); }
+/* Switched off or busy: often a word that has to be read ("Tisch wird gesucht …"), so the ink stays readable. */
+.lc-cta:disabled { background: var(--glass-key-off); color: var(--washi-quiet); cursor: default; }
+/* Asking the server is not switched off: the button keeps its light. */
+.lc-cta[aria-busy='true'] { background: var(--action-next); color: var(--action-next-ink); cursor: progress; }
+/* A whole sentence in the button (locked stake, too few chips, running pause) steps its type down. */
+.lc-cta.is-quiet:disabled { font-size: var(--text-body); font-weight: var(--weight-strong); }
+.lc-cta.is-quiet .kc-line-icon { color: var(--signal-loss); }
+/* The second choice: a key of glass. */
+.lc-ghost {
+  --ghost-face: var(--glass-key);
+  --ghost-press: var(--glass-key-press);
+  flex: none;
+  min-width: 150px;
+  height: 52px;
+  padding: 0 var(--space-10);
+  background: var(--ghost-face);
+  border: 0;
+  border-radius: var(--radius-round);
+  box-shadow: var(--shadow-glass-key);
+  color: var(--washi-bright);
+  font-family: var(--font-ui);
+  font-size: var(--text-field);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-title);
+  cursor: pointer;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
+}
+@media (hover: hover) {
+  .lc-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--ghost-face) 90%, var(--washi-bright)); }
+}
+.lc-ghost:active:not(:disabled) { background: var(--ghost-press); transform: scale(0.975); }
+.lc-ghost:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
+/* On a phone held upright both have corners that run with those of the sheet, and the second one steps back: a light
+   face with a fine edge, its word a step smaller and lighter. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .lc-cta { border-radius: var(--radius-cta); }
+  .lc-ghost {
+    --ghost-face: var(--dock-key);
+    --ghost-press: var(--dock-key-press);
+    border-radius: var(--radius-key);
+    box-shadow: var(--edge-dock-key);
+    font-size: var(--text-lead);
+    font-weight: var(--weight-text);
+  }
+}
+.lc-text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  color: var(--washi-quiet);
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
+  text-decoration: underline;
+  text-decoration-color: var(--ivory-22);
+  text-underline-offset: 4px;
+  cursor: pointer;
+  transition: color var(--dur-fast) ease;
+}
+@media (hover: hover) {
+  .lc-text-btn:hover:not(:disabled) { color: var(--lc-text); }
+}
+.lc-text-btn:disabled { color: var(--lc-dim); text-decoration: none; cursor: default; }

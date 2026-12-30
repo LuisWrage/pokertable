@@ -122,6 +122,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
     '--top-h': `${Math.max(0, Math.round(topHeight))}px`,
     '--tint': scene.tint ?? '#D9CDB8',
   };
+  const chipsStyle: VarStyle = { '--reach': Math.max(0, ...scene.chips.map((column) => column.offsetX)) };
 
   return (
     <div
@@ -147,23 +148,26 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
               return <img key={i} className={`lc-stool${slot ? '' : ' is-away'}`} src={STOOL_SRC} alt="" draggable={false} style={style} />;
             })}
 
-            <span className="lc-felt-blinds" key={scene.blinds}>
-              {scene.blinds}
-            </span>
-
-            <div className="lc-felt-cards">
-              {(['AS', 'KD'] as const).map((card, i) => (
-                <span className={`lc-card lc-card--${i === 0 ? 'a' : 'b'}`} key={card}>
-                  <span className="lc-card-flip">
-                    <CardFace code={card} className="lc-card-face" alt="" />
-                    <img className="lc-card-back" src={cardBackSrc(scene.mode === 'competitive')} alt="" draggable={false} />
-                  </span>
-                </span>
-              ))}
-            </div>
-
-            <div className="lc-felt-chips">
-              <ChipStack variant="playerStack" columns={scene.chips} />
+            <div className="lc-felt">
+              <span className="lc-felt-word">Blinds</span>
+              <span className="lc-felt-blinds tabular-nums" key={scene.blinds}>
+                {scene.blinds}
+              </span>
+              <div className="lc-felt-hand">
+                <div className="lc-felt-cards">
+                  {(['AS', 'KD'] as const).map((card, i) => (
+                    <span className={`lc-card lc-card--${i === 0 ? 'a' : 'b'}`} key={card}>
+                      <span className="lc-card-flip">
+                        <CardFace code={card} className="lc-card-face" alt="" />
+                        <img className="lc-card-back" src={cardBackSrc(scene.mode === 'competitive')} alt="" draggable={false} />
+                      </span>
+                    </span>
+                  ))}
+                </div>
+                <div className="lc-felt-chips" style={chipsStyle}>
+                  <ChipStack variant="playerStack" columns={scene.chips} />
+                </div>
+              </div>
             </div>
 
             <span className="lc-light" />

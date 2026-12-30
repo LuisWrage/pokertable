@@ -220,9 +220,8 @@
   .lc-dock--step {
     --keys: max(0px, calc(var(--app-h) - var(--vv-top, 0px) - var(--vv-h, var(--app-h))));
     margin-bottom: var(--keys);
-    max-height: calc(var(--app-h) - var(--lobby-top, 64px) - 22px - var(--keys));
   }
-  /* Seven lines, whatever is chosen: the tray keeps its height when lines come, go or unfold. */
+  /* Seven lines, whatever is chosen: the sheet keeps its height when lines come, go or unfold. */
   .lc-dock--step[data-step='create'] .lc-set-list { height: calc(7 * var(--size-row) + var(--space-4)); }
   .lc-setup { --list-min: calc(var(--size-row) + var(--space-8)); display: flex; flex-direction: column; align-items: stretch; }
   /* Where room runs out (keyboard), the list gives first and the question above it after that. */

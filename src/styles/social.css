@@ -239,9 +239,11 @@
 .lc-friends {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-3);
   padding: 0;
   border: 0;
+  border-radius: var(--radius-round);
   background: none;
   color: var(--washi-soft);
   font-size: var(--text-body);
@@ -253,8 +255,6 @@
 @media (hover: hover) {
   .lc-friends:hover { color: var(--washi-bright); }
 }
-/* Lends the picture a line of type to stand on beside the numbers. */
-.lc-friends::before { content: '\200b'; margin-right: calc(-1 * var(--space-3)); }
 .lc-friends-icon { position: relative; display: block; line-height: 0; }
 /* One mark at a time: somebody waits for an answer, in the red of the club, or else friends are around. */
 .lc-friends-icon.is-waiting::after { content: ''; position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border: 2px solid var(--surface-deep); border-radius: 50%; background: var(--accent-vermilion); box-sizing: content-box; }
@@ -267,8 +267,8 @@
 }
 /* Next to the chips a second number would read as one: there the icon says it, with the light of a friend who is around. */
 @media (max-width: 900px) {
-  /* The picture stands as far from the chips as every other group, its target reaches out to the left. */
-  .lc-friends { justify-content: flex-end; }
+  /* The picture takes less of the line than its 44px target, which reaches into the air on both sides. */
+  .lc-friends { margin-inline: calc(-1 * var(--space-3)); }
   .lc-friends-online { display: none; }
   .lc-friends-icon.has-online::before { content: ''; position: absolute; right: -4px; bottom: 0; width: 6px; height: 6px; border: 2px solid var(--surface-deep); border-radius: 50%; background: var(--signal-win); box-sizing: content-box; }
 }

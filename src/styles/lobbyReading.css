@@ -90,7 +90,8 @@
   display: grid;
   grid-template-columns: 88px minmax(0, 1fr) 150px 84px 112px 84px;
   column-gap: var(--space-4);
-  align-items: center;
+  align-content: center;
+  align-items: baseline;
   min-height: 46px;
   padding: 0 var(--space-8);
   border-bottom: 1px solid var(--lc-hair-soft);
@@ -109,11 +110,11 @@
 .lc-board-scroll::-webkit-scrollbar { display: none; }
 .lc-board-scroll:focus-visible { outline-offset: -2px; }
 .lc-row .lc-num { font-size: var(--text-note); }
-.lc-row .lc-col-pos { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--ink-muted); }
+.lc-row .lc-col-pos { display: inline-flex; align-items: baseline; gap: var(--space-3); color: var(--ink-muted); }
 .lc-place { min-width: 26px; }
 /* Places gained or lost since yesterday: a small mark and the number, quiet beside the place itself. */
-.lc-row .lc-move { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-mini); }
-.lc-move::before { content: ''; width: 6px; height: 4px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+.lc-row .lc-move { display: inline-flex; align-items: baseline; gap: var(--space-2); font-size: var(--text-mini); }
+.lc-move::before { content: ''; align-self: center; width: 6px; height: 4px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .lc-move.is-up { color: var(--rank-up); }
 .lc-move.is-down { color: var(--rank-down); }
 .lc-move.is-down::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
@@ -122,7 +123,9 @@
 .lc-player { display: inline-flex; align-items: baseline; gap: var(--space-5); min-width: 0; font-weight: var(--weight-strong); color: var(--ink-soft); }
 .lc-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lc-you { font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--hinoki-72); }
-.lc-league { display: inline-flex; align-items: center; gap: var(--space-4); }
+/* The emblem in the middle of the line, the word on the line of the row. */
+.lc-league { display: inline-flex; align-items: baseline; gap: var(--space-4); }
+.lc-league > img { align-self: center; }
 /* Own row: it lies on a plate, in the line of the others, with brighter type. */
 .lc-row.is-you { border-bottom-color: transparent; border-radius: var(--radius-panel); background: var(--glass-chosen); color: var(--washi-bright); }
 .lc-row.is-you .lc-player,
@@ -195,6 +198,13 @@
   .lc-fach { flex-direction: row; align-items: center; }
   .lc-exhibit { flex: none; width: 132px; height: 116px; }
   .lc-fach-text { flex: 1 1 auto; align-items: center; min-width: 0; padding: 0 var(--space-2) 0 var(--space-6); }
+}
+/* A phone held upright: a page ends above the destinations (lobbyNav.css), and its last line can be scrolled clear of
+   the fade. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .lc-main { padding-bottom: calc(var(--size-tabs) + env(safe-area-inset-bottom, 0px)); }
+  .lc-shop,
+  .lc-account { padding-bottom: var(--space-12); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   /* Low landscape: heading and standing share one line, so the rows get the height. */

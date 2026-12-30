@@ -7,19 +7,24 @@ interface Props {
   unit: string;
   className?: string;
   qa?: string;
+  /** A small picture in front of the number that stands for the unit; the word is then only read out. */
+  mark?: ReactNode;
+  /** Figures of equal width (fonts.css). */
+  tabular?: boolean;
 }
 
 /**
  * A number with its unit. The two never share one string: the number and the smaller unit word are pieces of their
- * own, and a 4px flex gap sets the distance.
+ * own, and a flex gap sets the distance.
  */
-export default function Qty({ value, unit, className, qa }: Props) {
+export default function Qty({ value, unit, className, qa, mark, tabular }: Props) {
   return (
     <span className={`lc-qty${className ? ` ${className}` : ''}`}>
-      <span className="lc-num" data-qa={qa}>
+      {mark}
+      <span className={tabular ? 'lc-num tabular-nums' : 'lc-num'} data-qa={qa}>
         {value}
       </span>
-      <span className="lc-qty-unit">{unit}</span>
+      <span className={mark ? 'lc-qty-unit lc-visually-hidden' : 'lc-qty-unit'}>{unit}</span>
     </span>
   );
 }

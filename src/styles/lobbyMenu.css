@@ -1,6 +1,6 @@
-/* The game menu at the foot of the lobby: Casual and Competitive. It is one pane of glass; only on a phone low on its
-   side it lies on the bare room. Three areas: a phone held upright, that low side view (lobbyPhone.css), and wide, which
-   is everything else (tablet and computer). */
+/* The game menu at the foot of the lobby: Casual and Competitive. Three areas: on a phone held upright it is a sheet of
+   glass docked to the foot, wide (tablet and computer) a pane of glass that floats, and on a phone low on its side it
+   lies on the bare room (lobbyPhone.css). */
 
 /* ============================================================================ lower stage (game menu) */
 .lc-dock-wrap {
@@ -109,8 +109,9 @@
 }
 .lc-match-status { margin: 0; font-size: var(--text-small); line-height: 16px; color: var(--washi-quiet); white-space: nowrap; }
 .lc-match-status.is-open { color: var(--ink-soft); white-space: normal; }
-.lc-hero-buyin { display: flex; align-items: center; }
-.lc-buyin-value { min-width: 96px; }
+/* The number stands on the line of the scale. */
+.lc-hero-buyin { display: flex; align-items: flex-start; }
+.lc-buyin-value { min-width: 96px; line-height: var(--scale-h); }
 .lc-buyin-value .lc-num { font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--washi-bright); }
 .lc-buyin-value .lc-qty-unit { font-size: var(--text-mini); color: var(--washi-quiet); }
 /* One quiet line beside the stake (reload, floor after a winning exit, why a stake is locked): the block never jumps. */
@@ -206,92 +207,14 @@
 .lc-hero-actions { display: flex; align-items: center; gap: var(--space-4); }
 .lc-hero-actions .lc-ghost { min-width: 0; height: var(--size-main); }
 
-/* The one light button: where it goes on. Matte, never stretched across the screen on desktop. */
-.lc-cta {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-4);
-  min-width: 180px;
-  height: var(--size-main);
-  padding: 0 var(--space-11);
-  background: var(--action-next);
-  border: 1px solid transparent;
-  border-radius: var(--radius-round);
-  color: var(--action-next-ink);
-  font-family: var(--font-ui);
-  font-size: var(--text-name);
-  font-weight: var(--weight-title);
-  letter-spacing: var(--track-title);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
-}
-@media (hover: hover) {
-  .lc-cta:hover:not(:disabled) { background: var(--washi-bright); }
-}
-.lc-cta:active:not(:disabled) { background: var(--action-next-press); transform: scale(0.985); }
-/* Switched off or busy: often a word that has to be read ("Tisch wird gesucht …"), so the ink stays readable. */
-.lc-cta:disabled { background: var(--glass-key-off); color: var(--washi-quiet); cursor: default; }
-/* Asking the server is not switched off: the button keeps its light. */
-.lc-cta[aria-busy='true'] { background: var(--action-next); color: var(--action-next-ink); cursor: progress; }
-/* A whole sentence in the button (locked stake, too few chips, running pause) steps its type down. */
-.lc-cta.is-quiet:disabled { font-size: var(--text-body); font-weight: var(--weight-strong); }
-.lc-cta.is-quiet .kc-line-icon { color: var(--signal-loss); }
-/* The second choice: a key of glass. */
-.lc-ghost {
-  flex: none;
-  min-width: 150px;
-  height: 52px;
-  padding: 0 var(--space-10);
-  background: var(--glass-key);
-  border: 0;
-  border-radius: var(--radius-round);
-  box-shadow: var(--shadow-glass-key);
-  color: var(--washi-bright);
-  font-family: var(--font-ui);
-  font-size: var(--text-field);
-  font-weight: var(--weight-strong);
-  letter-spacing: var(--track-title);
-  cursor: pointer;
-  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
-}
-@media (hover: hover) {
-  .lc-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
-}
-.lc-ghost:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.975); }
-.lc-ghost:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
-.lc-text-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  color: var(--washi-quiet);
-  font-size: var(--text-note);
-  font-weight: var(--weight-strong);
-  text-decoration: underline;
-  text-decoration-color: var(--ivory-22);
-  text-underline-offset: 4px;
-  cursor: pointer;
-  transition: color var(--dur-fast) ease;
-}
-@media (hover: hover) {
-  .lc-text-btn:hover:not(:disabled) { color: var(--lc-text); }
-}
-.lc-text-btn:disabled { color: var(--lc-dim); text-decoration: none; cursor: default; }
-
 /* A narrow phone, upright or low on its side: the chosen stake stands in lines. */
 @media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (max-height: 520px) {
-  .lc-dock--competitive { flex-direction: column; align-items: stretch; gap: var(--space-8); }
+  .lc-dock--competitive { flex-direction: column; align-items: stretch; gap: var(--space-9); }
 
   .lc-hero { gap: var(--space-6); }
-  .lc-hero-head { gap: var(--space-6); flex-wrap: wrap; row-gap: var(--space-3); }
+  .lc-hero-head { gap: var(--space-6); flex-wrap: wrap; row-gap: var(--space-4); }
   .lc-hero-blinds { font-size: var(--text-display); }
-  .lc-hero-play { flex-direction: column; align-items: stretch; gap: var(--space-6); }
+  .lc-hero-play { flex-direction: column; align-items: stretch; gap: var(--space-9); }
   .lc-hero-actions .lc-cta { flex: 1 1 auto; min-width: 0; padding: 0 var(--space-8); }
   .lc-hero-buyin { gap: var(--space-8); }
   .lc-buyin-value { min-width: 84px; }
@@ -305,53 +228,75 @@
   .lc-dock-wrap { --glass-well: var(--glass-chosen); }
 }
 
-/* ============================================================================ the pane of glass */
-/* It floats above the foot of the screen and holds the task, Casual and Competitive alike. */
-@media (min-height: 521px), (orientation: portrait) {
+/* ============================================================================ the glass under the menu */
+/* --- a phone held upright: a sheet docked to the foot, flush with the screen, round only above --- */
+@media (max-width: 767px) and (orientation: portrait) {
   .lc-dock-wrap {
-    border-radius: var(--radius-float);
-    background: var(--glass-tray);
-    box-shadow: var(--shadow-glass-tray);
+    --glass-blur: var(--dock-blur);
+    --sheet-top: var(--space-6);
+    /* The line runs round the upper corners; at the sides it lies just outside the screen. */
+    left: -1px;
+    right: -1px;
+    border: solid var(--dock-line);
+    border-width: 1px 1px 0;
+    /* Under what lies on it: air, the destinations (lobbyNav.css) and the home bar. */
+    --sheet-foot: calc(var(--space-8) + var(--size-tabs) + env(safe-area-inset-bottom, 0px));
+    padding: var(--sheet-top) max(var(--lobby-edge), env(safe-area-inset-right, 0px)) var(--sheet-foot) max(var(--lobby-edge), env(safe-area-inset-left, 0px));
+    border-radius: var(--radius-dock) var(--radius-dock) 0 0;
+    background: var(--glass-dock);
+    box-shadow: var(--shadow-dock);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
     pointer-events: auto;
   }
-}
-
-/* --- a phone held upright --- */
-@media (max-width: 767px) and (orientation: portrait) {
-  .lc-dock-wrap {
-    --sheet-top: var(--space-9);
-    /* From the pane to the edge of the screen, and from its edge to what lies on it. */
-    --float: var(--space-4);
-    --pane-side: var(--space-6);
-    --sheet-foot: max(var(--space-8), env(safe-area-inset-bottom, 0px) - var(--float));
-    left: var(--float);
-    right: var(--float);
-    bottom: var(--float);
-    padding-left: var(--pane-side);
-    padding-right: var(--pane-side);
-    padding-top: var(--sheet-top);
-    padding-bottom: var(--sheet-foot);
-    /* Parallel to the round corners of the screen, where it has them. */
-    border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
-    border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+  /* A sheet that glides to a lower edge starts above its place: the glass runs on below it (turned over, so that the
+     two meet in one shade). */
+  .lc-dock-wrap::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    height: var(--app-h);
+    background: var(--glass-dock);
+    transform: scaleY(-1);
+  }
+  /* The stakes begin as far below the edge as they stand from the sides; the status line of Casual brings its own air. */
+  .lc-lobby.is-competitive .lc-dock-wrap { --sheet-top: var(--space-9); }
+  /* The steps behind the start of Casual stand without the destinations. */
+  .lc-lobby.is-casual .lc-dock-wrap:has(.lc-dock--casual[data-step]) {
+    --sheet-top: var(--space-8);
+    --sheet-foot: max(var(--space-8), env(safe-area-inset-bottom, 0px));
   }
   /* A long step scrolls its own lines and never reaches the top, also not above an open keyboard (--keys,
      tableSetup.css). */
-  .lc-dock-wrap .lc-dock--casual { max-height: calc(var(--app-h) - var(--lobby-top, 90px) - var(--sheet-top) - var(--sheet-foot) - var(--space-8) - var(--keys, 0px)); }
+  .lc-dock-wrap .lc-dock--casual { max-height: calc(var(--app-h) - var(--lobby-top, 96px) - var(--sheet-top) - var(--sheet-foot) - var(--space-8) - var(--keys, 0px)); }
+  /* On the lowest phones, with everything said at once, the stakes scroll rather than reach the top line. The air
+     around them holds the focus ring. */
+  .lc-dock-wrap .lc-dock--competitive {
+    max-height: calc(var(--app-h) - var(--lobby-top, 96px) - var(--sheet-top) - var(--sheet-foot));
+    margin: calc(-1 * var(--space-2));
+    padding: var(--space-2);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+  /* One corner inside the other: the rail has the round of the main button, its cells that of the second ones. */
+  .lc-tiers.rail { border-radius: var(--radius-cta); }
+  .lc-tiers.rail > .lc-tier,
+  .lc-tiers.rail > .rail-mark { border-radius: var(--radius-key); }
 }
 @media (max-width: 767px) and (max-height: 759px) and (orientation: portrait) {
-  .lc-dock-wrap { --sheet-top: var(--space-8); }
+  .lc-lobby.is-competitive .lc-dock-wrap { --sheet-top: var(--space-8); }
+  .lc-dock--competitive,
+  .lc-hero-play { gap: var(--space-6); }
+  .lc-hero { gap: var(--space-4); }
   .lc-tiers.rail > .lc-tier { gap: var(--space-2); padding-block: var(--space-4) var(--space-3); }
   .lc-tiers.rail .kc-emblem { width: 24px; height: 24px; }
   .lc-tiers.rail .lc-tier-lock { top: var(--space-3); left: calc(50% + var(--space-5)); }
 }
-@media (max-width: 374px) and (orientation: portrait) {
-  .lc-dock-wrap { --pane-side: var(--space-4); }
-}
 
-/* --- wide: the pane stands in the middle and is never wider than 1180px --- */
+/* --- wide: the pane floats in the middle and is never wider than 1180px --- */
 @media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
   .lc-lobby {
     /* Read by the stage too (lobbyCraft.css): the table stands above the pane and the air under it. */
@@ -365,6 +310,12 @@
     right: max(var(--float), env(safe-area-inset-right, 0px), (100vw - 1180px) / 2);
     bottom: var(--pane-bottom);
     padding: var(--space-9) var(--space-10);
+    border-radius: var(--radius-float);
+    background: var(--glass-tray);
+    box-shadow: var(--shadow-glass-tray);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    pointer-events: auto;
   }
   .lc-dock-wrap .lc-dock--casual { max-height: calc(var(--app-h) - var(--lobby-top, 64px) - 2 * var(--space-9) - var(--pane-bottom) - var(--space-8)); }
 
@@ -383,9 +334,8 @@
   .lc-hero-blinds { font-size: var(--text-display); }
   .lc-hero-meta { max-width: 26ch; margin-right: var(--space-8); white-space: normal; text-wrap: balance; }
   .lc-hero-note { grid-row: 5; align-self: start; }
-  /* The number stands on the line of the scale. */
-  .lc-hero-buyin { grid-row: 6; align-items: flex-start; align-self: end; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-4) var(--space-8) 0 0; }
-  .lc-buyin-value { min-width: 84px; line-height: var(--scale-h); }
+  .lc-hero-buyin { grid-row: 6; align-self: end; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-4) var(--space-8) 0 0; }
+  .lc-buyin-value { min-width: 84px; }
   .lc-hero-buyin .lc-scale { flex: 1 1 148px; }
   .lc-hero-actions { grid-row: 6; align-self: end; margin-top: var(--space-4); }
   .lc-hero-actions .lc-cta { flex: 1 1 auto; min-width: 0; padding-inline: var(--space-8); line-height: 1.2; white-space: normal; text-wrap: balance; }

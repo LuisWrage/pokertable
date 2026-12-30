@@ -15,6 +15,7 @@ import { useSocial } from '../../social/socialStore';
 import { todayRows, type LastTable, type TodayRow } from '../../social/todayRows';
 import { deviceStore } from '../../utils/browserStorage';
 import { askServer } from '../../utils/ownServer';
+import LobbyIcon, { type LobbyIconName } from './LobbyIcons';
 import type { LobbyView } from './lobbyState';
 import { EASING, glidePane, slide } from './trayGlide';
 
@@ -32,6 +33,9 @@ interface Week {
   hand: WeekHand | null;
   failed: boolean;
 }
+
+/** The picture in front of a line on a phone held upright; a task that is done wears the check instead. */
+const ICONS: Record<TodayRow['id'], LobbyIconName> = { evening: 'play', table: 'play', watch: 'friends', friends: 'friends', task: 'goal', week: 'ranking', hand: 'play' };
 
 /** As many lines as the block shows, at most. */
 const LINES = 2;
@@ -64,7 +68,7 @@ function useTrayGlide(block: RefObject<HTMLDivElement | null>) {
     if (!by) return;
     for (let next = column.nextElementSibling as HTMLElement | null; next; next = next.nextElementSibling as HTMLElement | null) {
       // Below the block the whole of it stands still. Beside it only what stands at its foot: title and note go with the edge.
-      const still = next.offsetTop >= column.offsetTop + column.offsetHeight ? next : next.lastElementChild;
+      const still = next.offsetTop >= column.offsetTop + column.offsetHeight ? next : next.querySelector(':scope > :is(.lc-cta, .lc-paths-pair)');
       if (still) slide(still, -by);
     }
   });
@@ -72,7 +76,9 @@ function useTrayGlide(block: RefObject<HTMLDivElement | null>) {
 
 /**
  * "Heute": a reason to sit down, a line each. On the pane the block is as tall as what it says. While it loads it keeps
- * the room it took last time, so as a rule nothing moves; where it does, the pane glides (`useTrayGlide`).
+ * the room it took last time, so as a rule nothing moves; where it does, the pane glides (`useTrayGlide`). On a phone
+ * held upright it is the one status line of the sheet: the most urgent line with its picture, its heading only read out
+ * (casualStart.css).
  */
 export default function TodayList({ status, progress, onView, onNumbers, navigate }: TodayProps) {
   const { friends } = useSocial();
@@ -148,9 +154,10 @@ export default function TodayList({ status, progress, onView, onNumbers, navigat
       <div className="lc-today-body" ref={body} aria-busy={loading}>
         {rows.length > 0 || (loading && expected > 0) ? (
           <ul className={arriving ? 'is-arriving' : undefined}>
-            {rows.map(({ id, text, way, gain, goal }) => (
+            {rows.map(({ id, text, way, gain, done, goal }) => (
               <li key={id}>
                 <button type="button" data-qa={`today-${id}`} {...(goal === 'numbers' ? { 'data-opens-player': '' } : {})} onClick={(e) => follow(goal, e.currentTarget)}>
+                  <LobbyIcon name={done ? 'check' : ICONS[id]} size={18} className={done ? 'lc-today-mark is-done' : 'lc-today-mark'} />
                   <span className="lc-today-text">{text}</span>
                   <span className={gain ? 'lc-today-way is-gain' : 'lc-today-way'}>{way}</span>
                 </button>
