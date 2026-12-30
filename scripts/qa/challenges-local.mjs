@@ -83,7 +83,8 @@ const state = () => mina.wire.filter((m) => m.type === 'state:sync').at(-1).stat
 const hands = new Set();
 const note = mina.locator('[data-qa="challenge-note"]').first();
 let noteShot = false;
-const end = Date.now() + 150_000;
+// The cards are dealt by chance: several hands can pass before one counts for her.
+const end = Date.now() + 300_000;
 while ((hands.size <= HANDS || !noteShot) && Date.now() < end) {
   const s = state();
   if (s.handId) hands.add(s.handId);
