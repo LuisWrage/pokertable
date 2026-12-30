@@ -24,7 +24,7 @@
   width: 100%;
   height: var(--size-main);
   border: 0;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-round);
   background: var(--action-next);
   color: var(--action-next-ink);
   font-family: var(--font-ui);
@@ -32,10 +32,9 @@
   font-weight: var(--weight-title);
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: var(--shadow-raised);
+  box-shadow: var(--shadow-glass-key);
   transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.m-quickseat-btn:last-child { border-bottom-left-radius: max(var(--radius-panel), var(--radius-foot)); border-bottom-right-radius: max(var(--radius-panel), var(--radius-foot)); }
 .m-quickseat-btn:active { transform: scale(0.985); background: var(--action-next-press); }
 .m-quickseat-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .m-quickseat-hint { margin: 0; font-size: var(--text-small); line-height: 14px; color: var(--washi-quiet); text-align: center; }
@@ -61,8 +60,9 @@
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-raised);
+  border-radius: var(--radius-round);
+  background-image: var(--glass-sheen);
+  box-shadow: var(--shadow-glass);
   color: var(--white);
   font-family: var(--font-ui);
   font-size: var(--text-name);
@@ -76,29 +76,27 @@
 }
 /* The two answers of the dealer share the 66px with the time line above them. */
 .m-dock.deal-choice .m-btn { height: var(--size-main); }
-/* The row at the foot of the screen runs parallel to its round corners. */
-:is(.m-actions, .m-dock--pre) > :first-child { border-bottom-left-radius: max(var(--radius-panel), var(--radius-foot)); }
-:is(.m-actions, .m-dock--pre) > :last-child { border-bottom-right-radius: max(var(--radius-panel), var(--radius-foot)); }
 .m-btn-amt { font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); }
 .m-btn-amt.is-mid { font-size: var(--text-body); }
 .m-btn-amt.is-long { font-size: var(--text-note); }
-.m-btn--fold { background: var(--action-fold); }
-.m-btn--call { background: var(--action-call); }
-.m-btn--raise { background: var(--action-raise); }
+.m-btn--fold { background-color: var(--action-fold); }
+.m-btn--call { background-color: var(--action-call); }
+.m-btn--raise { background-color: var(--action-raise); }
 .m-btn:active:not(:disabled) { transform: scale(0.97); }
-.m-btn--fold:active:not(:disabled) { background: var(--action-fold-press); }
-.m-btn--call:active:not(:disabled) { background: var(--action-call-press); }
-.m-btn--raise:active:not(:disabled) { background: var(--action-raise-press); }
-.m-btn:disabled { background: var(--key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
+.m-btn--fold:active:not(:disabled) { background-color: var(--action-fold-press); }
+.m-btn--call:active:not(:disabled) { background-color: var(--action-call-press); }
+.m-btn--raise:active:not(:disabled) { background-color: var(--action-raise-press); }
+.m-btn:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
 .m-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 
 /* ---------- The amount tray ----------
    Opens above the three buttons over the lower end of the table; the table steps back with one transform
-   (useStageLift, which measures .m-raise), so nothing is covered and nothing is laid out again. Its face reaches both
-   edges of the screen and runs down behind the buttons. Amount, quick sizes and close, below them "- slider +".
+   (useStageLift, which measures .m-raise), so nothing is covered and nothing is laid out again. Its face is a
+   pane of glass that floats above the foot of the screen, behind the buttons too. Amount, quick sizes and close, below them "- slider +".
    Very short screens (<= 600px): one row "- amount +", and "Schnellwahl" swaps the quick sizes into it.
    Every control is a 44px target. */
 .m-tray {
+  --float: var(--space-4);
   position: absolute;
   z-index: 0;
   left: 0;
@@ -112,12 +110,17 @@
   position: absolute;
   z-index: -1;
   top: 0;
-  bottom: 0;
-  left: calc(50% - 50vw);
-  right: calc(50% - 50vw);
-  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
-  background: var(--tray);
-  box-shadow: var(--shadow-tray);
+  /* At least 8px under the buttons, also where the foot of the screen is small. */
+  bottom: min(var(--float), var(--m-foot) - var(--space-4));
+  left: calc(50% - 50vw + var(--float));
+  right: calc(50% - 50vw + var(--float));
+  border-radius: var(--radius-float);
+  border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+  border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+  background: var(--glass-tray);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }
 /* The dock goes while the tray is open (the clock ran out): the tray still leaves downwards. */
 .m-dock.is-leaving .m-tray { animation: m-tray-away var(--dur-leave) var(--ease-glide) forwards; }
@@ -125,7 +128,7 @@
 .m-raise {
   height: var(--m-raise-h);
   box-sizing: border-box;
-  padding-top: var(--space-4);
+  padding: var(--space-4) var(--space-5) 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -160,12 +163,11 @@
 .m-raise-presets { --size-rail: 46px; flex: 1 1 auto; }
 .m-raise .m-raise-presets > button { min-width: auto; margin: calc(-1 * var(--space-2)) 0; gap: 0; touch-action: manipulation; }
 .m-raise .m-raise-presets > button::after { content: none; }
-.m-preset .quick-size-share { color: var(--washi-quiet); font-size: var(--text-small); line-height: 15px; letter-spacing: var(--track-display); }
+.m-preset .quick-size-share { color: var(--washi-soft); font-size: var(--text-small); line-height: 15px; letter-spacing: var(--track-display); }
 .m-raise-presets.is-5 .quick-size-share { font-size: var(--text-mini); }
 .m-preset .quick-size-amount { min-width: 44px; color: var(--washi-bright); font-size: var(--text-lead); font-weight: var(--weight-title); line-height: 18px; text-align: center; }
 .m-preset .quick-size-amount.is-mid { font-size: var(--text-note); }
 .m-preset .quick-size-amount.is-long { font-size: var(--text-mini); }
-.m-preset.is-active .quick-size-share { color: var(--washi-soft); }
 .m-raise-presets > .m-raise-less { display: none; }
 
 .m-raise-close {
@@ -177,14 +179,14 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-round);
   background: transparent;
   color: var(--washi-soft);
   cursor: pointer;
   touch-action: manipulation;
   transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.m-raise-close:active { background: var(--well); transform: scale(0.94); }
+.m-raise-close:active { background: var(--glass-well); transform: scale(0.94); }
 
 .m-raise-row { display: flex; align-items: center; gap: var(--space-4); height: 44px; }
 .m-step,
@@ -192,9 +194,9 @@
   flex: none;
   height: 44px;
   border: 0;
-  border-radius: var(--radius-panel);
-  background: var(--key);
-  box-shadow: var(--shadow-raised);
+  border-radius: var(--radius-round);
+  background: var(--glass-key);
+  box-shadow: var(--shadow-glass-key);
   color: var(--washi-bright);
   cursor: pointer;
   touch-action: manipulation;
@@ -202,23 +204,23 @@
 }
 .m-step { width: 44px; display: grid; place-items: center; padding: 0; }
 .m-raise-more { display: none; padding: 0 var(--space-6); font-family: var(--font-ui); font-size: var(--text-lead); font-weight: var(--weight-strong); }
-.m-step:active:not(:disabled), .m-raise-more:active { background: var(--key-press); transform: scale(0.96); }
-.m-step:disabled { background: var(--key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
+.m-step:active:not(:disabled), .m-raise-more:active { background: var(--glass-key-press); transform: scale(0.96); }
+.m-step:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
 :is(.m-step, .m-raise-close, .m-raise-more):focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 
-/* The slider: a long oval like the table, the thumb a stool with a wooden rim. */
+/* The slider: a round track, the thumb a light drop on it. */
 .m-slider { flex: 1; min-width: 0; display: flex; align-items: center; }
 .m-slider .kyoto-pslider { --pslider-over: var(--space-8); height: 44px; }
 .m-slider .kyoto-pslider-track { height: 12px; margin: 0 var(--space-8); }
-.m-slider .kyoto-pslider-bed { border-radius: var(--radius-ui); background: var(--well); }
+.m-slider .kyoto-pslider-bed { border-radius: var(--radius-round); background: var(--glass-well); box-shadow: var(--shadow-glass-well); }
 .m-slider .kyoto-pslider-fill { background: var(--action-raise); }
 .m-slider .kyoto-pslider-thumb {
-  width: 30px;
-  height: 30px;
-  border: 4px solid var(--wood-hinoki);
-  border-radius: 50%;
-  background: var(--well);
-  box-shadow: var(--shadow-low);
+  width: 38px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--washi-ivory);
+  box-shadow: var(--shadow-thumb);
   transition: transform var(--dur-press) var(--ease-glide);
 }
 .m-slider .kyoto-pslider.is-dragging .kyoto-pslider-thumb { transform: scale(1.14); }
@@ -226,7 +228,7 @@
 
 @media (max-height: 600px) {
   .m-dock { --m-raise-h: 50px; }
-  .m-raise { flex-direction: row; align-items: center; padding-top: var(--space-3); gap: var(--space-2); }
+  .m-raise { flex-direction: row; align-items: center; padding: var(--space-3) 0 0; gap: var(--space-2); }
   .m-raise-top, .m-raise-row { display: contents; }
   .m-raise-presets, .m-slider { display: none; }
   .m-raise-more { display: block; order: 4; }
@@ -249,15 +251,17 @@
   width: min(104px, 50% - 80px);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-panel);
-  background: var(--key);
-  box-shadow: var(--shadow-raised);
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--washi-bright);
   font-size: var(--text-body);
   transition: translate var(--dur-lift) var(--ease-lift), transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
 .m-dock.is-raising .hud-btn.more-time { translate: 0 calc(-1 * (var(--m-raise-h) + var(--space-3))); }
-.m-dock .hud-btn.more-time:active { background: var(--key-press); transform: scale(0.96); }
+.m-dock .hud-btn.more-time:active { background: var(--glass-key-press); transform: scale(0.96); }
 
 /* Not the hero's turn: two keys for what is chosen in advance. */
 .m-dock--pre { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
@@ -269,9 +273,11 @@
   justify-content: center;
   gap: var(--space-4);
   border: 0;
-  border-radius: var(--radius-panel);
-  background: var(--key);
-  box-shadow: var(--shadow-raised);
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   color: var(--washi-soft);
   font-family: var(--font-ui);
   font-size: var(--text-lead);
@@ -281,7 +287,7 @@
   transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide), color var(--dur-press) var(--ease-glide);
 }
 .m-pre.is-on { color: var(--washi-bright); }
-.m-pre:active { background: var(--key-press); transform: scale(0.97); }
+.m-pre:active { background: var(--glass-key-press); transform: scale(0.97); }
 .m-pre:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 /* A box that fills and gets its check. */
 .m-pre-led { position: relative; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--washi-quiet); border-radius: var(--radius-tag); }
@@ -302,15 +308,15 @@
 .m-reveal .kyoto-reveal-btn,
 .m-reveal .after-hand .share-hand-btn {
   border: 0;
-  border-radius: var(--radius-panel);
-  background: var(--key);
-  box-shadow: var(--shadow-raised);
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
   color: var(--washi-bright);
   touch-action: manipulation;
 }
 .m-reveal .after-hand .share-hand-btn { transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide); }
 .m-reveal .kyoto-reveal-btn:not(:disabled):active,
-.m-reveal .after-hand .share-hand-btn:active { background: var(--key-press); box-shadow: var(--shadow-raised); transform: scale(0.97); }
+.m-reveal .after-hand .share-hand-btn:active { background: var(--glass-key-press); box-shadow: var(--shadow-glass); transform: scale(0.97); }
 .m-reveal :is(.kyoto-reveal-btn, .share-hand-btn):focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 /* 60px high: the menu fits the dock (66px), so the table keeps its size when a hand ends. */
 .m-reveal .kyoto-reveal-btn.is-both { min-width: 92px; height: 60px; padding: 0 var(--space-5); }

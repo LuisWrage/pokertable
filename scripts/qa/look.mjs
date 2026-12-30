@@ -45,9 +45,11 @@ const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(li
   }];
 })), selectors);
 
-/** The corners there are (--radius-* in design-tokens.css): everything visible has one of them, and nothing is glass. */
-const CORNERS = [0, 3, 4, 5, 10, 14, 24];
-const strays = (page, root) => page.evaluate(({ selector, corners }) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
+/** The corners there are (--radius-* in design-tokens.css): everything visible has one of them or round ends. Glass that
+    blurs is dear on an old phone, so only what floats over the room is made of it. */
+const CORNERS = [0, 3, 4, 5, 10, 14, 24, 34];
+const GLASS = '.lc-dock-wrap, .lc-nav';
+const strays = (page, root) => page.evaluate(({ selector, corners, glass }) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
   if (r.width < 24 || r.height < 16 || cs.visibility === 'hidden') return [];
@@ -58,9 +60,9 @@ const strays = (page, root) => page.evaluate(({ selector, corners }) => [...docu
   const isPicture = el.closest('[data-qa="lobby-stage"], .lc-exhibit, .kyoto-switch') !== null;
   return [
     ...(painted && !corners.includes(radius) && !isCircle && !isPicture ? [`corner of ${radius}px on ${name}`] : []),
-    ...(cs.backdropFilter && cs.backdropFilter !== 'none' ? [`glass on ${name}`] : []),
+    ...(cs.backdropFilter && cs.backdropFilter !== 'none' && !el.matches(glass) ? [`glass on ${name}`] : []),
   ];
-}), { selector: root, corners: CORNERS });
+}), { selector: root, corners: CORNERS, glass: GLASS });
 
 async function lobby(w, h) {
   const at = `lobby ${w}x${h}`;
@@ -75,9 +77,10 @@ async function lobby(w, h) {
   let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane:not(.lc-today) .lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav .rail-mark', '.lc-cta']);
   for (const s of ['.lc-top', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
   const upright = w < 768 && h > w;
-  check(at, l['.lc-dock-wrap'].ground === upright, 'the menu is a tray on a phone held upright, and only there');
+  check(at, l['.lc-dock-wrap'].ground === upright, 'the menu is a pane of glass on a phone held upright, and only there');
+  if (upright) check(at, l['.lc-dock-wrap'].left === 8 && w - l['.lc-dock-wrap'].right === 8 && l['.lc-dock-wrap'].radius === 34, `the pane floats 8px from both sides with corners of 34px (${l['.lc-dock-wrap'].left}, ${l['.lc-dock-wrap'].radius})`);
   if (w > 900 && h > 520) check(at, l['.lc-top'].height === 64, `the head line is 64px high, not ${l['.lc-top'].height}`);
-  check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane:not(.lc-today) .lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane:not(.lc-today) .lc-pane-title'].left})`);
+  if (!upright) check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane:not(.lc-today) .lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane:not(.lc-today) .lc-pane-title'].left})`);
   check(at, Math.abs(w - l['.lc-status'].right - l['.lc-brand'].left) <= 1, `left and right edge are equal (${l['.lc-brand'].left} and ${w - l['.lc-status'].right})`);
   const mark = l['.lc-nav .rail-mark'];
   const chosen = l['.lc-nav-item.is-active'];

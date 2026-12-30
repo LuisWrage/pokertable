@@ -40,9 +40,9 @@ const violations = [];
 
 const RULES = [
   {
-    name: 'No Glassmorphism Blur',
-    regex: /backdrop-filter|backdrop-blur/i,
-    hint: 'Three opaque, matte levels separate by brightness: room (--well), tray (--tray), key (--key). NEVER backdrop-blur.',
+    name: 'No Glass Of Its Own',
+    regex: /backdrop-filter(?!: var\(--glass-blur\);)|backdrop-blur/i,
+    hint: 'Glass only for what floats over the room or the table, always as "backdrop-filter: var(--glass-blur);" with --glass or --glass-tray (luis, 2026-12-30).',
   },
   {
     name: 'No Old Salon Gold/Brass/Green Hexes',

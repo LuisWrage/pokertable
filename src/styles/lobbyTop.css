@@ -22,7 +22,14 @@
 .lc-brand-name { font-size: var(--text-field); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--washi-ivory); white-space: nowrap; }
 
 /* The five views: each cell as wide as its word plus an equal share of what is left, 44px to hit. */
-.lc-nav.rail { height: calc(var(--size-rail) + var(--space-2)); }
+/* It floats over the room, so it is glass itself. */
+.lc-nav.rail {
+  height: calc(var(--size-rail) + var(--space-2));
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
 .lc-nav.rail > button {
   flex: 1 1 auto;
   min-width: 44px;

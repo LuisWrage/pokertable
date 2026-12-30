@@ -77,10 +77,10 @@
 @media (pointer: coarse) {
   .hud-waiting-ways .hud-btn { min-height: 44px; }
 }
-.hud-waiting-ways .hud-btn { border: 0; background: var(--key); box-shadow: var(--shadow-raised); color: var(--washi-bright); }
-.hud-waiting-ways .hud-btn:active { background: var(--key-press); }
+.hud-waiting-ways .hud-btn { border: 0; border-radius: var(--radius-round); background: var(--glass); box-shadow: var(--shadow-glass); color: var(--washi-bright); }
+.hud-waiting-ways .hud-btn:active { background: var(--glass-key-press); }
 /* Upright, both stand side by side between the side stools, above the own chips. */
-.kyoto-stage.is-portrait .m-overlay .hud-waiting-ways .hud-btn { padding: 0 var(--space-6); }
+.kyoto-stage.is-portrait .m-overlay .hud-waiting-ways .hud-btn { padding: 0 var(--space-8); }
 .qr-window { display: flex; flex-direction: column; align-items: center; gap: var(--space-8); max-width: 320px; text-align: center; }
 .qr-code { display: block; width: min(240px, 60vh); border-radius: var(--radius-ui); background: var(--washi-bright); fill: var(--vignette); }
 .qr-words { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); }

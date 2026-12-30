@@ -299,8 +299,10 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
     --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-h)) / 2);
   }
   .lc-table { --s: 0.135cqw; }
-  /* The tray is solid and the floor simply runs on behind it. */
-  .lc-stage .lc-melt { background: none; }
+  /* The floor runs on behind the glass of the tray, a little brighter than elsewhere, so that the glass has something to
+     show; only the head of the lobby lies in shadow. */
+  .lc-stage .lc-melt { background: linear-gradient(180deg, color-mix(in srgb, var(--vignette) 86%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 100px)); }
+  .lc-stage:not(.is-dimmed) .lc-shade { opacity: 0.45; }
 }
 /* No room for the picture: it steps out, the lit floor stays. */
 .lc-stage.is-cramped .lc-plane { opacity: 0; }

@@ -30,9 +30,11 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - Vibration: höchstens ein Impuls je Ereignis, so will es der Auftrag. Der Wunsch vom selben Tag nach doppelten Impulsen ist damit abgelöst, luis erfährt es am Halt 2.
 - Das Randlicht liegt unter dem Fuß des Bildschirms (`--layer-glow`), damit Tablett und Knöpfe eine ruhige Farbe haben.
 
-- 2026-12-30, 01:07, luis zum Pilot: „bisschen in eine Art Liquid Glass Design anpassen“. Entwurf dazu: `preview/modernisierung/glas.css`, wird für Bilder hinter das fertige CSS gehängt und ist nicht Teil der Seite. Sagt er Ja, wird er in Tokens und die Dateien der Dinge eingebaut, und der Lock bekommt Glas und runde Knöpfe als seine neueste Entscheidung. Offen dabei: „… ist am Zug“ passt bei 375px nicht zwischen die Kapseln, Safari kann das Bild hinter dem Glas nicht verbiegen, Tempo auf dem echten iPhone messen.
+- 2026-12-30, 01:07, luis zum Pilot: „bisschen in eine Art Liquid Glass Design anpassen“. 01:18 zum ersten Glas: „Ja, aber zarter“. 01:28 zu den neuen Bildern: „Ja, passt“. Eingebaut in Tokens (`--glass*`, `--shadow-rim`, `--shadow-glass*`, `--radius-float`, `--radius-round`) und in die Dateien der Dinge, der Lock hat den Absatz „Glass“. Der Name im Satz „… ist am Zug“ steht auf schmalen iPhones kleiner, damit er zwischen die Kapseln passt; unter 360px steht nur der Name.
+- Glas mit Weichzeichner nur, wo etwas schwebt (Tablett, Schiene der Lobby, Kapseln, Vorwahl). Die drei Antworten sind volle Farbe mit einem Hauch Licht, das spart Rechenzeit. Safari kann das Bild hinter dem Glas nicht verbiegen. Offen: Tempo auf dem echten iPhone.
 
 ## Für Phase 5 aufgeschrieben
+- Glas fehlt noch: Menü, Abrechnung und Host-Steuerung, Fenster, Atelier und die übrigen Ansichten. Danach `--tray`, `--radius-sheet` und `--shadow-tray` aufräumen.
 - Noch im alten Stil: Competitive, Challenges, Rangliste, Atelier, Fenster am Tisch (Freunde, Spieler), Menü zur Hälfte (Kartenfarben mit Unterstrich, kühle Hinweise, 20px Rand, X zu weit innen).
 - `LinkQuestion` und `PasswordGate` kommen, aber gehen noch ohne Bewegung. Fläche der Schiene rechts 3 statt 4px, wenn die letzte Zelle gewählt ist.
 - „Heute“ verspricht Gästen „+2 RP“, RP gibt es nur mit Konto. Am Desktop ragt der untere Hocker in den Satz unter „Eigener Tisch“. Beides war schon vorher so.

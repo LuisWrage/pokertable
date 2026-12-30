@@ -94,15 +94,27 @@ html:has(.m-room) body {
 }
 /* Menü and Host-Steuerung reach up into this line: it steps back while they are open. */
 .m-room:has(.is-sheet .hud-section) .m-hud { opacity: 0; }
-.m-hud-left, .m-hud-right { display: flex; align-items: center; min-width: 0; }
-.m-hud-right { justify-content: flex-end; }
+/* Two capsules of glass, only as wide as what is in them. */
+.m-hud-left, .m-hud-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.m-hud-left { justify-self: start; }
+.m-hud-right { justify-self: end; }
 .m-hud-mid { display: flex; justify-content: center; min-width: 0; }
 .m-hud-blinds {
   height: 44px;
   min-width: 44px;
   padding: 0 var(--space-4) 0 var(--space-5);
   border: 0;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-round);
   background: none;
   color: var(--washi-bright);
   font-family: var(--font-ui);
@@ -128,14 +140,14 @@ html:has(.m-room) body {
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-round);
   background: transparent;
   color: var(--washi-bright);
   cursor: pointer;
   touch-action: manipulation;
   transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.m-icon:active, .m-hud-blinds:active { background: var(--well); transform: scale(0.94); }
+.m-icon:active, .m-hud-blinds:active { background: var(--glass-key-press); transform: scale(0.94); }
 .m-icon.is-done { color: var(--signal-win-soft); }
 .m-icon .kyoto-ui-icon { width: 24px; height: 24px; vertical-align: 0; }
 .m-icon:focus-visible, .m-hud-blinds:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
@@ -152,6 +164,13 @@ html:has(.m-room) body {
 .m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-lead); font-weight: var(--weight-title); }
 /* The own turn is as large as the blinds beside it; a name in "... ist am Zug" needs the smaller step. */
 .m-hud .kyoto-turn-text.is-hero { font-size: var(--text-name); }
+@media (max-width: 359px) {
+  .m-hud .kyoto-turn-text.is-hero { padding-inline: 0; font-size: var(--text-note); }
+}
+/* Between the two capsules of a narrow phone "Benedikt ist am Zug" still stands in one line. */
+@media (max-width: 389px) {
+  .m-hud .kyoto-turn-text.is-quiet { padding-inline: var(--space-2); font-size: var(--text-note); }
+}
 .m-hud .kyoto-turn-text.is-phase,
 .m-hud .kyoto-turn-text.is-result { font-size: var(--text-note); }
 

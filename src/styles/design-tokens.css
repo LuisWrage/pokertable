@@ -1,6 +1,7 @@
 /* Kyoto Indigo, "Klare Ebenen": the one list of colours, corners, shadows, type and motion. Every other stylesheet
    reads from here. Three brightnesses carry the interface: the room (--well), the one large tray (--tray) and what a
-   finger can take hold of (--key). Brightness separates them, not lines. No gold, no brass, no glass, no pills. */
+   finger can take hold of (--key). Brightness separates them, not lines. What floats over the room or the
+   table is soft, dense glass with round ends (luis, 2026-12-30: "Liquid Glass", "aber zarter"). No gold, no brass. */
 :root {
   /* Surfaces, dark to light */
   --bg-stone: #121316;
@@ -18,6 +19,17 @@
   --key: #414754;
   --key-press: #353A46;
   --key-off: #2A2E39;
+  /* Glass, dense enough that every text on it reads without the blur: the tray, capsules over the room, what is sunk
+     into them, and what a finger can take hold of on them. The blur is only for the few things that float. */
+  --glass-tray: linear-gradient(180deg, rgba(50, 57, 72, 0.76), rgba(36, 41, 53, 0.8));
+  --glass: rgba(46, 53, 67, 0.66);
+  --glass-well: rgba(8, 11, 17, 0.36);
+  --glass-key: rgba(255, 255, 255, 0.145);
+  --glass-key-press: rgba(255, 255, 255, 0.08);
+  --glass-key-off: rgba(255, 255, 255, 0.06);
+  --glass-blur: blur(20px) saturate(140%);
+  /* Light from above on a coloured or light button */
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0));
   --indigo: #24344C;
   /* The dark behind things: shadow of cards and chips, and the room that sinks away around the table. */
   --shade: #04080E;
@@ -127,6 +139,9 @@
   --radius-ui: 10px;
   --radius-panel: 14px;
   --radius-sheet: 24px;
+  /* Glass: the floating tray, and round ends for everything on it and every capsule */
+  --radius-float: 34px;
+  --radius-round: 999px;
   /* A phone with a home bar has round screen corners. What stands at its foot follows them: the outer lower corners of
      the last row of buttons, their distance to the sides, and the light at the edge. All zero on a screen with corners. */
   --screen-corner: calc(env(safe-area-inset-bottom, 0px) * 1.6);
@@ -142,6 +157,13 @@
   /* The tray with its wooden edge on top, and whatever lies raised on it */
   --shadow-tray: inset 0 1.5px 0 var(--tray-edge), 0 -12px 32px rgba(0, 0, 0, 0.5);
   --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.45);
+  /* Glass: a thin light on the upper edge and a breath of it all around; then the same on a tray, a capsule, a key, a
+     coloured or light button, and the hollow of a rail */
+  --shadow-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.2), inset 0 0 0 0.5px rgba(255, 255, 255, 0.09);
+  --shadow-glass-tray: var(--shadow-rim), 0 12px 32px rgba(0, 0, 0, 0.36);
+  --shadow-glass: var(--shadow-rim), 0 5px 16px rgba(0, 0, 0, 0.32);
+  --shadow-glass-key: var(--shadow-rim), 0 3px 9px rgba(0, 0, 0, 0.24);
+  --shadow-glass-well: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.16);
 
   /* Shadows: small knobs, chips of text, things that float above the table, dialogs; and the halo of text on stone */
   --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -332,5 +354,18 @@
     --line: rgba(255, 255, 255, 0.28);
     --line-strong: rgba(255, 255, 255, 0.42);
     --tray-edge: #A89C88;
+    --shadow-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+  }
+}
+/* Whoever asks for more contrast or less glass gets the same shapes in solid colour. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-tray: linear-gradient(var(--tray), var(--tray));
+    --glass: var(--tray);
+    --glass-well: var(--well);
+    --glass-key: var(--key);
+    --glass-key-press: var(--key-press);
+    --glass-key-off: var(--key-off);
+    --glass-blur: none;
   }
 }
