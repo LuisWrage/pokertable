@@ -21,8 +21,27 @@ const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmtInt(Math.
 export default function PlayedHands({ hands, lastHandId, send, share }: Props) {
   const [openHand, setOpenHand] = useState<string | null>(null);
   const [all, setAll] = useState(false);
+  /** The list as it was when this opened: an empty one that is still this one has not been answered yet. */
+  const [before] = useState(hands);
   useEffect(() => send({ type: 'hand:list' }), [send, lastHandId]);
-  if (hands.length === 0) return null;
+  if (hands.length === 0) {
+    return (
+      <section className="hud-section">
+        <h3>Deine letzten Hände</h3>
+        {hands === before ? (
+          <ul className="kd-card kd-card--flush played-hands" aria-busy="true" aria-label="Hände werden geladen">
+            <li className="played-hand-wait" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </li>
+          </ul>
+        ) : (
+          <p className="kd-card played-hands-none">Noch keine Hand zu Ende gespielt.</p>
+        )}
+      </section>
+    );
+  }
   return (
     <section className="hud-section">
       <h3>Deine letzten Hände</h3>

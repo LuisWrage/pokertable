@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { bundleItems, bundles, catalog, seasons, type Bundle } from '../../../shared/config/catalog.config';
 import {
   EMOTE_BAR_SIZE,
@@ -18,6 +18,7 @@ import { listNames } from '../../social/socialWords';
 import { feel } from '../../utils/feel';
 import { radioKeys } from '../../utils/radioKeys';
 import SuitColorChoice from '../common/SuitColorChoice';
+import HudIcon from '../hud/HudIcon';
 import { KyotoSwitch } from '../ui/KyotoSwitch';
 import AtelierTryOn from './AtelierTryOn';
 import Qty from './Qty';
@@ -35,7 +36,7 @@ function Fach({ slot, choice, worn, owned, onTry }: { slot: string; choice: Choi
     <button
       type="button"
       aria-haspopup="dialog"
-      className={`lc-fach${worn ? ' is-open' : ''}${wearable ? '' : ' is-locked'}`}
+      className={`lc-fach${worn ? ' is-worn' : ''}${wearable ? '' : ' is-locked'}`}
       data-qa={`equip-${slot}-${choice.value ?? 'default'}`}
       onClick={onTry}
     >
@@ -45,7 +46,10 @@ function Fach({ slot, choice, worn, owned, onTry }: { slot: string; choice: Choi
           {choice.name}
           {label && <span className="lc-fach-price">{label}</span>}
         </span>
-        <span className={`lc-fach-status${worn ? ' is-worn' : ''}`}>{status}</span>
+        <span className={`lc-fach-status${worn ? ' is-worn' : ''}`}>
+          {worn && <HudIcon name="check" size={14} stroke={2.2} />}
+          {status}
+        </span>
       </span>
     </button>
   );
@@ -98,7 +102,16 @@ function EmoteShelf({ chosen, onChange }: { chosen: string[] | undefined; onChan
     <>
       <h3 className="lc-shelf-title">Sticker</h3>
       <p className="lc-shelf-note">Tipp auf einen Platz und dann auf den Sticker, der dorthin soll.</p>
-      <div className="lc-emote-bar" role="radiogroup" aria-label="Plätze der Sticker-Leiste" data-qa="emote-bar" onKeyDown={radioKeys}>
+      <div
+        className="lc-emote-bar"
+        role="radiogroup"
+        aria-label="Plätze der Sticker-Leiste"
+        data-qa="emote-bar"
+        onKeyDown={radioKeys}
+        // Where the mark under the chosen place lies: in one row on wide screens, in two rows of four on phones.
+        style={{ '--pick': slot, '--pick-col': slot % 4, '--pick-row': Math.floor(slot / 4) } as CSSProperties}
+      >
+        <span className="lc-emote-mark" aria-hidden />
         {bar.map((s, i) => (
           <button
             key={i}
@@ -174,8 +187,9 @@ function SetShelf({ loadout, onTry }: {
           });
           const wait = setWait(b);
           const worn = setWorn(loadout, b.id);
+          const on = !wait && !!worn;
           return (
-            <li key={b.id} className="lc-set-row is-tappable" data-qa={`set-${b.id}`}>
+            <li key={b.id} className={`lc-set-row is-tappable${on ? ' is-worn' : ''}`} data-qa={`set-${b.id}`}>
               <button
                 type="button"
                 className="lc-bundle-name lc-row-open"
@@ -191,7 +205,7 @@ function SetShelf({ loadout, onTry }: {
               </span>
               <button
                 type="button"
-                className="lc-set-wear"
+                className={`lc-set-wear${on ? ' is-worn' : ''}`}
                 data-qa={`set-wear-${b.id}`}
                 disabled={!!(wait ?? worn)}
                 onClick={() => {
@@ -199,6 +213,7 @@ function SetShelf({ loadout, onTry }: {
                   wearSet(loadout, b.id);
                 }}
               >
+                {on && <HudIcon name="check" size={14} stroke={2.2} />}
                 {wait ?? worn ?? 'Anlegen'}
               </button>
             </li>

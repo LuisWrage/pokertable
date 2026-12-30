@@ -1,5 +1,7 @@
 import { useId, useRef } from 'react';
+import { motion, useIsPresent } from 'framer-motion';
 import { useDialog } from '../../hooks/useDialog';
+import { DIALOG, FADE } from '../../config/motion';
 
 interface Props {
   /** The link leads to another table, not to a hand or an evening. */
@@ -12,10 +14,12 @@ interface Props {
 export default function LinkQuestion({ toTable, onGo, onStay }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useDialog(panel, true, onStay);
+  // While it goes, the focus is back already and nothing on it answers any more.
+  const present = useIsPresent();
+  useDialog(panel, present, onStay);
   return (
-    <div className="hud-modal-scrim is-on-top" onClick={onStay}>
-      <div className="hud-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={panel} tabIndex={-1} onClick={(e) => e.stopPropagation()} data-qa="link-question">
+    <motion.div className="hud-modal-scrim is-on-top" onClick={onStay} {...FADE} style={{ pointerEvents: present ? undefined : 'none' }}>
+      <motion.div className="hud-modal" role="dialog" aria-modal="true" aria-labelledby={titleId} ref={panel} tabIndex={-1} onClick={(e) => e.stopPropagation()} data-qa="link-question" {...DIALOG}>
         <h2 className="hud-modal-title" id={titleId}>{toTable ? 'Zum anderen Tisch wechseln?' : 'Diesen Tisch verlassen?'}</h2>
         <p className="hud-note">Der Link führt von diesem Tisch weg. Eine laufende Hand geht ohne dich weiter.</p>
         <div className="hud-btn-row">
@@ -26,7 +30,7 @@ export default function LinkQuestion({ toTable, onGo, onStay }: Props) {
             Hier bleiben
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

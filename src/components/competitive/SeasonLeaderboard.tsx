@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { FIELD_STEP_MS, seasonFieldAt } from '../../../shared/competitive/seasonField';
 import { seasonAt } from '../../../shared/competitive/season';
 import { buildSeasonLeaderboard } from '../../../shared/competitive/seasonLeaderboard';
@@ -22,6 +22,9 @@ function Move({ by }: { by: number | null }) {
   );
 }
 
+/** How many rows come one after the other when the board opens. */
+const ARRIVING = 8;
+
 /** The simulated field moves on in steps; the open board follows it. */
 function useFieldStep(): number {
   const read = () => Math.floor(Date.now() / FIELD_STEP_MS);
@@ -44,8 +47,8 @@ interface Props {
 
 /**
  * Season board set like a printed ranking table, floating without any sheet or card over the dimmed room: a large
- * season title, the player's own standing with a 2px progress line, then plain rows divided by hairlines. The own
- * row carries a 2px washi line on the left, no box.
+ * season title, the player's own standing with its progress line, then plain rows divided by hairlines. The own row
+ * lies on a plate.
  */
 export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumbers = false }: Props) {
   const step = useFieldStep();
@@ -72,8 +75,14 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
     const above = Math.round((row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2) / row.offsetHeight);
     return Math.max(0, above * row.offsetHeight);
   }, []);
-  useEffect(() => {
-    if (list.current) list.current.scrollTop = ownTop();
+  // The first row in view, while the rows are still arriving.
+  const [arriving, setArriving] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const box = list.current;
+    if (!box) return;
+    box.scrollTop = ownTop();
+    const height = (box.firstElementChild as HTMLElement | null)?.offsetHeight;
+    setArriving(height ? Math.round(box.scrollTop / height) : 0);
   }, [ownTop]);
   const jump = () => {
     list.current?.scrollTo({ top: atTop ? ownTop() : 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
@@ -123,48 +132,60 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
           </span>
         </div>
         <div className="lc-board-scroll" role="rowgroup" ref={list} onScroll={(e) => setAtTop(e.currentTarget.scrollTop < 24)}>
-          {rows.map((r) => (
-            <div key={r.playerId} role="row" className={`lc-row${r.isYou ? ' is-you' : ''}`} ref={r.isYou ? ownRow : undefined}>
-              <span role="cell" className="lc-col-pos">
-                <span className="lc-num lc-place">
-                  {r.position === 1 ? (
-                    <span className="lc-crown" title="Platz 1">
-                      <LineIcon name="crown-minimal" size={14} />
-                    </span>
-                  ) : (
-                    r.position
-                  )}
+          {rows.map((r, index) => {
+            const at = arriving === null ? -1 : index - arriving;
+            const comes = at >= 0 && at < ARRIVING;
+            return (
+              <div
+                key={r.playerId}
+                role="row"
+                className={`lc-row${r.isYou ? ' is-you' : ''}${comes ? ' is-arriving' : ''}`}
+                style={comes ? ({ '--i': at } as CSSProperties) : undefined}
+                ref={r.isYou ? ownRow : undefined}
+                // Once the last one is in, a field that moves on must not let them arrive again.
+                onAnimationEnd={comes && (at === ARRIVING - 1 || index === rows.length - 1) ? () => setArriving(null) : undefined}
+              >
+                <span role="cell" className="lc-col-pos">
+                  <span className="lc-num lc-place">
+                    {r.position === 1 ? (
+                      <span className="lc-crown" title="Platz 1">
+                        <LineIcon name="crown-minimal" size={14} />
+                      </span>
+                    ) : (
+                      r.position
+                    )}
+                  </span>
+                  <Move by={r.moved} />
                 </span>
-                <Move by={r.moved} />
-              </span>
-              <span role="cell" className="lc-player">
-                <PlayerName
-                  name={r.name}
-                  className="lc-player-name"
-                  onOpen={
-                    onOpenPlayer && (!r.isYou || ownNumbers)
-                      ? (from) => onOpenPlayer({ id: r.playerId, who: r.isYou ? 'me' : { season: r.name }, name: r.name, anchor: from.getBoundingClientRect() })
-                      : undefined
-                  }
-                />
-                {/* Without a profile name the row is already called "Du": the marker would only repeat it. */}
-                {r.isYou && r.name !== 'Du' && <span className="lc-you">Du</span>}
-              </span>
-              <span role="cell" className="lc-league">
-                <Emblem src={r.rank.iconPath} size={18} />
-                {r.rank.name}
-              </span>
-              <span role="cell" className="lc-col-num lc-col-hands lc-num">
-                {fmtInt(r.hands)}
-              </span>
-              <span role="cell" className={`lc-col-num lc-col-bb lc-num ${r.netBb > 0 ? 'is-pos' : r.netBb < 0 ? 'is-neg' : ''}`}>
-                {fmtSignedTenth(r.netBb)}
-              </span>
-              <span role="cell" className="lc-col-num lc-num">
-                {fmtInt(r.rp)}
-              </span>
-            </div>
-          ))}
+                <span role="cell" className="lc-player">
+                  <PlayerName
+                    name={r.name}
+                    className="lc-player-name"
+                    onOpen={
+                      onOpenPlayer && (!r.isYou || ownNumbers)
+                        ? (from) => onOpenPlayer({ id: r.playerId, who: r.isYou ? 'me' : { season: r.name }, name: r.name, anchor: from.getBoundingClientRect() })
+                        : undefined
+                    }
+                  />
+                  {/* Without a profile name the row is already called "Du": the marker would only repeat it. */}
+                  {r.isYou && r.name !== 'Du' && <span className="lc-you">Du</span>}
+                </span>
+                <span role="cell" className="lc-league">
+                  <Emblem src={r.rank.iconPath} size={18} />
+                  {r.rank.name}
+                </span>
+                <span role="cell" className="lc-col-num lc-col-hands lc-num">
+                  {fmtInt(r.hands)}
+                </span>
+                <span role="cell" className={`lc-col-num lc-col-bb lc-num ${r.netBb > 0 ? 'is-pos' : r.netBb < 0 ? 'is-neg' : ''}`}>
+                  {fmtSignedTenth(r.netBb)}
+                </span>
+                <span role="cell" className="lc-col-num lc-num">
+                  {fmtInt(r.rp)}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

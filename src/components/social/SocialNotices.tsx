@@ -1,4 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useEffectEvent, type ReactNode } from 'react';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
+import { TOAST } from '../../config/motion';
 import type { Navigate } from '../../hooks/useRoute';
 import { goToParty } from '../../hooks/useSocialLink';
 import { notices, useNotices, type Line } from '../../social/notices';
@@ -21,19 +23,20 @@ const LINE_MS = 5000;
 /** At a table nothing stays in the way for long: what is not answered waits in the list of friends. */
 const PLATE_MS = 14_000;
 
-/** Stays until it is answered, or for `ms`: then it fades and `onGone` takes it away. */
+/** Stays until it is answered, or for `ms`: then `onGone` takes it away. It leaves under an `AnimatePresence`. */
 export function Plate({ text, children, qa, ms, onGone }: { text: string; children?: ReactNode; qa: string; ms?: number; onGone: () => void }) {
-  const [leaving, setLeaving] = useState(false);
+  const present = useIsPresent();
+  const gone = useEffectEvent(onGone);
   useEffect(() => {
     if (ms === undefined) return;
-    const t = window.setTimeout(() => setLeaving(true), ms);
+    const t = window.setTimeout(() => gone(), ms);
     return () => window.clearTimeout(t);
   }, [ms]);
   return (
-    <div className={`notice${leaving ? ' is-leaving' : ''}`} data-qa={qa} onAnimationEnd={leaving ? onGone : undefined}>
+    <motion.div {...TOAST} className={`notice${present ? '' : ' is-leaving'}`} data-qa={present ? qa : undefined}>
       <p>{text}</p>
       {children && <div className="notice-buttons">{children}</div>}
-    </div>
+    </motion.div>
   );
 }
 
@@ -102,10 +105,10 @@ export function useAcceptInvite(invite: PartyInvite, navigate: Navigate, onJoine
 export default function SocialNotices({ navigate, table, listed = false, onJoined }: Props) {
   const { lines, requests, invites } = useNotices();
   return (
-    <>
+    <AnimatePresence>
       {!listed && invites.map((i) => <InvitePlate key={i.id} invite={i} navigate={navigate} atTable={!!table} onJoined={onJoined} />)}
       {!listed && requests.map((r) => <RequestPlate key={r.id} request={r} />)}
       {lines.filter((l) => !l.note.table || (table && l.note.table !== table)).map((l) => <LinePlate key={l.key} line={l} navigate={navigate} />)}
-    </>
+    </AnimatePresence>
   );
 }

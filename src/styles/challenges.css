@@ -4,6 +4,8 @@
 /* As much room above the first group as above every other. */
 .lc-challenges .lc-sheet-head { padding-bottom: var(--space-odd-36); }
 .lc-challenges-guest { display: flex; align-items: center; gap: var(--space-9); }
+.lc-challenges-error { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-6) var(--space-9); }
+.lc-challenges-error p { flex: 1 1 240px; }
 .lc-challenges-body {
   display: grid;
   grid-template: 'now book' auto 'miles book' 1fr / minmax(0, 1fr) minmax(0, 1fr);
@@ -27,7 +29,7 @@
 
 .lc-goals + .lc-goals:not([class*='lc-challenges-']) { margin-top: var(--space-odd-36); }
 .lc-goals-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-8); padding-bottom: var(--space-5); border-bottom: 1px solid var(--ivory-16); }
-.lc-goals-title { margin: 0; font-size: var(--text-field); font-weight: var(--weight-strong); letter-spacing: var(--track-title); color: var(--washi-bright); }
+.lc-goals-title { margin: 0; font-size: var(--text-name); font-weight: var(--weight-title); letter-spacing: var(--track-title); color: var(--washi-bright); }
 .lc-goals-note { margin: 0; font-size: var(--text-small); color: var(--ink-secondary); white-space: nowrap; }
 
 .lc-goal { display: grid; grid-template-columns: auto minmax(0, 1fr) 72px; column-gap: var(--space-odd-18); align-items: center; min-height: 66px; border-bottom: 1px solid var(--lc-hair-soft); }
@@ -64,8 +66,25 @@
 .lc-cards.is-dark img { filter: brightness(0.42) saturate(0.6); }
 
 /* Fills up with the count beside it. */
-.lc-goal-bar { height: 3px; background: var(--ivory-16); }
-.lc-goal-bar i { display: block; height: 100%; background: var(--hinoki-pale); }
+.lc-goal-bar { height: 4px; overflow: hidden; border-radius: var(--radius-round); background: var(--ivory-16); }
+.lc-goal-bar i { display: block; height: 100%; border-radius: inherit; background: var(--hinoki-pale); }
+
+/* The rows come one after the other (ChallengesView.tsx, --i). */
+.lc-challenges .lc-goal:not(.is-wait) { animation: lc-row-in var(--dur-slow) var(--ease-glide) backwards; animation-delay: calc(var(--i, 0) * var(--stagger-row)); }
+
+/* On its way: bars in the shape of a row (cards, sentence and bar, RP), breathing as under "Heute". */
+.lc-goal.is-wait { animation: lc-breathe var(--dur-breath) ease-in-out infinite alternate; }
+.lc-goal.is-wait span { display: block; border-radius: var(--radius-tag); background: var(--key); }
+.lc-goal-wait-cards { width: 56px; height: 42px; }
+/* Beside the cards' column, also in a row that has none. */
+.lc-goal.is-wait .lc-goal-body { grid-column: -3; }
+.lc-goal.is-wait .lc-goal-body span { width: 76%; height: var(--space-6); }
+.lc-goal.is-wait .lc-goal-body span + span { width: 44%; height: var(--space-2); margin-top: var(--space-4); }
+.lc-goal.is-wait .lc-goal-end span { width: 40px; height: var(--space-6); }
+@media (prefers-reduced-motion: reduce) {
+  .lc-challenges .lc-goal:not(.is-wait),
+  .lc-goal.is-wait { animation: none; }
+}
 
 /* Narrow columns: the bar runs under the words, as in the other lists. */
 @media (max-width: 1240px) {

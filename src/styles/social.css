@@ -1,35 +1,55 @@
 /* Friends: the player window at the table and in the lobby, the friends view, the party, invitations. */
 
-/* ---------- The green button of everything friends do together ---------- */
+/* ---------- The buttons of everything friends do together ---------- */
+/* Green in full: saying yes and the one main deed of a window. In a line it is a tinted capsule (`is-tint`), everything
+   beside it is a key of glass (`is-quiet`), and taking a friend away is red (`is-danger`). */
 .friend-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-4);
-  min-height: 38px;
+  min-height: 40px;
   padding: 0 var(--space-8);
-  border: 1px solid transparent;
-  border-radius: var(--radius-ui);
-  background: var(--action-friend);
-  color: var(--washi-bright);
+  border: 0;
+  border-radius: var(--radius-round);
+  background-color: var(--action-friend);
+  background-image: var(--glass-sheen);
+  box-shadow: var(--shadow-glass-key);
+  color: var(--white);
   font-family: var(--font-ui);
   font-size: var(--text-body);
   font-weight: var(--weight-strong);
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-press) ease;
+  touch-action: manipulation;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.friend-btn:hover:not(:disabled) { background: var(--action-friend-hover); }
-.friend-btn:active:not(:disabled) { background: var(--action-friend-press); transform: translateY(1px); }
+.friend-btn.is-tint { background-color: color-mix(in srgb, var(--action-friend) 62%, transparent); }
+.friend-btn.is-quiet { background-color: var(--glass-key); background-image: none; color: var(--washi-bright); }
+.friend-btn.is-danger { background-color: var(--accent-vermilion); background-image: var(--glass-sheen); color: var(--white); }
+@media (hover: hover) {
+  .friend-btn:hover:not(:disabled),
+  .friend-btn.is-tint:hover:not(:disabled) { background-color: var(--action-friend-hover); }
+  .friend-btn.is-quiet:hover:not(:disabled) { background-color: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
+  .friend-btn.is-danger:hover:not(:disabled) { background-color: var(--accent-vermilion-hover); }
+}
+.friend-btn:active:not(:disabled) { transform: scale(0.96); }
+.friend-btn:active:not(:disabled),
+.friend-btn.is-tint:active:not(:disabled) { background-color: var(--action-friend-press); }
+.friend-btn.is-quiet:active:not(:disabled) { background-color: var(--glass-key-press); }
+.friend-btn.is-danger:active:not(:disabled) { background-color: color-mix(in srgb, var(--accent-vermilion) 80%, var(--shade)); }
 .friend-btn:disabled { opacity: 0.55; cursor: default; }
-.friend-btn:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: 2px; }
-.friend-btn.is-quiet { border-color: var(--line-strong); background: transparent; color: var(--ink-soft); }
-.friend-btn.is-quiet:hover:not(:disabled) { border-color: var(--ivory-36); background: transparent; color: var(--washi-bright); }
-.friend-btn.is-danger { border-color: color-mix(in srgb, var(--signal-loss) 45%, transparent); color: var(--signal-loss-soft); }
-.lc-lobby .friend-btn { border-radius: var(--radius-ui); }
+.friend-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
+/* The small deed in a line: a flat capsule, and what answers a finger reaches over its edge to 44px. */
+:is(.friend-do, .invite-list, .notice-buttons) .friend-btn,
+.friend-btn.is-chip { position: relative; min-height: 34px; padding: 0 var(--space-7); font-size: var(--text-note); }
+:is(.friend-do, .invite-list, .notice-buttons) .friend-btn::after,
+.friend-btn.is-chip::after { content: ''; position: absolute; inset: calc(-1 * var(--space-3)) 0; }
+/* One width in every line. */
+:is(.friend-do, .invite-list, .notice-buttons) .friend-btn { min-width: 88px; }
 
-/* ---------- Small windows beside what was tapped: a player, friends to invite (useWindowPlace) ---------- */
+/* ---------- Small windows of glass beside what was tapped: a player, friends to invite (useWindowPlace) ---------- */
 .pw, .invite-window {
   position: fixed;
   left: 0;
@@ -40,109 +60,124 @@
   display: flex;
   flex-direction: column;
   width: 284px;
-  max-width: calc(100vw - 20px);
-  padding: var(--space-7) var(--space-8) var(--space-8);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-panel);
-  background: var(--surface-0);
-  /* Short: below lie the own cards. */
-  box-shadow: var(--shadow-mid);
-  color: var(--ink-soft);
+  max-width: calc(100vw - max(10px, env(safe-area-inset-left, 0px)) - max(10px, env(safe-area-inset-right, 0px)));
+  padding: var(--space-8);
+  border: 0;
+  border-radius: var(--radius-window);
+  background: var(--glass-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-soft);
   font-family: var(--font-ui);
   outline: none;
   /* What `useWindowPlace` keeps free at the edges of the screen: notch, round corners, home bar. */
   scroll-margin: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
 }
 .pw { max-height: calc(var(--app-h) - max(10px, env(safe-area-inset-top, 0px)) - max(10px, env(safe-area-inset-bottom, 0px))); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-:is(.pw, .invite-window).is-placed { visibility: visible; animation: pw-in var(--dur-base) var(--ease-glide); }
-@keyframes pw-in {
-  from { opacity: 0; transform: translateY(6px); }
-}
-.lc-lobby .pw { border-radius: var(--radius-ui); }
+:is(.pw, .invite-window).is-placed { visibility: visible; }
+:is(.pw, .invite-window).is-leaving { pointer-events: none; }
 .pw-head { position: relative; padding-right: var(--space-12); }
-.pw-name { margin: 0; overflow: hidden; font-size: var(--text-name); font-weight: var(--weight-title); line-height: 1.25; letter-spacing: var(--track-title); color: var(--washi-bright); text-overflow: ellipsis; white-space: nowrap; }
-.pw-league { display: flex; align-items: center; gap: var(--space-odd-5); min-height: 18px; margin: var(--space-odd-3) 0 0; font-size: var(--text-note); line-height: 1.3; color: var(--ink-secondary); }
-.pw-league .kc-emblem { margin-right: var(--space-odd-1); }
-.pw-league .lc-num { margin-left: var(--space-odd-3); font-size: var(--text-note); color: var(--ink-soft); }
+.pw-name { margin: 0; overflow: hidden; font-size: var(--text-headline); font-weight: var(--weight-title); line-height: 1.25; letter-spacing: var(--track-display); color: var(--washi-bright); text-overflow: ellipsis; white-space: nowrap; }
+.pw-league { display: flex; align-items: center; gap: var(--space-3); min-height: 18px; margin: var(--space-2) 0 0; font-size: var(--text-note); line-height: 1.3; color: var(--washi-soft); }
+.pw-league .kc-emblem { margin-right: var(--space-1); }
+.pw-league .lc-num { margin-left: var(--space-2); font-size: var(--text-note); }
 /* 44px to hit, in the very corner where every window is closed. */
 .pw-close {
   position: absolute;
-  right: -13px;
-  top: -11px;
+  right: -10px;
+  top: -8px;
   display: grid;
   place-items: center;
   width: 44px;
   height: 44px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-round);
   background: none;
-  color: var(--ink-dim);
+  color: var(--washi-soft);
   cursor: pointer;
-  transition: color var(--dur-fast) ease, background-color var(--dur-fast) ease;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.pw-close:hover { background: var(--wash-3); color: var(--washi-bright); }
-.pw-close:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: -4px; }
+@media (hover: hover) {
+  .pw-close:hover { color: var(--washi-bright); background: var(--glass-key-off); }
+}
+.pw-close:active { background: var(--glass-key-press); color: var(--washi-bright); transform: scale(0.94); }
+.pw-close:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 
-.pw-figures { display: flex; flex-direction: column; margin: var(--space-5) 0 0; padding: var(--space-odd-7) 0; border-top: 1px solid var(--line); }
+.pw-figures { display: flex; flex-direction: column; margin: var(--space-5) 0 0; padding: var(--space-4) 0; border-top: 1px solid var(--line); }
 /* The lines move together on a short screen, so the own cards stay free below the window. */
 .pw-figures > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-6); padding: clamp(1px, (var(--app-h) - 600px) / 50, 3px) 0; }
-.pw-figures dt { font-size: var(--text-note); line-height: 1.4; color: var(--ink-secondary); }
-.pw-figures dd { margin: 0; font-size: var(--text-note); line-height: 1.4; color: var(--ink-soft); text-align: right; }
+.pw-figures dt { font-size: var(--text-note); line-height: 1.4; color: var(--washi-soft); }
+.pw-figures dd { margin: 0; font-size: var(--text-note); line-height: 1.4; color: var(--washi-soft); text-align: right; }
 .pw-figures .lc-num { font-size: var(--text-note); font-weight: var(--weight-text); color: var(--washi-bright); }
+/* Numbers on their way: a bar where each one will stand. */
+.pw-figures dd:empty::before { content: ''; display: inline-block; width: 40px; height: var(--space-5); border-radius: var(--radius-tag); background: var(--key); animation: lc-breathe var(--dur-breath) ease-in-out infinite alternate; }
 .pw-best { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: 57px; border-top: 1px solid var(--line); }
-.pw-best p { margin: 0; font-size: var(--text-note); line-height: 1.4; color: var(--ink-secondary); }
+.pw-best p { margin: 0; font-size: var(--text-note); line-height: 1.4; color: var(--washi-soft); }
 .pw-best strong { display: block; min-height: 18px; font-weight: var(--weight-strong); color: var(--washi-bright); }
-.pw-rivals { padding: var(--space-4) 0 var(--space-odd-7); border-top: 1px solid var(--line); }
+.pw-rivals { padding: var(--space-4) 0; border-top: 1px solid var(--line); }
 .pw-rivals > p { margin: 0; font-size: var(--text-note); font-weight: var(--weight-strong); line-height: 1.4; color: var(--washi-bright); }
-.pw-rivals > .pw-sentence { padding-bottom: var(--space-odd-3); font-weight: var(--weight-soft); color: var(--ink-soft); text-wrap: pretty; }
+.pw-rivals > .pw-sentence { padding-bottom: var(--space-2); font-weight: var(--weight-soft); color: var(--washi-soft); text-wrap: pretty; }
 .pw-rivals .pw-figures { margin: var(--space-1) 0 0; padding: 0; border: 0; }
 .pw-hands { padding: var(--space-4) 0 var(--space-2); border-top: 1px solid var(--line); }
-.pw-hands p { margin: 0; font-size: var(--text-note); line-height: 1.4; color: var(--ink-secondary); }
+.pw-hands p { margin: 0; font-size: var(--text-note); line-height: 1.4; color: var(--washi-quiet); }
 .pw-hands ul { margin: 0; padding: 0; list-style: none; }
-.pw-hands a { display: flex; align-items: center; gap: var(--space-4); min-height: 30px; color: var(--washi-bright); font-size: var(--text-note); text-decoration: none; }
+.pw-hands a { display: flex; align-items: center; gap: var(--space-4); min-height: 30px; margin-inline: calc(-1 * var(--space-4)); padding: 0 var(--space-4); border-radius: var(--radius-panel); color: var(--washi-bright); font-size: var(--text-note); text-decoration: none; transition: background-color var(--dur-press) var(--ease-glide); }
 .pw-hands a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pw-hands a:hover { color: var(--white); text-decoration: underline; }
-.pw-hands .hud-icon { flex: none; color: var(--ink-secondary); }
-.pw-text { margin: var(--space-6) 0 0; padding-top: var(--space-6); border-top: 1px solid var(--line); font-size: var(--text-note); line-height: 1.45; color: var(--ink-dim); }
+@media (hover: hover) {
+  .pw-hands a:hover { background: var(--glass-key-off); }
+}
+.pw-hands a:active { background: var(--glass-key-press); }
+.pw-hands a:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.pw-hands .hud-icon { flex: none; color: var(--washi-quiet); }
+.pw-text { margin: var(--space-6) 0 0; padding-top: var(--space-6); border-top: 1px solid var(--line); font-size: var(--text-note); line-height: 1.45; color: var(--washi-soft); }
 .pw-text + .pw-figures { border-top: 0; margin-top: 0; padding-bottom: 0; }
+.pw-retry { margin-top: var(--space-6); }
 .pw-foot { padding-top: var(--space-7); border-top: 1px solid var(--line); }
 .pw-text + .pw-foot, .pw-text + .pw-figures + .pw-foot { margin-top: var(--space-7); }
-.pw-foot > p { margin: 0 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--ink-dim); }
+.pw-foot > p { margin: 0 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--washi-soft); }
 .pw-foot > p:last-child { margin: 0; }
 .pw-foot > p.pw-problem { color: var(--signal-loss-soft); }
 .pw-buttons { display: flex; flex-wrap: wrap; gap: var(--space-4); }
 .pw-buttons .friend-btn { flex: 1 1 0; padding: 0 var(--space-5); }
-.pw-standing { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); margin-bottom: calc(-1 * var(--space-3)); }
-.pw-buttons + .pw-standing { margin-top: var(--space-2); }
-.pw-standing p { margin: 0; font-size: var(--text-note); color: var(--ink-dim); }
+.pw-standing { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); margin-bottom: calc(-1 * var(--space-7)); }
+.pw-foot:not(:has(.pw-buttons)) .pw-standing { margin-top: calc(-1 * var(--space-7)); }
+.pw-standing p { margin: 0; font-size: var(--text-note); color: var(--washi-quiet); }
+/* A quiet deed: words at rest, a face under the finger. */
 .friend-remove {
-  min-height: 28px;
-  padding: 0;
+  min-height: 44px;
+  margin: 0 calc(-1 * var(--space-6)) 0 auto;
+  padding: 0 var(--space-6);
   border: 0;
+  border-radius: var(--radius-round);
   background: none;
-  color: var(--ink-secondary);
+  color: var(--washi-quiet);
   font-family: var(--font-ui);
   font-size: var(--text-small);
   cursor: pointer;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.friend-remove:hover { color: var(--signal-loss-soft); }
-.friend-remove:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
+@media (hover: hover) {
+  .friend-remove:hover { color: var(--signal-loss-soft); }
+}
+.friend-remove:active { background: var(--glass-key-press); color: var(--signal-loss-soft); transform: scale(0.96); }
+.friend-remove:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 
 @media (pointer: coarse), (max-width: 900px) {
   .friend-btn { min-height: 44px; }
-  .friend-remove { min-height: 44px; }
-  .pw-standing { margin-bottom: calc(-1 * var(--space-7)); }
-  .pw-foot:not(:has(.pw-buttons)) .pw-standing { margin-top: calc(-1 * var(--space-7)); }
   .pw-hands a { min-height: 44px; }
+}
+@media (max-height: 759px) {
+  .pw-name { font-size: var(--text-title); }
 }
 /* A flat screen: the numbers stand beside the hand and the buttons, and the own cards stay free. */
 @media (max-height: 520px) {
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) { display: grid; grid-template: 'head figures' 1fr 'best figures' auto 'foot figures' auto / 204px 196px; column-gap: var(--space-9); width: auto; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-head { grid-area: head; position: static; padding: 0; }
   .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-close { right: 4px; top: 4px; }
-  .pw:has(.pw-foot, .pw-best):has(.pw-figures) > .pw-figures { grid-area: figures; margin: 0; padding: var(--space-odd-26) 0 0; border: 0; }
-  .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures > div { padding: var(--space-odd-1) 0; }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) > .pw-figures { grid-area: figures; margin: 0; padding: var(--space-10) 0 0; border: 0; }
+  .pw:has(.pw-foot, .pw-best):has(.pw-figures) .pw-figures > div { padding: 0; }
   .pw-best { grid-area: best; }
   .pw-foot { grid-area: foot; }
   .pw:has(.pw-rivals) .pw-foot { display: flex; align-items: center; gap: var(--space-6); }
@@ -152,9 +187,6 @@
   .pw:has(.pw-rivals):not(:has(.pw-hands)) { grid-template-areas: 'head figures' 'best figures' 'rivals figures' 'foot foot'; }
   .pw-hands { grid-area: hands; }
   .pw-rivals { grid-area: rivals; }
-}
-@media (prefers-reduced-motion: reduce) {
-  :is(.pw, .invite-window).is-placed { animation: none; }
 }
 
 /* ---------- A name in a ranking or a list ---------- */
@@ -172,16 +204,19 @@
   color: inherit;
   cursor: pointer;
 }
-.player-name::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-tag); transition: background-color var(--dur-fast) ease; }
-.player-name:hover::after { background: var(--ivory-04); }
+.player-name::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-panel); transition: background-color var(--dur-press) var(--ease-glide); }
+@media (hover: hover) {
+  .player-name:hover::after { background: var(--ivory-04); }
+}
+.player-name:active::after { background: var(--glass-key-press); }
 .player-name:focus-visible { outline: none; }
-.player-name:focus-visible::after { outline: 1px solid var(--wood-hinoki); outline-offset: -1px; }
+.player-name:focus-visible::after { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 
 /* ---------- Friends in the top line of the lobby ---------- */
 .lc-friends {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-odd-7);
+  gap: var(--space-3);
   padding: 0;
   border: 0;
   background: none;
@@ -193,7 +228,7 @@
 }
 .lc-friends:hover, .lc-friends.is-active { color: var(--washi-bright); }
 /* Lends the picture a line of type to stand on beside the numbers. */
-.lc-friends::before { content: '\200b'; margin-right: calc(-1 * var(--space-odd-7)); }
+.lc-friends::before { content: '\200b'; margin-right: calc(-1 * var(--space-3)); }
 .lc-friends-icon { position: relative; display: block; line-height: 0; }
 /* One mark at a time: somebody waits for an answer, in the red of the club, or else friends are around. */
 .lc-friends-icon.is-waiting::after { content: ''; position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border: 2px solid var(--surface-deep); border-radius: 50%; background: var(--accent-vermilion); box-sizing: content-box; }
@@ -219,6 +254,8 @@
 
 /* As tall in every state, so nothing jumps when a party begins. */
 .friends { width: min(980px, 100%); height: min(660px, 100%); }
+/* The capsule stands in the line of the count without making it taller. */
+.friends .lc-board-line .friend-btn { flex: none; margin-block: calc(-1 * var(--space-4)); }
 .friends-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .friends-body:not(:has(.party)) { grid-template-columns: minmax(0, 1fr); }
 .friends-list {
@@ -245,33 +282,51 @@
   border-bottom: 1px solid var(--lc-hair-soft);
 }
 .friend-row.is-invite { grid-template-columns: minmax(0, 1fr) auto; }
-.friend-who { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-odd-3); min-width: 0; }
+.friend-who { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 .friend-name { max-width: 100%; overflow: hidden; font-size: var(--text-lead); font-weight: var(--weight-strong); line-height: 1.25; color: var(--washi-bright); text-overflow: ellipsis; white-space: nowrap; }
-.friend-sub { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-small); line-height: 1.35; color: var(--ink-muted); }
+.friend-sub { display: flex; align-items: center; gap: var(--space-3); font-size: var(--text-small); line-height: 1.35; color: var(--washi-quiet); }
 .friend-sub.is-problem { color: var(--signal-loss-soft); }
-.friend-league { display: inline-flex; align-items: center; gap: var(--space-odd-7); font-size: var(--text-note); color: var(--ink-mid); white-space: nowrap; }
-.friend-league .lc-num { font-size: var(--text-small); color: var(--ink-muted); }
+.friend-league { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--text-note); color: var(--washi-soft); white-space: nowrap; }
+.friend-league .lc-num { font-size: var(--text-small); color: var(--washi-quiet); }
 /* Above the line, which is a button as a whole. */
 .friend-do { position: relative; z-index: 1; display: flex; justify-content: flex-end; align-items: center; gap: var(--space-4); pointer-events: none; }
 .friend-do > button { pointer-events: auto; }
-/* One width in every line. What answers a finger is 44px high, what one sees is flatter. */
-:is(.friend-do, .invite-list, .notice-buttons) .friend-btn { position: relative; min-width: 96px; min-height: 36px; padding: 0 var(--space-4); font-size: var(--text-note); }
-:is(.friend-do, .invite-list, .notice-buttons) .friend-btn::after { content: ''; position: absolute; inset: -5px -1px; }
-.friend-state { font-size: var(--text-note); color: var(--ink-dim); white-space: nowrap; }
+.friend-state { font-size: var(--text-note); color: var(--washi-quiet); white-space: nowrap; }
 .friends-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-9); padding-top: var(--space-10); border-top: 1px solid var(--ivory-16); }
-.friends-empty p { max-width: 46ch; margin: 0; font-size: var(--text-body); line-height: 1.5; color: var(--ink-mid); text-wrap: pretty; }
+.friends-empty p { max-width: 46ch; margin: 0; font-size: var(--text-body); line-height: 1.5; color: var(--washi-soft); text-wrap: pretty; }
+
+/* Lines on their way have the shape of the real ones: two bars for the words, one for what can be done. */
+.friend-wait .friend-who { gap: var(--space-4); }
+.friend-bar { display: block; width: 96px; height: var(--space-6); border-radius: var(--radius-tag); background: var(--key); animation: lc-breathe var(--dur-breath) ease-in-out infinite alternate; }
+.friend-bar.is-short { width: 56px; height: var(--space-5); }
+.friend-bar.is-key { width: 88px; height: 34px; border-radius: var(--radius-round); }
+/* Lines come one after the other, the first eight of them. */
+:is(.friends-group, .invite-list) > li:not(.friend-wait) { animation: friend-row-in var(--dur-slow) var(--ease-glide) backwards; animation-delay: calc(var(--stagger-row) * var(--in-line, 0)); }
+:is(.friends-group, .invite-list) > :nth-child(2) { --in-line: 1; }
+:is(.friends-group, .invite-list) > :nth-child(3) { --in-line: 2; }
+:is(.friends-group, .invite-list) > :nth-child(4) { --in-line: 3; }
+:is(.friends-group, .invite-list) > :nth-child(5) { --in-line: 4; }
+:is(.friends-group, .invite-list) > :nth-child(6) { --in-line: 5; }
+:is(.friends-group, .invite-list) > :nth-child(7) { --in-line: 6; }
+:is(.friends-group, .invite-list) > :nth-child(n + 8) { --in-line: 7; }
+@keyframes friend-row-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.friends-group, .invite-list) > li:not(.friend-wait), .friend-bar, .pw-figures dd:empty::before { animation: none; }
+}
 
 /* ---------- Party ---------- */
 .party { align-self: start; display: flex; flex-direction: column; gap: var(--space-7); min-width: 0; padding-left: clamp(var(--space-9), 3vw, var(--space-12)); border-left: 1px solid var(--lc-hair); }
 .party-seats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
-.party-seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-odd-5); min-width: 0; text-align: center; }
+.party-seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; text-align: center; }
 /* The stools of the table: a name stands inside, as it does there. */
 .party-stool { position: relative; display: grid; place-items: center; width: 76px; height: 76px; }
 .party-stool img { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 7px 9px rgba(0, 0, 0, 0.6)); transition: filter var(--dur-slow) ease; }
 .party-name { position: relative; max-width: 60px; overflow: hidden; font-size: var(--text-small); font-weight: var(--weight-strong); line-height: 1.3; color: var(--washi-ivory); text-overflow: ellipsis; white-space: nowrap; }
 .party-seat.is-asked img { filter: brightness(0.56) saturate(0.35); }
 .party-seat.is-asked .party-name { color: var(--ink-muted); }
-.party-wait { font-size: var(--text-mini); line-height: 1.35; color: var(--ink-muted); }
+.party-wait { font-size: var(--text-mini); line-height: 1.35; color: var(--washi-quiet); }
 .party-drop {
   position: absolute;
   top: -12px;
@@ -282,12 +337,18 @@
   height: 44px;
   padding: 0;
   border: 0;
+  border-radius: var(--radius-round);
   background: none;
-  color: var(--ink-dim);
+  color: var(--washi-soft);
   cursor: pointer;
 }
-.party-drop svg { box-sizing: content-box; padding: var(--space-2); border: 1px solid var(--line-strong); border-radius: 50%; background: var(--surface-0); }
-.party-drop:hover { color: var(--washi-bright); }
+.party-drop svg { box-sizing: content-box; padding: var(--space-2); border-radius: 50%; background: var(--key); box-shadow: var(--shadow-glass-key); transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide); }
+@media (hover: hover) {
+  .party-drop:hover { color: var(--washi-bright); }
+}
+.party-drop:active:not(:disabled) svg { background: var(--key-press); transform: scale(0.9); }
+.party-drop:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.party-drop:disabled { opacity: 0.55; cursor: default; }
 .party-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); }
 .party-actions .lc-cta { width: 100%; }
 
@@ -296,7 +357,7 @@
   .friends-body, .friends-body:not(:has(.party)) {
     display: flex;
     flex-direction: column;
-    gap: var(--space-odd-22);
+    gap: var(--space-10);
     overflow-y: auto;
     scrollbar-width: none;
     -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
@@ -340,48 +401,39 @@
   translate: -50% 0;
   pointer-events: none;
 }
+/* A plate of glass; a single line of it is round by itself. */
 .notice {
   display: flex;
   align-items: center;
   gap: var(--space-7);
   max-width: 100%;
-  padding: var(--space-4) var(--space-7);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-ui);
-  background: var(--surface-0);
-  box-shadow: var(--shadow-notice);
-  color: var(--ink-soft);
+  padding: var(--space-4) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-window);
+  background: var(--glass-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
   pointer-events: auto;
-  animation: notice-in var(--dur-base) var(--ease-glide) backwards;
 }
-.notice.is-leaving { animation: notice-out var(--dur-base) ease forwards; }
-@keyframes notice-in {
-  from { opacity: 0; transform: translateY(-8px); }
-}
-@keyframes notice-out {
-  to { opacity: 0; transform: translateY(-6px); }
-}
-/* Without movement, but the end of the animation still takes the plate away. */
-@media (prefers-reduced-motion: reduce) {
-  .notice, .notice.is-leaving { animation-duration: 1ms; }
-}
+.notice.is-leaving { pointer-events: none; }
 .notice:has(.notice-buttons) { padding-right: var(--space-4); }
 .notice p { margin: 0; font-size: var(--text-note); font-weight: var(--weight-text); line-height: 1.4; text-wrap: pretty; }
-.notice-buttons { flex: none; display: flex; gap: var(--space-3); }
-.lc-lobby .notice { border-radius: var(--radius-ui); }
+.notice-buttons { flex: none; display: flex; gap: var(--space-4); }
 /* At a table they need more room than a short line there. */
 .hud-top-center:has(.notice) { max-width: min(520px, var(--avail-w, 100vw) - 20px); }
 /* A narrow phone: the sentence takes two lines beside the buttons, so the plate stays flat. */
 @media (max-width: 640px) {
-  .notice:has(.notice-buttons) { gap: var(--space-5); padding: var(--space-odd-7) var(--space-odd-7) var(--space-odd-7) var(--space-6); }
-  .notice .friend-btn { min-width: 84px; }
+  .notice:has(.notice-buttons) { gap: var(--space-5); padding-left: var(--space-7); }
+  .notice .friend-btn { min-width: 80px; padding: 0 var(--space-6); }
 }
 
 /* ---------- Friends over to this table ---------- */
-.invite-window { max-height: min(380px, calc(var(--app-h) - 108px)); }
+.invite-window { max-height: min(380px, calc(var(--app-h) - 108px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))); }
 /* Whoever is further down fades out at the lower edge; the room below the last one takes the fade. */
-.invite-list { flex: 0 1 auto; min-height: 0; margin: var(--space-5) 0 0; padding: 0 0 var(--space-odd-18); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; border-top: 1px solid var(--line); -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent 100%); }
+.invite-list { flex: 0 1 auto; min-height: 0; margin: var(--space-5) 0 0; padding: 0 0 var(--space-9); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; list-style: none; border-top: 1px solid var(--line); -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent 100%); mask-image: linear-gradient(180deg, #000 calc(100% - 22px), transparent 100%); }
 .invite-list::-webkit-scrollbar { display: none; }
 .invite-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); min-height: 54px; border-bottom: 1px solid var(--line); }
 .invite-list .friend-name { font-size: var(--text-body); }
@@ -393,9 +445,9 @@
   .invite-window { display: grid; grid-template: 'title link close' 36px 'list list list' minmax(0, 1fr) / 1fr auto 44px; align-items: center; width: 440px; max-height: calc(var(--app-h) - 204px); padding-block: var(--space-4) 0; }
   .invite-window .pw-head { display: contents; }
   .invite-window .pw-name { grid-area: title; }
-  .invite-window .pw-close { grid-area: close; position: static; margin: -4px -13px -4px 13px; }
-  .invite-window > .friend-btn { grid-area: link; min-height: 36px; }
+  .invite-window .pw-close { grid-area: close; position: static; margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-6)) calc(-1 * var(--space-2)) var(--space-6); }
+  .invite-window > .friend-btn { grid-area: link; position: relative; min-height: 36px; }
+  .invite-window > .friend-btn::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0; }
   .invite-list, .invite-window .pw-text { grid-area: list; align-self: stretch; }
   .invite-list { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--space-9); margin-top: var(--space-4); }
 }
-

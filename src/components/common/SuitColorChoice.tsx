@@ -2,6 +2,7 @@ import { soundEngine } from '../../audio/soundEngine';
 import { feel } from '../../utils/feel';
 import { chooseSuitColors, useSuitColors, type SuitColors } from '../../cosmetics/suitColors';
 import { radioKeys } from '../../utils/radioKeys';
+import GlideMark from '../ui/GlideMark';
 import { cardSrc } from './game';
 
 const CHOICES: { colors: SuitColors; name: string; note: string }[] = [
@@ -15,6 +16,7 @@ export default function SuitColorChoice() {
   const colors = useSuitColors();
   return (
     <div className="suit-choice" role="radiogroup" aria-label="Kartenfarben" data-qa="suit-choice" onKeyDown={radioKeys}>
+      <GlideMark at={colors} />
       {CHOICES.map((c) => (
         <button
           key={c.colors}

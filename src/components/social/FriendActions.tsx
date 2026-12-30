@@ -27,8 +27,12 @@ interface Props {
   onDone: () => void;
 }
 
-/** Runs one request at a time and says what went wrong. The answer counts even when the plate that asked is gone by then. */
+/**
+ * Runs one request at a time and says what went wrong. The answer counts even when the plate that asked is gone by then:
+ * what was shown as done and then refused is remembered by the store, so it is said wherever the person shows again.
+ */
 export function useAsk(name: string) {
+  const { refused } = useSocial();
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const run = async (ask: () => Promise<SocialProblem | null>): Promise<boolean> => {
@@ -40,7 +44,7 @@ export function useAsk(name: string) {
     feel(failed ? 'no' : 'place');
     return !failed;
   };
-  return { busy, problem, run };
+  return { busy, problem: problem ?? (refused?.name === name ? problemText(refused.problem, name) : null), run };
 }
 
 /** The lower end of a player window: what the two are to each other and the one thing to do about it. */
@@ -86,7 +90,7 @@ export default function FriendActions({ who, name, known, own, refused, guest, l
     );
   } else if (relation === 'none') {
     buttons = (
-      <button type="button" className="friend-btn" data-qa="friend-add" disabled={busy || !known} onClick={() => (guest ? setStep('account') : void run(() => social.askFriend(who)))}>
+      <button type="button" className="friend-btn" data-qa="friend-add" disabled={busy || !known} onClick={() => (guest ? setStep('account') : void run(() => social.askFriend(who, name)))}>
         <HudIcon name="friend-add" size={18} stroke={1.6} />
         Freund hinzufügen
       </button>

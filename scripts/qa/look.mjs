@@ -88,9 +88,9 @@ async function lobby(w, h) {
   check(at, l['.lc-nav-item.is-active'].color !== l['.lc-nav-item:not(.is-active)'].color, 'the open room is brighter than the others');
 
   await open('competitive');
-  l = await looks(page, ['.lc-brand', '.lc-tier', '.lc-tier.is-active::before', '.lc-tier.is-locked', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
-  check(at, !l['.lc-tier'].ground && l['.lc-tier'].edges === 'Bottom', 'a stake is a plain line with a hairline below, not a box');
-  check(at, l['.lc-tier.is-active::before'].cssHeight === '2px', 'the chosen stake is underlined by a 2px stroke');
+  l = await looks(page, ['.lc-brand', '.lc-tier.is-active', '.lc-dock-wrap .rail-mark', '.lc-tier.is-locked', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
+  if (!upright) check(at, !l['.lc-tier.is-locked'].ground && l['.lc-tier.is-locked'].edges === 'Bottom', 'a stake is a plain line with a hairline below, not a box');
+  check(at, l['.lc-tier.is-active'].ground || l['.lc-dock-wrap .rail-mark']?.ground, 'the chosen stake lies on a plate');
   check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
   check(at, /^"?DM Sans/.test(l['.lc-qty .lc-num'].font) && /^"?DM Sans/.test(l['.lc-qty-unit'].font), 'number and unit in DM Sans');
   check(at, l['.lc-qty'].gap === '4px', 'number and unit stand 4px apart');
@@ -111,7 +111,7 @@ async function lobby(w, h) {
     check(`${at} ${view}`, l['.lc-room'].filter === 'brightness(0.46)' && l['.lc-room'].transform.startsWith('matrix(0.985'), `the room behind is dimmed (${l['.lc-room'].filter})`);
     if (view === 'rangliste') {
       check(at, l['.lc-row:not(.is-you)'].radius === 0 && l['.lc-row:not(.is-you)'].shadow === 'none', 'a place in the ranking is a line, not a card');
-      check(at, /2px 0px 0px 0px inset/.test(l['.lc-row.is-you'].shadow), 'the own place carries a 2px stroke');
+      check(at, l['.lc-row.is-you'].ground && l['.lc-row.is-you'].shadow === 'none', 'the own place lies on a plate');
     } else {
       check(at, !l['.lc-exhibit'].box, 'an exhibit has no spot or box behind it');
       check(at, (await page.locator('.lc-shop .lc-exhibit svg').count()) === 0, 'exhibits are pictures, not drawn icons');

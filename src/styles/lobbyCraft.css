@@ -44,8 +44,7 @@
 .lc-lobby [hidden] { display: none !important; }
 .lc-lobby button { font-family: var(--font-ui); }
 .lc-lobby button:focus-visible,
-.lc-result button:focus-visible,
-.lc-scale-track:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
+.lc-result button:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
 
 .lc-num {
   font-family: var(--font-figure);

@@ -106,7 +106,6 @@ export default function Note({ words, place, delay, calm, more, children }: Prop
   );
 }
 
-const SEAL_EDGE = deckle(34, 34, true);
 const ARROW = 'M10.5 17.2C14 16.7 19 16.8 23.2 17M18.4 11.9C20 13.9 21.6 15.6 23.6 17C21.5 18.3 19.9 20 18.5 22';
 const CHECK = 'M10.8 17.6C12.4 19 13.6 20.4 14.9 22.3C17.2 18 20 14.6 23.6 11.9';
 
@@ -114,7 +113,7 @@ const CHECK = 'M10.8 17.6C12.4 19 13.6 20.4 14.9 22.3C17.2 18 20 14.6 23.6 11.9'
 export function Seal({ done }: { done: boolean }) {
   return (
     <svg className="croupier-seal" width="34" height="34" viewBox="0 0 34 34" aria-hidden>
-      <path className="croupier-seal-ground" d={SEAL_EDGE} />
+      <rect className="croupier-seal-ground" width="34" height="34" rx="13" />
       <path className="croupier-seal-mark" d={done ? CHECK : ARROW} />
     </svg>
   );

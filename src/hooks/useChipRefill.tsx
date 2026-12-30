@@ -41,6 +41,8 @@ export interface ChipRefill {
   /** The question before RP are taken, or what went wrong. */
   line: ReactNode;
   cancel: (() => void) | null;
+  /** The RP are on their way: the question stays as it is until the answer is there. */
+  busy: boolean;
 }
 
 /** New chips for the chosen tier: the first press asks, the second one pays. */
@@ -62,9 +64,9 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
         Sofort geht es mit <span className="lc-num">{fmtInt(offer.price)}</span> RP. Challenges an Casual-Tischen bringen RP.
       </>
     ) : null;
-    return { offer, action: offer.waitMs ? null : 'Kostenlos auffüllen', run: offer.waitMs ? null : claim, line: said ?? line, cancel: null };
+    return { offer, action: offer.waitMs ? null : 'Kostenlos auffüllen', run: offer.waitMs ? null : claim, line: said ?? line, cancel: null, busy: false };
   }
-  if (offer?.kind !== 'paid') return { offer, action: null, run: null, line: offer ? said : null, cancel: null };
+  if (offer?.kind !== 'paid') return { offer, action: null, run: null, line: offer ? said : null, cancel: null, busy: false };
 
   const { price } = offer;
   // The question belongs to one tier and one price: when either changes it has to be asked anew.
@@ -75,7 +77,7 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
       setTrouble(null);
       setAsked({ tierId: tier.id, price });
     };
-    return { offer, action: 'Chips auffüllen', run: question, line: said, cancel: null };
+    return { offer, action: 'Chips auffüllen', run: question, line: said, cancel: null, busy: false };
   }
 
   const pay = () => {
@@ -104,5 +106,6 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
     run: pay,
     line: said ?? question,
     cancel: paying ? null : () => { setAsked(null); setTrouble(null); },
+    busy: paying,
   };
 }

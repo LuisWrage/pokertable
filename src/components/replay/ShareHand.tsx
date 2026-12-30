@@ -1,6 +1,6 @@
 import { hasShareSheet } from '#platform/share';
 import { useRef, useState, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useIsPresent } from 'framer-motion';
 import type { KeptHand } from '../../../shared/types/protocol';
 import { useDialog } from '../../hooks/useDialog';
 import type { ShareHand } from '../../hooks/useRoomConnection';
@@ -10,7 +10,7 @@ import { shareLink } from '../../utils/shareLink';
 import HudIcon from '../hud/HudIcon';
 import { useWindowPlace, type KeepClear } from '../social/useWindowPlace';
 import { KyotoSwitchRow } from '../ui/KyotoSwitch';
-import { DUR } from '../../config/motion';
+import { DUR, WINDOW } from '../../config/motion';
 
 const HELP = {
   copied: 'Der Link ist kopiert.',
@@ -60,7 +60,7 @@ export function ShareHandForm({ hand, share }: FormProps) {
       )}
       {byHand && link && <input className="hud-field" readOnly autoFocus aria-label="Link zur Hand" value={handUrl(link)} onFocus={(e) => e.currentTarget.select()} />}
       <div className="share-hand-buttons">
-        <button type="button" className="kd-btn is-primary" data-qa="share-link" disabled={busy} onClick={() => void send()}>
+        <button type="button" className="kd-btn is-primary" data-qa="share-link" disabled={busy} aria-busy={busy} onClick={() => void send()}>
           {hasShareSheet() ? 'Link teilen' : 'Link kopieren'}
         </button>
         {link && (
@@ -103,10 +103,11 @@ interface WindowProps extends FormProps {
 /** Stands beside the button and never locks the table: the next hand may begin while it is open. */
 export function ShareHandWindow({ hand, share, anchor, keepClear, onClose }: WindowProps): ReactNode {
   const panel = useRef<HTMLDivElement>(null);
-  useDialog(panel, true, onClose);
-  const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-share]', onClose);
+  const present = useIsPresent();
+  useDialog(panel, present, onClose);
+  const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-share]', onClose, present);
   return (
-    <div ref={panel} className={`pw share-hand-window${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label="Hand teilen" tabIndex={-1} data-qa="share-window">
+    <motion.div {...WINDOW} ref={panel} className={`pw share-hand-window${at ? ' is-placed' : ''}${present ? '' : ' is-leaving'}`} style={at ?? undefined} role="dialog" aria-label="Hand teilen" tabIndex={-1} data-qa={present ? 'share-window' : undefined}>
       <header className="pw-head">
         <h2 className="pw-name">Hand teilen</h2>
         <button type="button" className="pw-close" aria-label="Schließen" onClick={onClose}>
@@ -114,6 +115,6 @@ export function ShareHandWindow({ hand, share, anchor, keepClear, onClose }: Win
         </button>
       </header>
       <ShareHandForm hand={hand} share={share} />
-    </div>
+    </motion.div>
   );
 }

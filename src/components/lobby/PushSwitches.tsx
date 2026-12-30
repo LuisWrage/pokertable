@@ -20,7 +20,11 @@ export default function PushSwitches() {
     <section className="lc-account-push" data-qa="push-switches">
       <h3>Benachrichtigungen</h3>
       <p>{hint ?? 'Kommen auch, wenn Poker Club zu ist. Gilt nur für dieses Gerät.'}</p>
-      {way === 'open' && TOPICS.map((t) => <KyotoSwitchRow key={t.id} label={t.label} note={t.note} checked={wants[t.id]} onChange={(on) => change(t.id, on)} />)}
+      {way === 'open' && (
+        <div className="lc-account-switches">
+          {TOPICS.map((t) => <KyotoSwitchRow key={t.id} label={t.label} note={t.note} checked={wants[t.id]} onChange={(on) => change(t.id, on)} />)}
+        </div>
+      )}
     </section>
   );
 }

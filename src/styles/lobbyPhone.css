@@ -23,10 +23,7 @@
   /* The 44px target takes the air above and below the line, not extra height. */
   .lc-board-line .lc-text-btn { margin-block: -13px; }
   .lc-tier { min-height: 46px; }
-  .lc-scale-track { height: 40px; }
-  .lc-scale-line, .lc-scale-fill { top: 19px; }
-  .lc-scale-tick { top: 16px; }
-  .lc-scale-marker { top: 11px; }
+  .lc-scale-track { height: 44px; }
   /* Touch: word above its number, so three stops fit side by side at full type size on the narrowest scale. */
   .lc-scale-stops { margin: 0; column-gap: var(--space-4); }
   .lc-scale-stop { flex-direction: column; align-items: flex-start; gap: 0; min-width: 44px; height: 44px; padding-top: var(--space-1); line-height: 15px; }
@@ -54,19 +51,9 @@
   .lc-dock--competitive { max-height: calc(var(--app-h) - var(--lobby-top, 48px) - 14px); overflow-y: auto; overscroll-behavior: contain; margin-inline: calc(-1 * var(--lobby-edge)); padding-inline: var(--lobby-edge); }
   /* Competitive: stake list left, the chosen stake right; everything shrinks to the width that is there. */
   .lc-dock--competitive { flex-direction: row; align-items: flex-end; gap: var(--space-9); }
-  .lc-tiers { flex-direction: column; gap: 0; width: 216px; }
-  .lc-tier {
-    flex: none;
-    grid-template: 'mark name blinds' auto / 20px minmax(0, 1fr) auto;
-    align-content: center;
-    gap: var(--space-odd-1) var(--space-5);
-    height: auto;
-    padding: 0;
-  }
-  .lc-tier.is-locked { grid-template-areas: 'mark name blinds' 'mark need blinds'; }
-  .lc-tier .kc-emblem { width: 20px; height: 20px; }
+  .lc-tiers { width: calc(216px + 2 * var(--space-4)); }
+  .lc-tier { flex: none; height: auto; column-gap: var(--space-5); }
   .lc-tier-name { font-size: var(--text-body); }
-  .lc-tier-blinds { font-size: var(--text-note); }
   .lc-hero { flex: 1 1 0; gap: var(--space-4); }
   /* The unlock or reload line gets its own row under the stake: it never prints over the meta line. */
   .lc-hero-head { flex-wrap: wrap; row-gap: var(--space-4); }
@@ -84,96 +71,113 @@
   .lc-hero-buyin { flex: 1 1 100%; }
 }
 
-/* --- Atelier: equip shelves (card back, stool frame) + the planned catalog as hairline rows --- */
-.lc-shelf-title { flex: none; margin: var(--space-11) 0 var(--space-5); font-size: var(--text-field); font-weight: var(--weight-strong); letter-spacing: var(--track-title); color: var(--washi-bright); }
+/* --- Atelier: equip shelves (card back, stool frame) and sets, rows that stand free in the room --- */
+.lc-shelf-title { flex: none; margin: var(--space-11) 0 var(--space-5); font-size: var(--text-field); font-weight: var(--weight-title); letter-spacing: var(--track-title); color: var(--washi-bright); }
 .lc-shelf-title:first-of-type { margin-top: var(--space-7); }
-.lc-shelf-note { flex: none; margin: calc(-1 * var(--space-odd-7)) 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--ink-secondary); text-wrap: pretty; }
+.lc-shelf-note { flex: none; margin: calc(-1 * var(--space-3)) 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--washi-quiet); text-wrap: pretty; }
+/* Space parts the pieces, no line. The worn one lies on a plate and keeps the line of the others. */
+.lc-vitrine--equip { grid-auto-rows: auto; gap: var(--space-2); border-top: 0; }
+.lc-vitrine--equip .lc-fach { border: 0; border-radius: var(--radius-panel); transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide); }
+.lc-vitrine--equip .lc-fach.is-worn { background: var(--glass-chosen); }
+@media (hover: hover) {
+  .lc-vitrine--equip .lc-fach:hover:where(:not(.is-worn)) { background: var(--wash-1); }
+}
+.lc-vitrine--equip .lc-fach:active { background: var(--glass-key-press); transform: scale(0.985); }
+.lc-lobby .lc-vitrine--equip .lc-fach:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 .lc-vitrine--equip .lc-exhibit { height: clamp(132px, 20dvh, 190px); }
 .lc-vitrine--equip .lc-exhibit-card { height: 80%; rotate: -4deg; }
 .lc-vitrine--equip .lc-exhibit-card img { filter: none; }
-.lc-fach.is-locked { cursor: default; }
 .lc-fach.is-locked .lc-exhibit { opacity: 0.72; }
-.lc-fach-status.is-worn { color: var(--washi-bright); }
+.lc-vitrine--equip .lc-fach-text { align-items: center; gap: var(--space-4); padding: var(--space-2) var(--space-5) var(--space-6); }
+.lc-vitrine--equip .lc-fach-name { overflow-wrap: break-word; hyphens: auto; }
+/* What can be done is a capsule of glass. Worn has a check and no surface, locked is said in quiet words. */
+.lc-vitrine--equip .lc-fach-status { display: inline-flex; align-items: center; justify-content: center; gap: var(--space-3); min-height: 34px; padding: 0 var(--space-6); border-radius: var(--radius-round); background: var(--glass-key); box-shadow: var(--shadow-glass-key); font-size: var(--text-note); font-weight: var(--weight-strong); color: var(--washi-bright); white-space: nowrap; }
+.lc-vitrine--equip .lc-fach-status.is-worn { background: none; box-shadow: none; }
+.lc-vitrine--equip .lc-fach.is-locked .lc-fach-status { background: none; box-shadow: none; font-weight: var(--weight-text); color: var(--washi-quiet); }
 .lc-exhibit-stool { position: absolute; left: 50%; top: 52%; height: 72%; aspect-ratio: 1; translate: -50% -50%; }
 .lc-exhibit-stool img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.55)); }
 .lc-stool-ring { position: absolute; inset: 9%; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--frame-clay) 75%, transparent); }
 .lc-stool-ring[data-finish="frame_indigo_ink"] { border-color: color-mix(in srgb, var(--frame-ink) 85%, transparent); }
 .lc-stool-ring[data-finish="frame_weekpass_gold"] { border-color: color-mix(in srgb, var(--frame-gold) 90%, transparent); }
-.lc-fach:hover .lc-exhibit-stool { transform: translateY(-3px); }
-.lc-sets { flex: none; margin: 0; padding: 0 0 var(--space-4); list-style: none; border-top: 1px solid var(--ivory-16); }
+.lc-sets { flex: none; display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 @media (max-width: 900px) {
   .lc-vitrine--equip .lc-exhibit { width: 96px; height: 92px; }
-  .lc-vitrine--equip .lc-fach { min-height: 48px; }
+  /* Picture, name and capsule stand on one middle line. What a piece costs hangs under its name. */
+  .lc-vitrine--equip :is(.lc-exhibit-card, .lc-exhibit-stool, .lc-exhibit-object, .lc-exhibit-table) { top: 50%; }
+  .lc-vitrine--equip .lc-fach-text { padding: 0 var(--space-5) 0 var(--space-4); }
+  .lc-vitrine--equip .lc-fach-name { position: relative; flex: 1 1 0; }
+  .lc-vitrine--equip .lc-fach-price { position: absolute; left: 0; right: 0; top: 100%; }
+}
+@media (max-width: 360px) {
+  .lc-vitrine--equip .lc-exhibit { width: 80px; }
 }
 
 /* Atelier, round 2: object shelves (throws, badges, titles), floor, sticker tray editor */
 .lc-vitrine--small .lc-exhibit { height: clamp(96px, 14dvh, 128px); }
-.lc-vitrine--equip { grid-auto-rows: auto; }
-.lc-vitrine--equip .lc-fach:nth-child(4n + 1) { border-left: 0; }
-.lc-vitrine--equip .lc-fach:nth-child(n + 5) { border-top: 1px solid var(--lc-hair); }
 .lc-exhibit-object { position: absolute; left: 50%; top: 52%; height: 70%; aspect-ratio: 1; translate: -50% -50%; object-fit: contain; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5)); }
-.lc-fach:hover .lc-exhibit-object { transform: translateY(-3px); }
 .lc-exhibit-word { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--text-lead); font-weight: var(--weight-strong); color: var(--wood-hinoki); }
-.lc-exhibit-floor { position: absolute; inset: 14% 10%; width: 80%; height: 72%; object-fit: cover; border-radius: var(--radius-fine); filter: brightness(1.15); }
+.lc-exhibit-floor { position: absolute; inset: 14% 10%; width: 80%; height: 72%; object-fit: cover; border-radius: var(--radius-ui); filter: brightness(1.15); }
 .lc-exhibit-table { position: absolute; left: 50%; top: 52%; width: 82%; height: auto; translate: -50% -50%; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.55)); }
-.lc-fach:hover .lc-exhibit-table { transform: translateY(-3px); }
-.lc-emote-bar { flex: none; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); border-top: 1px solid var(--ivory-16); border-bottom: 1px solid var(--lc-hair); }
+@media (hover: hover) {
+  .lc-fach:hover :is(.lc-exhibit-stool, .lc-exhibit-object, .lc-exhibit-table) { transform: translateY(-3px); }
+}
+/* Sticker tray: a hollow with its eight places. The chosen one is a key of glass that glides there. */
+.lc-emote-bar { flex: none; position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 72px; padding: var(--space-2); border-radius: var(--radius-sheet); background: var(--glass-well); box-shadow: var(--shadow-glass-well); }
+.lc-emote-mark { position: absolute; top: var(--space-2); left: var(--space-2); width: calc((100% - 2 * var(--space-2)) / 8); height: calc(100% - 2 * var(--space-2)); border-radius: calc(var(--radius-sheet) - var(--space-2)); background: var(--glass-key); box-shadow: var(--shadow-glass-key); transform: translateX(calc(var(--pick) * 100%)); transition: transform var(--dur-slow) var(--ease-glide); pointer-events: none; }
 .lc-emote-slot {
   position: relative;
   display: grid;
   place-items: center;
-  min-height: 76px;
-  padding: var(--space-4) 0;
+  min-width: 0;
+  padding: 0;
   background: none;
   border: 0;
-  border-left: 1px solid var(--lc-hair);
-  border-radius: 0;
+  border-radius: calc(var(--radius-sheet) - var(--space-2));
   cursor: pointer;
 }
-.lc-emote-slot:first-child { border-left: 0; }
-.lc-emote-slot img { width: 52px; height: 52px; }
-.lc-emote-slot::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 2px;
-  background: var(--lc-washi);
-  transform: scaleX(0);
-  transition: transform var(--dur-slow) var(--lc-ease);
-}
-.lc-emote-slot.is-picked::after { transform: scaleX(1); }
-.lc-emote-key { position: absolute; left: 8px; top: 6px; font-size: var(--text-mini); color: var(--ink-muted); }
-.lc-emote-pool { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border-bottom: 1px solid var(--lc-hair); }
+.lc-emote-slot img { width: 48px; height: 48px; transition: transform var(--dur-press) var(--ease-glide); }
+.lc-emote-slot:active:not(.is-picked) { background: var(--glass-key-press); }
+.lc-emote-slot:active img { transform: scale(0.9); }
+.lc-emote-key { position: absolute; left: var(--space-5); top: var(--space-3); font-size: var(--text-mini); color: var(--washi-quiet); }
+.lc-emote-slot.is-picked .lc-emote-key { color: var(--washi-bright); }
+.lc-emote-pool { flex: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
 .lc-emote {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--space-odd-3);
+  gap: var(--space-2);
   min-height: 44px;
   padding: var(--space-6) var(--space-2) var(--space-5);
   background: none;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--radius-panel);
   color: inherit;
   cursor: pointer;
+  transition: background-color var(--dur-press) var(--ease-glide);
 }
-.lc-emote img { width: 44px; height: 44px; transition: transform var(--dur-base) var(--lc-ease); }
-.lc-emote:hover img { transform: translateY(-2px); }
+.lc-emote img { width: 44px; height: 44px; transition: transform var(--dur-press) var(--ease-glide); }
+@media (hover: hover) {
+  .lc-emote:hover:not(.is-locked) img { transform: translateY(-2px); }
+}
+.lc-emote:active:not(.is-locked) { background: var(--glass-key-press); }
+.lc-emote:active:not(.is-locked) img { transform: scale(0.9); }
+.lc-lobby :is(.lc-emote-slot, .lc-emote):focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 .lc-emote.is-in img { opacity: 0.42; }
 .lc-emote.is-locked { cursor: default; }
 .lc-emote.is-locked img { opacity: 0.72; filter: grayscale(0.4); }
-.lc-emote-name { font-size: var(--text-small); color: var(--ink-soft); text-align: center; }
-.lc-emote-price { font-size: var(--text-mini); color: var(--ink-secondary); white-space: nowrap; }
-.lc-emote-price s { margin-right: var(--space-odd-3); }
+.lc-emote-name { font-size: var(--text-small); color: var(--washi-soft); text-align: center; }
+.lc-emote-price { font-size: var(--text-mini); color: var(--washi-quiet); white-space: nowrap; }
 @media (max-width: 900px) {
-  .lc-vitrine--equip .lc-fach:nth-child(n + 5) { border-top: 0; }
   .lc-vitrine--small .lc-exhibit { width: 96px; height: 76px; }
   .lc-emote-bar { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .lc-emote-slot:nth-child(5) { border-left: 0; }
-  .lc-emote-slot:nth-child(n + 5) { border-top: 1px solid var(--lc-hair); }
+  .lc-emote-mark { width: calc((100% - 2 * var(--space-2)) / 4); height: calc((100% - 2 * var(--space-2)) / 2); transform: translate(calc(var(--pick-col) * 100%), calc(var(--pick-row) * 100%)); }
   .lc-emote-pool { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 360px) {
+  .lc-vitrine--small .lc-exhibit { width: 80px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-emote-mark { transition: none; }
 }
 .lc-exhibit-title { align-content: center; gap: var(--space-1); }
 .lc-exhibit-title-line { font-size: var(--text-mini); font-weight: var(--weight-text); color: color-mix(in srgb, var(--wood-hinoki) 78%, transparent); }
@@ -194,9 +198,8 @@
   gap: var(--space-8);
   min-height: 48px;
   padding: 0 var(--space-8);
-  border-bottom: 1px solid var(--lc-hair);
   font-size: var(--text-body);
-  color: var(--ink-mid);
+  color: var(--washi-soft);
 }
 .lc-set-row {
   display: grid;
@@ -205,49 +208,62 @@
   gap: var(--space-6);
   min-height: 56px;
   padding: var(--space-4) var(--space-8);
-  border-bottom: 1px solid var(--lc-hair-soft);
+  border-radius: var(--radius-panel);
   font-size: var(--text-body);
-  color: var(--ink-mid);
+  color: var(--washi-soft);
 }
+.lc-set-row.is-worn { background: var(--glass-chosen); }
 .lc-bundle-name { font-weight: var(--weight-strong); color: var(--washi-bright); }
-.lc-set-parts { font-size: var(--text-note); line-height: 1.45; color: var(--ink-secondary); }
+.lc-set-parts { font-size: var(--text-note); line-height: 1.45; color: var(--washi-quiet); }
 .lc-set-price { display: inline-flex; justify-content: flex-end; align-items: baseline; gap: var(--space-5); color: var(--rank-gold); white-space: nowrap; }
+/* A capsule of 36px whose tap target is 44px. Above the name's target, which covers the whole row. */
 .lc-set-wear {
+  position: relative;
+  z-index: 1;
   justify-self: end;
-  min-width: 120px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 88px;
   min-height: 36px;
-  padding: 0 var(--space-7);
-  border: 1px solid var(--ivory-22);
-  border-radius: var(--radius-fine);
-  background: none;
-  color: var(--washi-ivory);
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass-key);
+  box-shadow: var(--shadow-glass-key);
+  color: var(--washi-bright);
   font: inherit;
   font-size: var(--text-note);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   cursor: pointer;
-  transition: border-color var(--dur-base) var(--lc-ease), background var(--dur-base) var(--lc-ease);
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-set-wear:hover { border-color: color-mix(in srgb, var(--washi-ivory) 52%, transparent); background: var(--ivory-04); }
-.lc-set-wear:disabled { border-color: var(--ivory-11); color: color-mix(in srgb, var(--washi-ivory) 52%, transparent); cursor: default; background: none; }
+.lc-set-wear::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0; }
+.lc-set-wear:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.96); }
+.lc-set-wear:disabled { background: none; box-shadow: none; color: var(--washi-quiet); font-weight: var(--weight-text); cursor: default; }
+.lc-set-wear.is-worn:disabled { color: var(--washi-bright); font-weight: var(--weight-strong); }
+.lc-lobby .lc-set-wear:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .lc-season-note {
   flex: none;
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
   gap: var(--space-6);
-  margin: var(--space-odd-18) 0 var(--space-odd-26);
+  margin: var(--space-9) 0 var(--space-10);
   padding: 0 var(--space-8);
   font-size: var(--text-note);
   line-height: 1.5;
-  color: var(--ink-secondary);
+  color: var(--washi-quiet);
 }
-.lc-season-name { font-weight: var(--weight-strong); color: var(--ink-soft); }
+.lc-season-name { font-weight: var(--weight-strong); color: var(--washi-soft); }
 @media (max-width: 900px) {
-  .lc-set-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-2); padding: var(--space-5) var(--space-4); }
+  .lc-set-row { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-2); padding: var(--space-5); }
   .lc-set-parts { grid-column: 1 / -1; grid-row: 2; }
   .lc-set-price { grid-column: 1; justify-content: flex-start; }
-  .lc-set-wear { grid-column: 2; grid-row: 1 / span 1; min-height: 44px; }
-  .lc-switch-row, .lc-suit-colors { padding: 0 var(--space-4); }
-  .lc-season-note { grid-template-columns: 1fr; row-gap: var(--space-2); padding: 0 var(--space-4); }
+  .lc-set-wear { grid-column: 2; grid-row: 1 / span 1; }
+  .lc-switch-row, .lc-suit-colors { padding: 0 var(--space-5); }
+  .lc-season-note { grid-template-columns: 1fr; row-gap: var(--space-2); padding: 0 var(--space-5); }
 }
 
 /* Atelier try-on entry points: a set row and a catalog row open the try-on (AtelierTryOn.tsx). The name is the
@@ -264,7 +280,10 @@
   cursor: pointer;
 }
 .lc-row-open::after { content: ''; position: absolute; inset: 0; }
-.lc-row-open:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
-.lc-set-wear { position: relative; z-index: 1; }
-.lc-set-row.is-tappable { position: relative; cursor: pointer; transition: background var(--dur-base) var(--lc-ease); }
-.lc-set-row.is-tappable:hover { background: var(--ivory-04); }
+.lc-lobby .lc-row-open:focus-visible { outline: none; }
+.lc-lobby .lc-row-open:focus-visible::after { border-radius: var(--radius-panel); outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.lc-set-row.is-tappable { position: relative; cursor: pointer; transition: background-color var(--dur-press) var(--ease-glide); }
+@media (hover: hover) {
+  .lc-set-row.is-tappable:not(.is-worn):hover { background: var(--wash-1); }
+}
+.lc-set-row.is-tappable:has(.lc-row-open:active) { background: var(--glass-key-press); }

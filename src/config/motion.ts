@@ -68,3 +68,9 @@ export const DRAWER = {
   animate: { x: 0, transition: glide(DUR.sheet) },
   exit: { x: '100%', transition: GO },
 };
+/** A large pane of glass that floats over the lobby: it rises the last bit into its place and sinks back. */
+export const PANE = {
+  initial: { opacity: 0, y: 32 },
+  animate: { opacity: 1, y: 0, transition: glide(DUR.sheet) },
+  exit: { opacity: 0, y: 24, transition: GO },
+};

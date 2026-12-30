@@ -310,7 +310,8 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     }
     expect(html).not.toContain('<s>');
     expect(html).toContain('role="radiogroup"');
-    expect(html).not.toContain('<svg');
+    // Exhibits are pictures; the only drawn sign is the check beside "Getragen".
+    expect(html.replace(/<span class="lc-fach-status is-worn"><svg/g, '<span')).not.toContain('<svg');
   });
 
   it('stages decks only from real card backs that exist in public/assets', () => {

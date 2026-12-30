@@ -10,9 +10,9 @@ const SETTLED_MS = 250;
 /**
  * Stands a small window beside what was tapped and off everything in `keepClear`, whatever size its contents take. A tap
  * beside it closes it and still does what it was meant for; so does a window that changes its size. `opener`: things
- * whose tap opens and closes the window themselves.
+ * whose tap opens and closes the window themselves. `open`: false while it is on its way out, then it listens to nothing.
  */
-export function useWindowPlace(panel: RefObject<HTMLElement | null>, anchor: Box, keepClear: KeepClear, opener: string, onClose: () => void): { left: number; top: number } | null {
+export function useWindowPlace(panel: RefObject<HTMLElement | null>, anchor: Box, keepClear: KeepClear, opener: string, onClose: () => void, open = true): { left: number; top: number } | null {
   const [at, setAt] = useState<{ left: number; top: number } | null>(null);
   const place = useEffectEvent(() => {
     const el = panel.current;
@@ -31,6 +31,7 @@ export function useWindowPlace(panel: RefObject<HTMLElement | null>, anchor: Box
     setAt({ left: spot.left / zoom, top: spot.top / zoom });
   });
   useLayoutEffect(() => {
+    if (!open) return;
     place();
     const watch = new ResizeObserver(() => place());
     if (panel.current) watch.observe(panel.current);
@@ -39,9 +40,10 @@ export function useWindowPlace(panel: RefObject<HTMLElement | null>, anchor: Box
       watch.disconnect();
       window.removeEventListener('resize', onClose);
     };
-  }, [panel, onClose]);
+  }, [panel, onClose, open]);
 
   useEffect(() => {
+    if (!open) return;
     const since = performance.now();
     const onDown = (e: PointerEvent) => {
       if (!(e.target instanceof Element) || panel.current?.contains(e.target) || e.target.closest(opener)) return;
@@ -49,6 +51,6 @@ export function useWindowPlace(panel: RefObject<HTMLElement | null>, anchor: Box
     };
     document.addEventListener('pointerdown', onDown, true);
     return () => document.removeEventListener('pointerdown', onDown, true);
-  }, [panel, opener, onClose]);
+  }, [panel, opener, onClose, open]);
   return at;
 }

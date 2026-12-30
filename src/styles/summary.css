@@ -46,8 +46,9 @@
 .lc-result-league-name { font-size: var(--text-body); font-weight: var(--weight-strong); color: var(--lc-text-2); }
 .lc-result-league-line .lc-num { font-size: var(--text-body); font-weight: var(--weight-text); color: var(--washi-ivory); }
 .lc-result-league-line .lc-qty-unit { font-size: var(--text-mini); color: var(--ink-secondary); }
-.lc-result-track { height: 4px; background: var(--ivory-11); overflow: hidden; }
-.lc-result-fill { display: block; height: 100%; }
+.lc-result-track { height: 4px; border-radius: var(--radius-round); background: var(--ivory-11); overflow: hidden; isolation: isolate; }
+/* Slides in from the left (--frac): its right end stays round at every length. */
+.lc-result-fill { display: block; height: 100%; border-radius: inherit; transform: translateX(calc((var(--frac) - 1) * 100%)); }
 /* Reserved line: slides in only after the progress line has stopped. */
 .lc-result-next {
   min-height: 24px;
@@ -74,26 +75,20 @@
 .lc-result-note { display: flex; align-items: flex-start; justify-content: center; gap: var(--space-4); margin: var(--space-odd-22) 0 0; font-size: var(--text-small); line-height: 1.45; color: var(--signal-loss-soft); }
 .lc-result-note + .lc-result-note { margin-top: var(--space-4); }
 .lc-result-note.is-lock .kc-line-icon { flex: none; margin-top: var(--space-1); color: var(--signal-loss); }
-.lc-result-continue { min-width: 190px; height: 44px; margin-top: var(--space-odd-36); }
+.lc-result-continue { min-width: 190px; height: var(--size-row); margin-top: var(--space-odd-36); }
 .lc-result:focus { outline: none; }
-.lc-result .lc-result-continue:focus-visible { outline-offset: 3px; }
+.lc-result .lc-result-continue:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 3px; }
 
 @media (max-width: 420px) {
   .lc-result-strip dd { font-size: var(--text-field); }
 }
 /* Phone upright: the way on stands at the foot, exactly where "Platz nehmen" stands. */
 @media (max-width: 767px) and (orientation: portrait) {
-  .lc-result { padding-inline: var(--space-8); padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px)); }
+  .lc-result { padding-inline: var(--space-9); }
   .lc-result-column { min-height: 100%; margin: 0; }
   .lc-result-context { margin-top: auto; }
   .lc-result-column::after { content: ''; order: 1; margin-top: auto; }
-  .lc-result-continue {
-    order: 2;
-    width: 100%;
-    height: 48px;
-    border-bottom-left-radius: max(var(--radius-panel), var(--radius-foot));
-    border-bottom-right-radius: max(var(--radius-panel), var(--radius-foot));
-  }
+  .lc-result-continue { order: 2; width: 100%; height: var(--size-main); }
 }
 /* Phone on its side: the emblem and the big figure on the left, league, figures and the way on to their right. */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -118,8 +113,6 @@
   .lc-stool,
   .lc-card,
   .lc-card-flip,
-  .lc-tier::before,
-  .lc-fach::before,
   .lc-exhibit > *,
   .lc-result-next { transition: none; }
   .lc-felt-blinds,

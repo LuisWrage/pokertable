@@ -40,7 +40,7 @@ function bannerFor(state: PublicTableState, mySeatIndex: number | null, showPaus
     const { seatIndex, playerId } = state.dealChoice;
     const dealer = state.seats[seatIndex];
     if (dealer?.playerId !== playerId) return null;
-    if (seatIndex === mySeatIndex) return { key: 'hero-deal', parts: ['Gibst du 2 oder 3 Karten?'], tone: 'hero' };
+    if (seatIndex === mySeatIndex) return { key: 'hero-deal', parts: ['Gibst du 2 oder 3 Karten?'], tone: 'quiet' };
     return { key: `opp-deal-${playerId}`, parts: [dealer.name, ' wählt 2 oder 3 Karten'], tone: 'quiet' };
   }
   if (state.discard && !state.isPaused) {
@@ -104,7 +104,9 @@ export default function TurnBanner({ state, mySeatIndex, lost, showPause = false
           </motion.div>
         )}
       </AnimatePresence>
-      {b?.tone === 'result' && challengeSteps?.handId === state.handId && challengeSteps.steps.length > 0 && <ChallengeNote steps={challengeSteps.steps} />}
+      <AnimatePresence>
+        {b?.tone === 'result' && challengeSteps?.handId === state.handId && challengeSteps.steps.length > 0 && <ChallengeNote key="challenge" steps={challengeSteps.steps} />}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useState, type ReactNode } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { recapOf } from '../../evening/recap';
 import type { RoomConnection } from '../../hooks/useRoomConnection';
 import type { Navigate } from '../../hooks/useRoute';
@@ -71,15 +72,19 @@ export function useEvening(conn: RoomConnection, navigate: Navigate, toLobby: ()
       if (mySeatIndex !== null) leaveSeat();
     },
     recap: who && recap && <EveningRecap recap={recap} me={who} next={next} over={over} tournament={!!state.tournament} onNext={onNext} onLobby={toLobby} />,
-    notice: !who && next && played && stayed !== next.code && (
-      <Plate text={`${next.name} hat die nächste Runde eröffnet`} qa="evening-notice" onGone={() => setStayed(next.code)}>
-        <button type="button" className="friend-btn" data-qa="evening-follow" onClick={() => goTo(next.code)}>
-          Mitkommen
-        </button>
-        <button type="button" className="friend-btn is-quiet" onClick={() => setStayed(next.code)}>
-          Hier bleiben
-        </button>
-      </Plate>
+    notice: (
+      <AnimatePresence>
+        {!who && next && played && stayed !== next.code && (
+          <Plate key={next.code} text={`${next.name} hat die nächste Runde eröffnet`} qa="evening-notice" onGone={() => setStayed(next.code)}>
+            <button type="button" className="friend-btn" data-qa="evening-follow" onClick={() => goTo(next.code)}>
+              Mitkommen
+            </button>
+            <button type="button" className="friend-btn is-quiet" onClick={() => setStayed(next.code)}>
+              Hier bleiben
+            </button>
+          </Plate>
+        )}
+      </AnimatePresence>
     ),
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import {
   calculateRatholingMinBuyIn,
   DAILY_RELOAD_AMOUNT,
@@ -23,6 +23,7 @@ import { feel } from '../../utils/feel';
 import { radioKeys } from '../../utils/radioKeys';
 import Qty from '../lobby/Qty';
 import type { CompetitivePreview } from '../lobby/stageScene';
+import GlideMark from '../ui/GlideMark';
 import { Emblem, LineIcon } from './CompIcon';
 import { fmtClock, fmtFactor, fmtInt, fmtLongClock } from '../../../shared/utils/format';
 
@@ -53,6 +54,15 @@ const MATCH_TROUBLE: Partial<Record<SearchPhase, string>> = {
   failed: 'Keine Antwort von der Tischsuche. Bitte noch einmal.',
 };
 
+/** A phone held upright and a narrow window: there the four stakes are one rail, elsewhere a list (lobbyMenu.css). */
+const RAIL = '(max-width: 767px) and (orientation: portrait), (max-width: 767px) and (min-height: 521px)';
+const isRail = () => window.matchMedia(RAIL).matches;
+function watchRail(changed: () => void): () => void {
+  const media = window.matchMedia(RAIL);
+  media.addEventListener('change', changed);
+  return () => media.removeEventListener('change', changed);
+}
+
 /** Why a tier cannot be played right now, or null when it is open. */
 export function tierLockReason(tier: CompetitiveTier, rp: number, bankroll: number, minBuyIn: number): 'rp' | 'bankroll' | null {
   if (rp < tier.unlockRp) return 'rp';
@@ -71,6 +81,8 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
   const [hovered, setHovered] = useState<TierId | null>(null);
   const [buyIn, setBuyIn] = useState(0);
   const [refusal, setRefusal] = useState(readRefusal);
+  const rail = useSyncExternalStore(watchRail, isRail, () => false);
+  const mainButton = useRef<HTMLButtonElement>(null);
   const now = useNowUntil(active ? lastProfileDeadline(profile) : 0);
 
   const locked = isCompetitiveLocked(profile, now);
@@ -87,6 +99,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
 
   // New chips are offered only where nothing else is in the way.
   const refill = useChipRefill(tier, profile, active && blocked === 'bankroll' && !locked && !leftTable, now);
+  const buying = refill.offer?.kind === 'paid';
 
   // Keep the chosen buy-in inside the live range (ratholing floor can expire, bankroll can change).
   // A tier that is only previewed (locked) leaves the chosen buy-in alone.
@@ -176,8 +189,9 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
 
   return (
     <section className="lc-dock lc-dock--competitive" data-qa="competitive-lobby" aria-label="Competitive">
-      {/* Left: the four stakes as a plain type list. No boxes; the chosen one is marked by a thicker piece of its line. */}
-      <div className="lc-tiers" role="radiogroup" aria-label="Stufe" onKeyDown={radioKeys}>
+      {/* The four stakes: a list with hairlines beside the rest, one rail above it on a narrow screen. */}
+      <div className={`lc-tiers${rail ? ' rail' : ''}`} role="radiogroup" aria-label="Stufe" onKeyDown={radioKeys}>
+        {rail && <GlideMark at={`${tier.id} ${active}`} />}
         {COMPETITIVE_TIERS.map((t) => {
           const reason = tierLockReason(t, profile.rp, profile.bankroll, minFor(t));
           const isActive = t.id === tier.id;
@@ -231,7 +245,7 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             <span className="lc-num">{COMPETITIVE_MAX_SEATS}</span>-Max, <span className="lc-num">{tier.requiredActiveHands}</span> Pflicht-Hände,{' '}
             <span className="lc-num">{fmtFactor(rates.rpMultiplier)}</span> RP
           </p>
-          <p className="lc-hero-note" data-qa="hero-note">
+          <p className={`lc-hero-note${buying ? ' is-refill' : ''}`} data-qa="hero-note">
             {locked ? (
               <span className="lc-context-note is-alert" role="status" data-qa="competitive-lock">
                 Du bist kurz gesperrt. Casual geht weiter.
@@ -239,6 +253,10 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             ) : blocked === 'rp' ? (
               <span className="lc-context-note" data-qa="tier-locked-note">
                 Dir fehlen noch <span className="lc-num">{fmtInt(tier.unlockRp - profile.rp)}</span> RP.
+              </span>
+            ) : buying && refill.line ? (
+              <span className="lc-context-note is-asked" role="status" data-qa="refill-line">
+                {refill.line}
               </span>
             ) : refill.offer?.kind === 'paid' ? (
               <span className="lc-context-note" data-qa="refill-note">
@@ -285,16 +303,11 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             </p>
           )
         )}
-        {refill.line && (
+        {refill.line && !buying && (
           <div className="lc-match" data-qa="refill-line">
             <p className="lc-match-status is-open" role="status">
               {refill.line}
             </p>
-            {refill.cancel && (
-              <button type="button" className="lc-text-btn" data-qa="refill-cancel" onClick={refill.cancel}>
-                Abbrechen
-              </button>
-            )}
           </div>
         )}
         {(market.offered || matchTrouble) && !leftTable && !blocked && !locked && (
@@ -347,15 +360,34 @@ export default function CompetitiveLobby({ navigate, active, profile, name, onNe
             <Qty className="lc-buyin-value" numClassName="lc-buyin-number" value={fmtInt(shownValue)} unit="Chips" qa="buyin-value" />
             <BuyInScale min={rangeMin} max={rangeMax} step={tier.bigBlind} value={shownValue} onChange={setBuyIn} disabled={!!blocked || !!leftTable} />
           </div>
-          <button
-            type="button"
-            className={`lc-cta${(blocked || locked || leftTable) && !comeBack && !refill.run ? ' is-quiet' : ''}`}
-            data-qa="competitive-start"
-            disabled={!comeBack && !refill.run && (!canStart || market.searching || retrySeconds > 0)}
-            onClick={comeBack ?? refill.run ?? start}
-          >
-            {retrySeconds > 0 && !leftTable ? `Bitte warte ${retrySeconds} s` : cta}
-          </button>
+          <div className="lc-hero-actions">
+            {(refill.cancel || refill.busy) && (
+              <button
+                type="button"
+                className="lc-ghost"
+                data-qa="refill-cancel"
+                disabled={refill.busy}
+                onClick={() => {
+                  refill.cancel?.();
+                  // This button leaves with the question: the focus goes back to the one that asked.
+                  mainButton.current?.focus({ preventScroll: true });
+                }}
+              >
+                Abbrechen
+              </button>
+            )}
+            <button
+              ref={mainButton}
+              type="button"
+              className={`lc-cta${(blocked || locked || leftTable) && !comeBack && !refill.run ? ' is-quiet' : ''}`}
+              data-qa="competitive-start"
+              aria-busy={refill.busy || undefined}
+              disabled={!comeBack && !refill.run && (!canStart || market.searching || retrySeconds > 0)}
+              onClick={comeBack ?? refill.run ?? start}
+            >
+              {retrySeconds > 0 && !leftTable ? `Bitte warte ${retrySeconds} s` : cta}
+            </button>
+          </div>
         </div>
 
       </div>

@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion, useIsPresent } from 'framer-motion';
 import { CARD_BACK_SRC, STONE_SRC } from '../../../shared/config/assets';
 import {
   BACKGROUND_SRC,
@@ -11,9 +12,11 @@ import {
   tableArt,
   type CosmeticLoadout,
 } from '../../../shared/cosmetics/loadout';
+import { FADE, PANE } from '../../config/motion';
 import { useDialog } from '../../hooks/useDialog';
 import { feel } from '../../utils/feel';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
+import HudIcon from '../hud/HudIcon';
 import ChipStack from '../table/ChipStack';
 import WinMoment from '../table/WinMoment';
 
@@ -48,7 +51,7 @@ export interface TryOnSpec {
 }
 
 /**
- * Atelier try-on: a tap on any piece or set opens this panel (side panel on wide screens, bottom sheet on phones).
+ * Atelier try-on: a tap on any piece or set opens this pane of glass (at the right on wide screens, at the foot on phones).
  * The stage shows the own seat as it stands at the table: floor, the table rail, two hole cards, the chip stack and a
  * bet, the stool with rim, frame, badge, title and name. Win moment and throw play on open and again on a tap on the stage.
  * Looking is allowed for every piece, locked ones too; wearing stays with the action button.
@@ -61,29 +64,41 @@ export default function AtelierTryOn({ spec, onClose }: { spec: TryOnSpec | null
   // One dialog for as long as it is open: another piece inside it does not move the focus.
   useDialog(panel, spec !== null, onClose);
 
-  if (!spec || typeof document === 'undefined') return null;
+  if (typeof document === 'undefined') return null;
   // A portal: the lobby sheets may carry transforms, which would pin a fixed panel to them instead of the window.
   return createPortal(
+    <AnimatePresence>
+      {spec && <Pane key="tryon" spec={spec} panel={panel} play={play} onReplay={() => setPlay((n) => n + 1)} onClose={onClose} />}
+    </AnimatePresence>,
+    document.body,
+  );
+}
+
+function Pane({ spec, panel, play, onReplay, onClose }: {
+  spec: TryOnSpec;
+  panel: RefObject<HTMLElement | null>;
+  play: number;
+  onReplay: () => void;
+  onClose: () => void;
+}) {
+  /** False while it goes: then nothing on it answers a finger any more. */
+  const present = useIsPresent();
+  const pointerEvents = present ? undefined : 'none';
+  return (
     <>
-      <div className="lc-try-scrim" onClick={onClose} aria-hidden />
-      <aside className="lc-try" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Anprobe: ${spec.title}`} data-qa="tryon">
+      <motion.div className="lc-try-scrim" {...FADE} style={{ pointerEvents }} onClick={onClose} aria-hidden />
+      <motion.aside className="lc-try" {...PANE} style={{ pointerEvents }} ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Anprobe: ${spec.title}`} data-qa="tryon">
         <header className="lc-try-head">
           <div>
             <p className="lc-try-kicker">{spec.kicker}</p>
             <h3 className="lc-try-title">{spec.title}</h3>
           </div>
-          <button type="button" className="lc-try-close" onClick={onClose} data-qa="tryon-close">
-            Schließen
+          <button type="button" className="lc-try-close" aria-label="Schließen" onClick={onClose} data-qa="tryon-close">
+            <HudIcon name="close" size={18} stroke={1.6} />
           </button>
         </header>
         <div className="lc-try-body">
-          <TryOnStage
-            look={spec.look}
-            playWin={spec.playWin}
-            playThrow={spec.playThrow}
-            play={play}
-            onReplay={() => setPlay((n) => n + 1)}
-          />
+          <TryOnStage look={spec.look} playWin={spec.playWin} playThrow={spec.playThrow} play={play} onReplay={onReplay} />
           {(spec.playWin || spec.playThrow) && <p className="lc-try-hint">Tipp auf das Bild, dann siehst du es noch einmal.</p>}
           {spec.price && <div className="lc-try-price">{spec.price}</div>}
           {spec.note && <p className="lc-try-note">{spec.note}</p>}
@@ -113,9 +128,8 @@ export default function AtelierTryOn({ spec, onClose }: { spec: TryOnSpec | null
             {spec.action.label}
           </button>
         </footer>
-      </aside>
-    </>,
-    document.body,
+      </motion.aside>
+    </>
   );
 }
 
@@ -130,10 +144,18 @@ function TryOnStage({ look, playWin, playThrow, play, onReplay }: {
   const floor = look.background ? BACKGROUND_SRC[look.background] : STONE_SRC;
   const art = THROW_ART[look.throw ?? 'tomato'];
   const title = look.title ? catalogItem(look.title)?.nameDe : undefined;
+  const playable = playWin || playThrow;
   return (
     <div
-      className="lc-try-stage"
+      className={`lc-try-stage${playable ? ' is-playable' : ''}`}
       onClick={onReplay}
+      // What plays on a tap also plays from the keyboard.
+      tabIndex={playable ? 0 : undefined}
+      onKeyDown={(e) => {
+        if (!playable || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        onReplay();
+      }}
       role="img"
       aria-label="Vorschau am eigenen Platz"
       data-qa="tryon-stage"

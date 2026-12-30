@@ -337,9 +337,8 @@
 
 /* ---------- Bottom sheets (menu / ledger, ranking, host) ---------- */
 .is-sheet .hud-drawer-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-.is-sheet .hud-drawer-head .hud-btn { min-height: 36px; }
 .is-sheet .hud-btn { min-height: 44px; }
-.m-ios-hint { margin: var(--space-9) 0 var(--space-2); font-size: var(--text-small); color: var(--ink-muted); text-align: center; }
+.m-ios-hint { margin: var(--space-9) 0 var(--space-2); font-size: var(--text-small); color: var(--washi-quiet); text-align: center; }
 .m-ranking { list-style: none; margin: 0; padding: 0 0 var(--space-3); }
 .m-ranking li {
   position: relative;
@@ -351,11 +350,12 @@
   border-bottom: 1px solid var(--wash-2);
   font-size: var(--text-body);
 }
-.m-ranking li.is-me { color: var(--white); font-weight: var(--weight-strong); }
-.m-ranking-pos { width: 24px; font-family: var(--font-figure); color: var(--ink-secondary); }
+/* The plate reaches past the line of type, so the numbers stay under each other. */
+.m-ranking li.is-me { margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); border-bottom-color: transparent; border-radius: var(--radius-panel); background: var(--glass-chosen); color: var(--white); font-weight: var(--weight-strong); }
+.m-ranking-pos { width: 24px; font-family: var(--font-figure); color: var(--washi-quiet); }
 .m-ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-ranking-stack { font-family: var(--font-figure); font-variant-numeric: tabular-nums; font-weight: var(--weight-strong); color: var(--hinoki-pale); }
-.m-ranking-empty { color: var(--ink-muted); }
+.m-ranking-empty { color: var(--washi-quiet); }
 
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage.is-portrait .m-opp-cards,

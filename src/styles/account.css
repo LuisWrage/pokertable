@@ -1,7 +1,7 @@
 /* Konto: signing in, name, deleting. */
 
 /* ============================================================================ Konto (account) reading view */
-/* Same law as Rangliste / Shop: type and 1px hairlines in front of the dimmed room, no card, no box. */
+/* Words stand free in front of the dimmed room. What is operated shares one plate sunk into it. */
 /* The left edge of the other pages, lines as long as one can read. */
 /* A little wider than its words on both sides, so no focus ring is cut. */
 .lc-account { width: calc(min(820px, 100%) + 12px); padding-inline: var(--space-3); }
@@ -19,49 +19,87 @@
   justify-content: center;
   gap: var(--space-6);
   width: 240px;
-  height: 46px;
+  height: var(--size-row);
   padding: 0 var(--space-8);
   border: 1px solid transparent;
-  border-radius: var(--radius-tag);
+  border-radius: var(--radius-round);
+  box-shadow: var(--shadow-glass-key);
   font-family: var(--font-ui);
   font-size: var(--text-lead);
   font-weight: var(--weight-strong);
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
+  touch-action: manipulation;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
 .lc-signin.is-google { background: var(--white); border-color: #747775; color: #1F1F1F; }
-.lc-signin.is-google:hover { background: #F2F2F2; }
 .lc-signin.is-apple { background: var(--white); color: #000000; }
-.lc-signin.is-apple:hover { background: #F2F2F2; }
 .lc-signin.is-discord { background: #5865F2; color: var(--white); }
-.lc-signin.is-discord:hover { background: #4752C4; }
-.lc-signin:active { transform: translateY(1px); }
-.lc-signin:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: 3px; }
+@media (hover: hover) {
+  .lc-signin.is-google:hover { background: #F2F2F2; }
+  .lc-signin.is-apple:hover { background: #F2F2F2; }
+  .lc-signin.is-discord:hover { background: #4752C4; }
+}
+.lc-signin.is-google:active { background: #E6E6E6; }
+.lc-signin.is-apple:active { background: #E6E6E6; }
+.lc-signin.is-discord:active { background: #3C45A5; }
+.lc-signin:active { transform: scale(0.975); }
+.lc-signin:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 3px; }
 .lc-signin-mark { flex: none; width: 20px; height: 20px; }
-.lc-account-fine { margin: 0; padding-top: var(--space-8); border-top: 1px solid var(--ivory-11); font-size: var(--text-small); line-height: 1.45; color: var(--ink-muted); }
-.lc-account-fine.is-plain { border-top: 0; }
-.lc-account-privacy { padding-block: var(--space-odd-15); color: var(--ink-mid); text-underline-offset: 3px; } /* 44px to hit */
-.lc-account-rows { display: flex; flex-direction: column; border-top: 1px solid var(--ivory-11); }
-.lc-account-row {
+.lc-account-fine { margin: 0; font-size: var(--text-small); line-height: 1.45; color: var(--washi-quiet); }
+/* A quiet deed on a line of its own, 44px to hit; its words stand at the edge of the text. */
+.lc-account-privacy {
   display: flex;
   align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  margin-left: calc(-1 * var(--space-6));
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-round);
+  color: var(--washi-bright);
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
+}
+@media (hover: hover) {
+  .lc-account-privacy:hover { background: var(--glass-key-off); }
+}
+.lc-account-privacy:active { background: var(--glass-key-press); transform: scale(0.97); }
+.lc-account-privacy:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+
+/* One plate for the lines of one topic. */
+.lc-account-rows,
+.lc-account-switches { border-radius: var(--radius-panel); background: var(--glass-well); }
+.lc-account-rows { display: flex; flex-direction: column; }
+.lc-account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  gap: var(--space-8);
-  min-height: 64px;
-  border-bottom: 1px solid var(--lc-hair-soft);
-  color: var(--ink-mid);
+  gap: var(--space-4) var(--space-8);
+  min-height: 60px;
+  padding: var(--space-4) var(--space-8);
+  color: var(--washi-soft);
   font-size: var(--text-body);
 }
-.lc-account-confirm { display: inline-flex; gap: var(--space-5); }
-.lc-ghost.is-danger { border-color: color-mix(in srgb, var(--signal-loss) 55%, transparent); color: var(--signal-loss-soft); }
-.lc-ghost.is-danger:hover { border-color: var(--signal-loss); }
-.lc-ghost:disabled { opacity: 0.5; cursor: default; }
+.lc-account-row + .lc-account-row { border-top: 1px solid var(--line); }
+/* The deed of a line is a capsule, what answers a finger reaches over its edge. */
+.lc-account-row .lc-ghost { position: relative; min-width: 112px; height: 36px; padding: 0 var(--space-7); font-size: var(--text-note); }
+.lc-account-row .lc-ghost::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0; }
+.lc-account-confirm { display: inline-flex; gap: var(--space-4); margin-left: auto; }
+.lc-account .lc-ghost:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
+.lc-ghost.is-danger { background-color: var(--accent-vermilion); background-image: var(--glass-sheen); color: var(--white); }
+@media (hover: hover) {
+  .lc-ghost.is-danger:hover:not(:disabled) { background-color: var(--accent-vermilion-hover); background-image: var(--glass-sheen); }
+}
+.lc-ghost.is-danger:active:not(:disabled) { background-color: color-mix(in srgb, var(--accent-vermilion) 80%, var(--shade)); }
+.lc-ghost.is-danger:disabled { opacity: 0.55; }
 /* The account word beside the name: plain small type, no pill. */
 .lc-account-link {
   margin-left: calc(var(--group-gap) - var(--pair-gap));
-  padding: var(--space-odd-1) 0;
+  padding: var(--space-1) 0;
   background: none;
   border: 0;
   border-radius: 0;
@@ -77,13 +115,11 @@
 }
 .lc-account-link:hover, .lc-account-link.is-active { color: var(--washi-bright); text-decoration-color: var(--ivory-36); }
 @media (max-width: 900px) {
-  .lc-account-row { flex-wrap: wrap; padding: var(--space-5) 0; }
-  .lc-account-row .lc-ghost { min-width: 136px; min-height: 44px; }
   /* The distance to the numbers belongs to its 44px target. */
   .lc-account-link { min-width: 44px; min-height: 44px; margin-left: 0; padding-left: calc(var(--group-gap) - var(--pair-gap)); text-align: right; }
 }
 @media (max-width: 599px) {
-  .lc-signin { width: 100%; height: 48px; }
+  .lc-signin { width: 100%; }
   /* The account word needs the wordmark's room: the emblem alone stands for the club, the numbers stay clear. */
   .lc-top:has(.lc-account-link) :is(.lc-brand-name, .lc-identity-rank) { display: none; }
 }
@@ -101,7 +137,9 @@
 }
 
 /* Notifications of this device: one line per kind. */
-.lc-account-push { padding: var(--space-8) 0 var(--space-10); }
-.lc-account-push h3 { margin: 0 0 var(--space-2); font-size: var(--text-lead); font-weight: var(--weight-strong); color: var(--washi-bright); }
-.lc-account-push p { margin: 0 0 var(--space-4); font-size: var(--text-note); line-height: 1.45; color: var(--ink-secondary); text-wrap: pretty; }
-.lc-account-push .kyoto-switch-row { min-height: 60px; padding: var(--space-4) 0; border-width: 1px 0 0; border-color: var(--lc-hair-soft); border-radius: 0; background: none; }
+.lc-account-push { padding: var(--space-4) 0 var(--space-9); }
+.lc-account-push h3 { margin: 0 0 var(--space-2); font-size: var(--text-field); font-weight: var(--weight-title); color: var(--washi-bright); }
+.lc-account-push p { margin: 0 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--washi-soft); text-wrap: pretty; }
+.lc-account-switches { overflow: hidden; }
+.lc-account-switches .kyoto-switch-row { min-height: 60px; padding: var(--space-4) var(--space-8); border: 0; border-radius: 0; background: none; }
+.lc-account-switches .kyoto-switch-row + .kyoto-switch-row { border-top: 1px solid var(--line); }

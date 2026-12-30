@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import ErrorBoundary from './components/common/ErrorBoundary';
 import LinkQuestion from './components/common/LinkQuestion';
 import RoomGate from './components/hud/RoomGate';
@@ -49,7 +50,9 @@ export default function App() {
       ) : (
         <Lobby navigate={navigate} />
       )}
-      {link.asked && atTable && <LinkQuestion toTable={link.asked.name === 'room'} onGo={link.go} onStay={link.stay} />}
+      <AnimatePresence>
+        {link.asked && atTable && <LinkQuestion key="link-question" toTable={link.asked.name === 'room'} onGo={link.go} onStay={link.stay} />}
+      </AnimatePresence>
     </ErrorBoundary>
   );
 }

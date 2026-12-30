@@ -3,4 +3,4 @@
 .tournament-status b { font-family: var(--font-figure); font-weight: var(--weight-text); font-variant-numeric: tabular-nums; }
 .hud-waiting.is-result { display: flex; flex-direction: column; align-items: center; gap: var(--space-5); }
 .hud-waiting.is-result p { font-weight: var(--weight-strong); color: var(--washi-bright); }
-.kd-ledger td.kd-ledger-open { font-family: var(--font-ui); font-size: var(--text-note); color: var(--ink-muted); }
+.kd-ledger td.kd-ledger-open { font-family: var(--font-ui); font-size: var(--text-note); color: var(--washi-quiet); }

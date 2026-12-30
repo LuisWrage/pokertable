@@ -49,7 +49,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
         </p>
         <label className="hud-label">
           <span>Dein Name</span>
-          <input className="hud-field" autoFocus autoComplete="nickname" enterKeyHint="go" maxLength={16} value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Lena" />
+          <input className="hud-field" autoFocus autoComplete="nickname" autoCapitalize="words" autoCorrect="off" enterKeyHint="go" aria-invalid={!!problem} maxLength={16} value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Lena" />
         </label>
         {problem && <p className="hud-error" role="alert">{problem} Wähle einen anderen Namen.</p>}
         <div className="hud-btn-row">

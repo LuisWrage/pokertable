@@ -16,6 +16,7 @@
 }
 /* A question from outside the table comes over whatever window is open there. */
 .hud-modal-scrim.is-on-top { z-index: var(--layer-alarm); }
+/* A window of glass; its buttons and fields come from hud.css. */
 .hud-modal {
   max-height: 100%;
   overflow-y: auto;
@@ -24,20 +25,19 @@
   width: min(380px, 100%);
   display: grid;
   gap: var(--space-7);
-  padding: var(--space-odd-22);
-  background: var(--surface-0);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-float);
+  padding: var(--space-9);
+  border-radius: var(--radius-window);
+  background: var(--glass-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-bright);
 }
-.hud-modal-title { margin: 0; font-family: var(--font-ui); font-weight: var(--weight-title); font-size: var(--text-title); line-height: 26px; letter-spacing: var(--track-title); }
-/* Two answers side by side, the light one goes on. While it cannot, it is the same button in the shade. */
-.hud-modal .hud-btn-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-.hud-modal .hud-btn { padding: 0 var(--space-4); }
-.hud-modal .hud-btn--call { border-color: transparent; background: var(--ink-bright); color: var(--surface-sheet); }
-.hud-modal .hud-btn--call:hover:not(:disabled) { background: var(--white); }
-.hud-modal .hud-btn--call:disabled { background: color-mix(in srgb, var(--ink-bright) 55%, var(--surface-0)); }
-.hud-modal .hud-btn--quiet { border-color: var(--line-strong); color: var(--ink-soft); }
+.hud-modal:focus { outline: none; }
+.hud-modal-title { margin: 0; font-family: var(--font-ui); font-weight: var(--weight-title); font-size: var(--text-headline); line-height: 1.2; letter-spacing: var(--track-display); color: var(--washi-bright); }
+/* Two answers side by side, equally wide and tall. */
+.hud-modal .hud-btn-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-4); }
+.hud-modal .hud-btn { min-height: var(--size-row); padding: 0 var(--space-4); }
 .hud-modal--gate { width: min(420px, 92vw); }
 @media (max-height: 520px) {
   .hud-modal { padding: var(--space-8); gap: var(--space-5); }

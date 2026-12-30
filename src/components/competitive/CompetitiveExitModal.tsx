@@ -1,8 +1,10 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import { motion, useIsPresent } from 'framer-motion';
 import { strikeConsequence } from '../../../shared/competitive/competitiveEngine';
 import type { ExitTerms } from '../../competitive/exitTerms';
 import type { CompetitiveTier } from '../../../shared/competitive/tiers';
 import type { CompetitiveSeatState } from '../../../shared/types/protocol';
+import { DIALOG, FADE } from '../../config/motion';
 import { useDialog } from '../../hooks/useDialog';
 import { fmtInt } from '../../../shared/utils/format';
 
@@ -22,7 +24,12 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
   const panel = useRef<HTMLDivElement>(null);
   // While the settlement runs there is nothing left to decide.
   const stay = leaving ? () => undefined : onStay;
-  useDialog(panel, true, stay);
+  // While it goes, the focus is back already and nothing on it answers any more.
+  const present = useIsPresent();
+  useDialog(panel, present, stay);
+  // After useDialog, which has to remember where the focus came from: `autoFocus` would be there before it.
+  const safe = useRef<HTMLButtonElement>(null);
+  useEffect(() => safe.current?.focus({ preventScroll: true }), []);
   const missing = Math.max(0, comp.requiredActiveHands - comp.activeHandsPlayed);
   const next = strikeConsequence(tier, strikesInLast24h + 1);
   // An early leave forfeits what the round has won, and what it has lost comes on top of the penalty.
@@ -30,8 +37,8 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
   const cost = next.rpDeduction + Math.max(0, -round);
 
   return (
-    <div className="kc-modal-scrim" role="presentation" onClick={stay}>
-      <div className="kc-modal" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="kc-exit-title" data-qa="competitive-exit" onClick={(e) => e.stopPropagation()}>
+    <motion.div className="kc-modal-scrim" role="presentation" onClick={stay} {...FADE} style={{ pointerEvents: present ? undefined : 'none' }}>
+      <motion.div className="kc-modal" ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="kc-exit-title" data-qa="competitive-exit" onClick={(e) => e.stopPropagation()} {...DIALOG}>
         <h2 className="kc-modal-title" id="kc-exit-title">
           Tisch verlassen?
         </h2>
@@ -91,7 +98,7 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
           </p>
         ) : (
           <div className="kc-modal-actions">
-            <button type="button" className="kc-primary" onClick={onStay} autoFocus>
+            <button ref={safe} type="button" className="kc-primary" onClick={onStay}>
               Am Tisch bleiben
             </button>
             <button type="button" className={terms.penaltyFree ? 'kc-secondary' : 'kc-secondary is-alarm'} data-qa="competitive-leave" onClick={onLeave}>
@@ -99,7 +106,7 @@ export default function CompetitiveExitModal({ tier, comp, terms, strikesInLast2
             </button>
           </div>
         )}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

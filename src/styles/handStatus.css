@@ -45,7 +45,7 @@
 }
 /* Winner line ("Sora gewinnt · Zwei Paare"): light and calm in the status area, one line, never over the table. */
 .kyoto-turn-text.is-result { color: var(--washi-bright); font-size: var(--text-turn-result); font-weight: var(--weight-strong); }
-/* What the won hand counted for, one quiet line under the result. */
+/* What the won hand counted for, one quiet line under the result, in a capsule of glass. */
 .kyoto-challenge-note {
   position: absolute;
   top: 100%;
@@ -53,14 +53,19 @@
   display: flex;
   align-items: center;
   margin: 0;
-  padding: 0;
+  padding: var(--space-2) var(--space-6);
   translate: -50% 0;
   list-style: none;
   white-space: nowrap;
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
   font-size: var(--text-note);
   font-weight: var(--weight-text);
-  color: var(--washi-dim);
-  text-shadow: var(--text-shadow-strong);
+  color: var(--washi-bright);
+  text-shadow: none;
 }
 .kyoto-challenge-note li + li { margin-left: var(--space-6); padding-left: var(--space-6); border-left: 1px solid var(--ivory-36); line-height: 1; }
 /* Low window, phone on its side: the top stool starts right under the line. One part stands beside the result. */
@@ -257,51 +262,61 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .hud-top-center > * { pointer-events: auto; }
 .hud-conn, .hud-toast, .kyoto-toast {
   max-width: 100%;
-  padding: var(--space-odd-7) var(--space-7);
-  background: var(--surface-0);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-ui);
-  color: var(--wood-hinoki);
+  padding: var(--space-4) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-window);
+  background: var(--glass-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
   font-size: var(--text-note);
   font-weight: var(--weight-text);
   letter-spacing: var(--track-wide);
   text-align: left;
 }
-.hud-conn { color: var(--ink-secondary); }
-.hud-toast { display: block; color: var(--washi-ivory); border-left: 2px solid var(--accent-vermilion); cursor: pointer; }
+.hud-conn { color: var(--washi-soft); }
+/* A refusal: the red point, and a tap sends it away. The press is `scale`, `transform` belongs to its movement. */
+.hud-toast { display: flex; align-items: center; gap: var(--space-4); min-height: 44px; cursor: pointer; transition: scale var(--dur-press) var(--ease-glide); }
+.hud-toast::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--signal-loss); }
+.hud-toast:active { scale: 0.97; }
+@media (prefers-reduced-motion: reduce) {
+  .hud-toast { transition: none; }
+  .hud-toast:active { scale: none; opacity: 0.8; }
+}
 @media (max-height: 520px) {
   .hud-top-center { max-width: min(300px, 40vw); }
 }
 
 /* ---------- Texts on the table and for spectators ---------- */
+/* It lies on the table, so it is a solid plate, not glass. */
 .hud-waiting {
   padding: clamp(6px, 0.55cqw, 14px) clamp(12px, 1.2cqw, 28px);
   background: var(--plate);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-window);
   text-align: center;
   pointer-events: auto;
 }
-.hud-waiting.is-bare { padding: 0; background: none; border: 0; }
-.hud-waiting p { margin: 0; color: var(--ink-secondary); font-size: clamp(12px, 1cqw, max(14px, 0.73cqw)); }
-/* Straight on the cloth, without a plate behind it. */
-.hud-waiting.is-bare p { color: var(--ink-soft); }
+.hud-waiting.is-bare { padding: 0; background: none; }
+.hud-waiting p { margin: 0; color: var(--washi-soft); font-size: clamp(12px, 1cqw, max(14px, 0.73cqw)); }
 .hud-spectator {
   position: fixed;
   right: var(--hud-edge-x);
   bottom: var(--hud-edge-bottom);
   z-index: var(--layer-hud);
   margin: 0;
-  padding: var(--space-odd-7) var(--space-6);
+  padding: var(--space-3) var(--space-6);
   max-width: min(340px, 40vw);
   text-align: left;
   font-size: var(--text-mini);
   letter-spacing: var(--track-wide);
-  color: var(--ink-secondary);
-  background: var(--plate);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-tag);
+  color: var(--washi-soft);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-radius: var(--radius-window);
   pointer-events: none;
 }
 @media (max-height: 520px) {

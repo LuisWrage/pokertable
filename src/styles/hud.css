@@ -5,81 +5,90 @@
 .hud-room { position: fixed; inset: 0; overflow: hidden; color: var(--washi-ivory); font-family: var(--font-ui); --hud-zoom: 1; }
 .hud-center-note { position: fixed; inset: 0; z-index: var(--layer-hud); display: grid; place-items: center; padding: var(--space-8); pointer-events: none; }
 .hud-center-note > * { pointer-events: auto; }
-.hud-gate { display: grid; text-wrap: balance; justify-items: center; gap: var(--space-odd-18); }
+.hud-gate { display: grid; text-wrap: balance; justify-items: center; gap: var(--space-9); }
 .hud-gate.is-loading { animation: gate-in var(--dur-slow) var(--delay-loading) var(--ease-glide) backwards; }
 @keyframes gate-in { from { opacity: 0; visibility: hidden; } }
 /* What the empty table says (RoomGate.tsx) stands in the middle of its cloth. */
 .table-word { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 12%; }
 .table-word > * { pointer-events: auto; }
 
-/* ---------- Buttons and fields in dialogs and drawers ---------- */
+/* ---------- Buttons and fields in dialogs, gates and on the table ---------- */
+/* The second choice: a key of glass with round ends (`--quiet` is the same key). `--call` is the one light button. */
 .hud-btn {
   min-height: 40px;
-  padding: 0 var(--space-odd-18);
+  padding: 0 var(--space-9);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: var(--space-3);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-ui);
-  background: var(--surface-1);
-  color: var(--washi-ivory);
+  border: 0;
+  border-radius: var(--radius-round);
+  background-color: var(--glass-key);
+  box-shadow: var(--shadow-glass-key);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
   font-size: var(--text-body);
   font-weight: var(--weight-strong);
   letter-spacing: 0;
-  line-height: 1;
+  line-height: 1.2;
   cursor: pointer;
-  transition: background var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-press) ease;
+  touch-action: manipulation;
+  transition: background-color var(--dur-press) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-glide);
 }
-.hud-btn:hover:not(:disabled) { background: var(--surface-2); }
-.hud-btn:active:not(:disabled) { transform: translateY(1px); }
-.hud-btn:disabled { color: var(--ink-secondary); cursor: not-allowed; }
-.hud-btn:focus-visible, .kyoto-preset-btn:focus-visible, .kyoto-icon-btn:focus-visible, .kyoto-pre-toggle:focus-visible, .hud-field:focus-visible {
-  outline: 1px solid var(--wood-hinoki);
-  outline-offset: 2px;
+.hud-btn--call { min-height: var(--size-row); background-color: var(--action-next); color: var(--action-next-ink); font-weight: var(--weight-title); }
+@media (hover: hover) {
+  .hud-btn:hover:not(:disabled) { background-color: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
+  .hud-btn--call:hover:not(:disabled) { background-color: var(--washi-bright); color: var(--action-next-ink); }
 }
-.hud-btn--call { background: var(--surface-1); border-color: var(--line-strong); }
-.hud-btn--quiet { background: transparent; border-color: var(--line); color: var(--ink-secondary); }
-.hud-btn--quiet:hover:not(:disabled) { background: transparent; border-color: var(--line-strong); color: var(--washi-ivory); }
+.hud-btn:active:not(:disabled) { background-color: var(--glass-key-press); transform: scale(0.97); }
+.hud-btn--call:active:not(:disabled) { background-color: var(--action-next-press); }
+/* Switched off is often a word that has to be read ("Angefragt"), so the ink stays readable. */
+.hud-btn:disabled { background-color: var(--glass-key-off); box-shadow: none; color: var(--washi-quiet); cursor: default; }
+/* Asking the server is not switched off: the light button keeps its light. */
+.hud-btn[aria-busy='true'] { cursor: progress; }
+.hud-btn--call[aria-busy='true'] { background-color: var(--action-next); color: var(--action-next-ink); }
 .hud-btn-row { display: flex; flex-wrap: wrap; gap: var(--space-5); }
 
 .hud-field {
   width: 100%;
-  min-height: 40px;
-  padding: 0 var(--space-6);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ui);
-  background: var(--surface-0);
-  color: var(--washi-ivory);
+  min-height: var(--size-row);
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass-well);
+  box-shadow: var(--shadow-glass-well);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-body);
+  /* An iPhone zooms into any field below 16px and the page stays zoomed. */
+  font-size: var(--text-field);
   color-scheme: dark;
 }
-.hud-field:focus-visible { outline: none; border-color: var(--line-strong); }
+.hud-field::placeholder { color: var(--washi-quiet); opacity: 1; }
+.hud-field[aria-invalid='true'] { outline: 2px solid var(--signal-loss); outline-offset: -2px; }
+.hud-field:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 .hud-field.tabular-nums { font-family: var(--font-figure); }
 .hud-label { display: block; }
 .hud-label > span {
   display: block;
   margin-bottom: var(--space-3);
+  padding-left: var(--space-8);
   font-size: var(--text-note);
   font-weight: var(--weight-text);
   letter-spacing: 0;
-  color: var(--ink-secondary);
+  color: var(--washi-quiet);
 }
-.hud-note { margin: 0; color: var(--ink-secondary); font-size: var(--text-note); line-height: 1.45; }
+.hud-note { margin: 0; color: var(--washi-soft); font-size: var(--text-note); line-height: 1.45; }
 /* Straight on the cloth, without a plate: brighter than on one. */
-.hud-note--lg { color: var(--washi-ivory); font-size: var(--text-lead); text-align: center; }
+.hud-note--lg { color: var(--washi-bright); font-size: var(--text-lead); text-align: center; }
 .hud-note--lg + .hud-btn-row { justify-content: center; }
-.hud-note--lg + .hud-btn-row .hud-btn--quiet { border-color: var(--line-strong); color: var(--washi-ivory); }
-.hud-error { margin: 0; color: var(--signal-loss); font-size: var(--text-note); }
+.hud-error { margin: 0; color: var(--signal-loss-soft); font-size: var(--text-note); }
 @media (pointer: coarse), (max-width: 900px) {
-  .hud-gate .hud-btn, .hud-modal .hud-btn, .hud-modal .hud-field { min-height: 44px; }
-  /* An iPhone zooms into any field below 16px and the page stays zoomed. */
-  .hud-field { font-size: var(--text-field); }
+  .hud-btn { min-height: 44px; }
+  .hud-btn--call { min-height: var(--size-row); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hud-btn { transition: none; }
+  .hud-btn:active:not(:disabled) { transform: none; }
 }
 
 /* ---------- Large screens: the table grows with the window, so its controls grow as well ---------- */
@@ -139,7 +148,7 @@
 .kyoto-hud-toggle.is-active { background: var(--indigo); color: var(--washi-bright); }
 .kyoto-hud-invite {
   display: inline-grid;
-  margin: var(--space-odd-3) 0 0 calc(-1 * var(--space-4));
+  margin: var(--space-2) 0 0 calc(-1 * var(--space-4));
   padding: var(--space-2) var(--space-4);
   background: transparent;
   border: none;
@@ -162,7 +171,7 @@
   grid-area: 1 / 1;
   display: inline-flex;
   align-items: center;
-  gap: var(--space-odd-7);
+  gap: var(--space-3);
   transition: opacity var(--dur-slow) var(--ease-glide), transform var(--dur-slow) var(--ease-glide);
 }
 .kyoto-hud-invite-face .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }
@@ -182,7 +191,7 @@
 .kyoto-hud-invite.is-copied { color: var(--hinoki-pale); }
 @media (max-height: 520px) {
   .kyoto-hud-tl { top: 12px; left: 16px; }
-  .kyoto-hud-invite { font-size: var(--text-small); padding: var(--space-odd-3) var(--space-odd-7); margin-left: calc(-1 * var(--space-odd-7)); }
+  .kyoto-hud-invite { font-size: var(--text-small); padding: var(--space-2) var(--space-3); margin-left: calc(-1 * var(--space-3)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hud-invite, .kyoto-hud-invite-face { transition: none; }
@@ -272,7 +281,7 @@
 }
 .kyoto-leaderboard-head:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 3px; border-radius: var(--radius-tag); }
 .kyoto-leaderboard-title { flex: none; }
-.kyoto-leaderboard-preview { display: flex; align-items: baseline; gap: var(--space-odd-5); flex: 1; min-width: 0; color: var(--washi-dim); font-size: var(--text-small); }
+.kyoto-leaderboard-preview { display: flex; align-items: baseline; gap: var(--space-3); flex: 1; min-width: 0; color: var(--washi-dim); font-size: var(--text-small); }
 .kyoto-leaderboard-preview-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .kyoto-leaderboard-sep { color: var(--ink-muted); }
 .kyoto-leaderboard-chevron {

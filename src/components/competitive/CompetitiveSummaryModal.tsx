@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import type { CompetitiveSummary } from '../../competitive/clientSession';
 import {
@@ -175,7 +175,7 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
             <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
           </p>
           <div className="lc-result-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
-            <span className="lc-result-fill" style={{ width: `${percent}%`, background: rank.accentColor }} />
+            <span className="lc-result-fill" style={{ '--frac': percent / 100, background: rank.accentColor } as CSSProperties} />
           </div>
           <p className={`lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
             {frame.revealNext &&

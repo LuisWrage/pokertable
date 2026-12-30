@@ -37,11 +37,11 @@ export default function PasswordGate({ prompt, onSubmit, onLobby }: Props) {
       <h2 className="hud-modal-title">Privater Tisch</h2>
       <label className="hud-label">
         <span>Passwort</span>
-        <input className="hud-field" type="password" autoComplete="off" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input className="hud-field" type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" enterKeyHint="go" aria-invalid={prompt === 'wrong'} autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
       {note && <p className="hud-error" role="alert">{note}</p>}
       <div className="hud-btn-row">
-        <button type="submit" className="hud-btn hud-btn--call" disabled={checking || password.length === 0}>
+        <button type="submit" className="hud-btn hud-btn--call" disabled={checking || password.length === 0} aria-busy={checking}>
           {checking ? 'Wird geprüft …' : 'Beitreten'}
         </button>
         <button type="button" className="hud-btn hud-btn--quiet" onClick={onLobby}>

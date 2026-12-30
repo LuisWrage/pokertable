@@ -191,7 +191,6 @@
   --shadow-print: 0 3px 8px rgba(0, 0, 0, 0.4);
   --shadow-print-won: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45);
   /* The own row in a list */
-  --mark-row: inset 2px 0 0 var(--washi-ivory);
   --text-shadow-soft: 0 1px 6px rgba(0, 0, 0, 0.7);
   --text-shadow-strong: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0.65);
 

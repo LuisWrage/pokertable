@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  checkAccount,
   clearReturned,
   deleteAccount,
   signInWith,
@@ -40,21 +41,28 @@ export default function AccountSheet() {
     clearReturned();
   }, [returned]);
 
-  if (status === 'loading') return null;
-
-  if (status === 'off' || status === 'unreachable') {
+  if (status === 'loading' || status === 'off' || status === 'unreachable') {
     return (
       <section className="lc-sheet lc-account" data-qa="account-sheet" data-status={status}>
         <header className="lc-sheet-head">
           <div className="lc-sheet-heading">
             <h2 className="lc-sheet-title">Konto</h2>
             <p className="lc-sheet-sub" role="status">
-              {status === 'off'
-                ? 'Konten kommen bald. Bis dahin bleiben Name und Look auf diesem Gerät.'
-                : 'Dein Konto ist gerade nicht erreichbar. Du kannst trotzdem spielen; was du hier änderst, reichen wir nach.'}
+              {status === 'loading'
+                ? 'Wird geladen'
+                : status === 'off'
+                  ? 'Konten kommen bald. Bis dahin bleiben Name und Look auf diesem Gerät.'
+                  : 'Dein Konto ist gerade nicht erreichbar. Du kannst trotzdem spielen; was du hier änderst, reichen wir nach.'}
             </p>
           </div>
         </header>
+        {status === 'unreachable' && (
+          <div className="lc-account-actions">
+            <button type="button" className="lc-ghost" data-qa="account-retry" onClick={() => void checkAccount()}>
+              Erneut versuchen
+            </button>
+          </div>
+        )}
       </section>
     );
   }

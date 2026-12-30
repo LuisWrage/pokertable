@@ -1,5 +1,5 @@
 import { feel } from '../../utils/feel';
-import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import { fmtInt } from '../../../shared/utils/format';
 
 interface Props {
@@ -30,12 +30,14 @@ export function buyInStops(min: number, max: number, step: number): Array<{ id: 
 }
 
 /**
- * Tactile buy-in scale instead of a browser range input: a 2px line with three stop points (Min, Mitte, Max) and a
- * 10 x 18 marker. Drag anywhere on the line, click a stop, or use the arrow keys (role="slider").
+ * Tactile buy-in scale instead of a browser range input: a round hollow with three stop points (Min, Mitte, Max) and a
+ * light drop on it. Drag anywhere on it, click a stop, or use the arrow keys (role="slider").
  */
 export default function BuyInScale({ min, max, step, value, onChange, disabled = false }: Props) {
   const trackRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
+  // Under a moving finger the drop keeps up with it; a tap or a key lets it glide.
+  const [following, setFollowing] = useState(false);
   const span = max - min;
   const fraction = span > 0 ? Math.min(1, Math.max(0, (value - min) / span)) : 1;
   const off = disabled || span <= 0;
@@ -58,10 +60,13 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
     fromPointer(e.clientX);
   };
   const onMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (dragging.current) fromPointer(e.clientX);
+    if (!dragging.current) return;
+    setFollowing(true);
+    fromPointer(e.clientX);
   };
   const onUp = (e: PointerEvent<HTMLDivElement>) => {
     dragging.current = false;
+    setFollowing(false);
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
@@ -81,7 +86,7 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
   };
 
   return (
-    <div className={`lc-scale${off ? ' is-off' : ''}`} data-qa="buyin-scale">
+    <div className={`lc-scale${off ? ' is-off' : ''}${following ? ' is-dragging' : ''}`} data-qa="buyin-scale" style={{ '--frac': fraction } as CSSProperties}>
       <div
         ref={trackRef}
         className="lc-scale-track"
@@ -99,12 +104,15 @@ export default function BuyInScale({ min, max, step, value, onChange, disabled =
         onPointerCancel={onUp}
         onKeyDown={onKey}
       >
-        <span className="lc-scale-line" />
-        <span className="lc-scale-fill" style={{ width: `${fraction * 100}%` }} />
+        <span className="lc-scale-line">
+          <span className="lc-scale-fill" />
+        </span>
         <span className="lc-scale-tick" style={{ left: '0%' }} />
         <span className="lc-scale-tick" style={{ left: '50%' }} />
         <span className="lc-scale-tick" style={{ left: '100%' }} />
-        <span className="lc-scale-marker" style={{ left: `${fraction * 100}%` }} />
+        <span className="lc-scale-way">
+          <span className="lc-scale-marker" />
+        </span>
       </div>
       <div className="lc-scale-stops">
         {buyInStops(min, max, step).map((s) => (
