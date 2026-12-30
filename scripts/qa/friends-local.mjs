@@ -220,8 +220,9 @@ if (playing) {
   await shows(mina.locator('[data-qa="seat"]', { hasText: playing.name }), `${playing.name} sits at the round one looks on at`);
   await settle(mina, 1500);
   await shot(mina, `${tag}/5b-watching`);
+  // At a full table the chair comes free when the hand is over: five who think up to 5 s a move need more than a minute for a long one.
   await qa(mina, 'casual-play').click();
-  await shows(mina.locator('[data-qa="seat"].is-hero, .kyoto-hero-anchor [data-qa="seat"]'), 'and there is a seat beside them', 60_000);
+  await shows(mina.locator('[data-qa="seat"].is-hero, .kyoto-hero-anchor [data-qa="seat"]'), 'and there is a seat beside them', 180_000);
   check((await mina.locator('[data-qa="seat"]', { hasText: playing.name }).count()) === 1, 'without taking theirs');
   await mina.goto(`${BASE}/`);
   await settle(mina, 900);
