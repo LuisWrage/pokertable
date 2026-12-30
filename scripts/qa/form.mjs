@@ -1,6 +1,7 @@
 /**
  * The shape of every pane, of glass or solid (the menu of the lobby): it is docked flush to the foot of the screen or it
  * floats clear of all its edges, a corner inside a corner runs parallel to it, and no letter stands in the round of a corner.
+ * Where one of a few is chosen, the plate lies under the chosen one.
  * (.claude/rules/kyoto-visual-lock.md, "Material and colour")
  */
 
@@ -95,6 +96,12 @@ const read = ({ PANE, CLEAR, SOLID }) => {
         else if (gap < 5) wrong.push(`${at}: ${what} stands in the round of the ${where} corner (${gap.toFixed(1)}px)`);
       }
     }
+  }
+  for (const mark of document.querySelectorAll('.rail-mark')) {
+    const chosen = mark.parentElement.querySelector('[aria-checked="true"], [aria-pressed="true"], [aria-current="page"]');
+    if (!chosen || !seen(chosen) || !seen(mark)) continue;
+    const [plate, cell] = [mark, chosen].map((el) => el.getBoundingClientRect());
+    if (plate.height < cell.height * 0.7 || plate.width < cell.width * 0.7) wrong.push(`${name(mark.parentElement)}: the plate of the choice is ${Math.round(plate.width)}x${Math.round(plate.height)}px under a cell of ${Math.round(cell.width)}x${Math.round(cell.height)}px`);
   }
   return { panes: panes.map(({ el, box, corners }) => `${name(el)} ${[box.left, box.top, W - box.right, H - box.bottom].map((v) => Math.round(v)).join('/')} r${[...new Set(corners)].join('|')}`), wrong: [...new Set(wrong)] };
 };

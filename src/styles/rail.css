@@ -3,7 +3,6 @@
    are round; where a cell holds two lines, they would stand in the round, so it takes the corners of a key (--cell). */
 .rail {
   --cell: var(--radius-round);
-  --rail-pad: var(--space-2);
   position: relative;
   display: flex;
   align-items: stretch;

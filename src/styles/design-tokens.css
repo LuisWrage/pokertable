@@ -38,7 +38,9 @@
   /* The one line of a list that is worn, chosen or the player's own */
   --glass-chosen: rgba(255, 255, 255, 0.085);
   --glass-blur: blur(16px) saturate(130%);
-  /* A rail (rail.css): its hollow and the plate of the choice, glass at the table, solid in the lobby (lobbyCraft.css) */
+  /* A rail (rail.css): its hollow and the plate of the choice, glass at the table, solid in the lobby (lobbyCraft.css); how
+     far the plate stays from the rim */
+  --rail-pad: var(--space-2);
   --rail-track: var(--glass-well);
   --rail-plate: var(--glass-mark);
   --shadow-rail: var(--shadow-glass-well);
