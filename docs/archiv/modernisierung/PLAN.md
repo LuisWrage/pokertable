@@ -11,8 +11,8 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - [x] Phase 4, Pilot (2026-12-30, Umfang in `PILOT.md`): Casual-Lobby mit „Tisch erstellen“, eigener Zug hochkant, Übergang Lobby zum Tisch. **Halt 2**: „Bilder reichen, weiterbauen“.
 - [x] Phase 5, iPhone ausrollen (2026-12-30).
 - [x] Phase 6, Abnahme iPhone (2026-12-30). **Halt 3**: luis: „sieht soweit gut aus, kann man so übernehmen“, mit zwei Wünschen („Heute“ nicht unnötig leer, die vier Stufen in Competitive einheitlich), beide gebaut in 063cf54. Dann „Mach weiter mit dem Web.“
-- [ ] Phase 7, Web abstimmen, läuft. Rezept: `WEB.md`.
-- [ ] Phase 8, Festhalten (Lock, Agentendateien, Archiv).
+- [x] Phase 7, Web abstimmen (2026-12-30). Rezept: `WEB.md`.
+- [x] Phase 8, Festhalten (2026-12-30): Lock, Agentendateien, Hook und `CLAUDE.md` nennen den neuen Maßstab, die Papiere liegen im Archiv.
 
 ## Entscheidungen
 - Basis ist PR 107, weil dort derselbe Bereich schon verfeinert wurde.
@@ -46,6 +46,15 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - Referenz für Phase 7: alle Szenen in 320x568, 375x667, 393x852, 440x956, 667x375, 852x393 unter `.claude/qa-screenshots/phase6/` (nur lokal, sonst aus dem Commit dieser Zeile neu bauen).
 - Am simulierten iPhone war in 3 von 6 Läufen das erste Bild nach dem Start kurz dunkel, das gab es dort auch vor der Modernisierung. Die Seite hebt das Logo jetzt erst nach einem gemalten Bild ab. Ob das auf dem echten iPhone je zu sehen ist, ist offen.
 - `scripts/qa/fields.mjs` wird auf langsamen Rechnern bei GitHub manchmal rot (feste Wartezeit, „password“). Die Korrektur liegt auf Wunsch von luis zurück; hier grün, nach einem Fehlschlag nur diesen Lauf wiederholen.
+
+## Phase 7 und 8, Stand 2026-12-30
+- Tablet und Computer tragen dasselbe Glas: ein Tablett am Fuß der Lobby, Kapseln in den Ecken, Fenster und Schubladen als Scheiben, Leseseiten frei vor dem Raum. Was selten zu sehen ist (Pizzapause, All-In, Zuschauen, Turnier vorbei), steht als ein Satz in der Zeile dafür (`.hud-line`).
+- Zwei Runden mit frischem Blick. Behoben sind alle Funde an der Ursache; bewusst geblieben: „Zuschauen“ und „Einladen“ unter „Heute“ als Wörter, „10/20“ auf Tisch und Tablett, „Einladen“ auch bei Freunden, die offline sind.
+- Gleich breite Ziffern gibt es nur in Uhren und Spalten (`scripts/build-figure-font.py`). In freien Zahlen ließen sie hinter der 1 eine Lücke.
+- Auch am iPhone gefasst, weil es dieselben Teile sind: Kopfzeile der Lobby verteilt ihre Luft gleichmäßig, das Spielerfenster im Querformat hält Abstand zu Kapsel und Pot, Ziffern wie die Wörter.
+- Tempo, dieselbe Messung wie in Phase 0 (375x667 und 393x852, sechs und zwei Spieler, 1x, 4x und 6x gedrosselt): kein Wert schlechter, unter Drosselung 4 bis 19 Bilder je Sekunde mehr oder gleich. Startpaket 443 statt 461 KB (146 statt 150 gepackt), CSS 336 statt 275 KB (57 statt 49 gepackt).
+- Prüfungen im Browser: 105 Läufe, fünf davon erst im zweiten Anlauf (zwei Prüfungen maßen den alten Stand, zwei hingen an der vollen Last, eine fand einen echten Fehler in der Kopfzeile bei 667x375).
+- Offen: Tempo, Vibration und der dunkle Augenblick beim Start auf dem echten iPhone. Der Satz „All-In. Karten werden aufgedeckt.“ steht auch, solange ein Gegner noch überlegt; das war schon vorher so.
 
 ## Pilot auf dem iPhone von luis
 - Ganz getrennt von der echten Seite: auf dem MacBook `npm run dev`, statt des Vite darin `npx vite --host`; das iPhone öffnet im selben WLAN in Safari `http://<Adresse des Mac>:5173`. Probiert mit Chromium über eine Heimnetz-Adresse, nicht auf dem echten iPhone. Safari kann nicht vibrieren, und ohne https geht „Link kopieren“ nur auf dem alten Weg.
