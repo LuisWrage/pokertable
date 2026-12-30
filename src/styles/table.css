@@ -394,7 +394,6 @@
   transition: opacity var(--dur-fast) ease;
   pointer-events: none;
 }
-.kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: 1px; }
 .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible .kyoto-chip-disc:last-child { transform: translateY(-3px); }
 .kyoto-stage .kyoto-chip-cluster.is-live .kyoto-hero-col:focus-visible .kyoto-hero-col-val { opacity: 1; }
 
@@ -419,7 +418,6 @@
 }
 .kyoto-stage .kyoto-staged-pile > .kyoto-chip-cluster { left: 50%; top: 60%; }
 .kyoto-stage .kyoto-staged-pile.is-lifted { opacity: 0; }
-.kyoto-stage .kyoto-staged-pile:focus-visible { outline: 1px solid var(--washi-ivory); outline-offset: 2px; }
 /* "− Betrag +" bar directly above the staged pile. */
 .kyoto-stage .kyoto-slot-stage-bar {
   position: absolute;

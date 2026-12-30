@@ -73,7 +73,7 @@
   .kd-close:hover { background: var(--wash-3); color: var(--washi-bright); }
 }
 .kd-close:active { background: var(--glass-key-press); color: var(--washi-bright); transform: scale(0.94); }
-.kd-close:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.kd-close:focus-visible { outline-offset: -2px; }
 
 /* ---------- Body rhythm: 20px between sections, no hard rules ---------- */
 .kyoto-drawer-panel .hud-drawer-body {
@@ -171,7 +171,6 @@
 .kd-btn.is-jade:active:not(:disabled) { background-color: var(--action-friend-press); }
 .kd-btn.is-alarm:active:not(:disabled) { background-color: color-mix(in srgb, var(--accent-vermilion) 80%, var(--shade)); }
 .kd-btn.is-ghost:active:not(:disabled) { background-color: var(--glass-key-press); color: var(--washi-bright); }
-.kd-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 /* Switched off, every kind of button is the same key in the shade. Its words can still be read. */
 .kd-btn:disabled { background-color: var(--glass-key-off); background-image: none; box-shadow: none; color: var(--washi-quiet); cursor: default; }
 .kd-btn.is-wide { width: 100%; }
@@ -246,7 +245,7 @@
   .kd-row-link:hover { background: var(--wash-1); }
 }
 .kd-row-link:active { background: var(--glass-key-press); }
-.kd-row-link:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -3px; }
+.kd-row-link:focus-visible { outline-offset: -2px; }
 .kd-row-link .hud-icon { margin-right: calc(-1 * var(--space-2)); color: var(--washi-quiet); }
 .kd-colors { padding: var(--space-6) var(--space-5) var(--space-5); }
 .kd-colors .kd-card-title { padding-inline: var(--space-2); }

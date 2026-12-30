@@ -58,7 +58,7 @@
 .lc-tier.is-active { color: var(--washi-bright); }
 .lc-tier-name { grid-area: name; font-size: var(--text-lead); font-weight: var(--weight-strong); letter-spacing: var(--track-title); }
 .lc-tier-blinds { grid-area: blinds; font-size: var(--text-note); font-weight: var(--weight-text); }
-.lc-lobby .lc-tier:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.lc-lobby .lc-tier:focus-visible { outline-offset: -2px; }
 
 /* A phone held upright and a narrow window (CompetitiveLobby.tsx): the four stakes are one tall rail (rail.css), four
    equal cells and the plate that glides to the chosen one. */
@@ -131,7 +131,6 @@
    drop's centre, the hollow reaches --scale-end further; fill and drop only move (--frac). */
 .lc-scale { --scale-end: var(--space-8); width: clamp(220px, 26vw, 360px); }
 .lc-scale-track { position: relative; height: 28px; margin: 0 var(--scale-end); border-radius: var(--radius-round); cursor: pointer; touch-action: none; }
-.lc-scale-track:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .lc-scale-line {
   position: absolute;
   top: 50%;
@@ -196,7 +195,6 @@
   transition: color var(--dur-fast) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
 .lc-scale-stop:active:not(:disabled) { transform: scale(0.94); }
-.lc-lobby .lc-scale-stop:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 0; }
 .lc-scale-stop .lc-num { font-size: var(--text-mini); }
 .lc-scale-stop.is-min { justify-self: start; }
 .lc-scale-stop.is-half { justify-self: center; }
@@ -284,7 +282,9 @@
   cursor: pointer;
   transition: color var(--dur-fast) ease;
 }
-.lc-text-btn:hover:not(:disabled) { color: var(--lc-text); }
+@media (hover: hover) {
+  .lc-text-btn:hover:not(:disabled) { color: var(--lc-text); }
+}
 .lc-text-btn:disabled { color: var(--lc-dim); text-decoration: none; cursor: default; }
 
 @media (max-width: 767px) {

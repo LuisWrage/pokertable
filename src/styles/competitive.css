@@ -47,7 +47,6 @@
 }
 .kc-primary:active { background: var(--action-next-press); transform: scale(0.98); }
 .kc-secondary:active { background: var(--glass-key-press); transform: scale(0.98); }
-.kc-primary:focus-visible, .kc-secondary:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 
 /* ---------------------------------------------------------------- the window that asks before leaving */
 .kc-modal-scrim {
@@ -175,7 +174,6 @@
   .kc-popover-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-alarm) 40%, transparent); }
 }
 .kc-popover-btn:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.96); }
-.kc-popover-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .kc-popover-btn:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-quiet); cursor: default; }
 .kc-popover-hint { margin: 0; font-size: var(--text-mini); line-height: 1.35; text-align: center; color: var(--washi-quiet); }
 
@@ -235,11 +233,13 @@
   border-radius: var(--radius-tag);
   text-shadow: none;
 }
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate:hover,
 .hud-room.is-competitive .kyoto-stage .kyoto-hand-plate.is-active,
 .hud-room.is-competitive .kyoto-stage .kyoto-hand-plate[aria-pressed='true'] {
   background: var(--plate);
   border: 1px solid var(--line-strong);
+}
+@media (hover: hover) {
+  .hud-room.is-competitive .kyoto-stage .kyoto-hand-plate:hover { background: var(--plate); border: 1px solid var(--line-strong); }
 }
 .hud-room.is-competitive .kyoto-stage .kyoto-hand-label { color: var(--ink-bright); }
 .hud-room.is-competitive .kyoto-stage .kyoto-hand-sep { color: var(--ink-faint); }

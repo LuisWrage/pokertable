@@ -77,7 +77,7 @@
   .lc-vitrine--equip .lc-fach:hover:where(:not(.is-worn)) { background: var(--wash-1); }
 }
 .lc-vitrine--equip .lc-fach:active { background: var(--glass-key-press); transform: scale(0.985); }
-.lc-lobby .lc-vitrine--equip .lc-fach:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.lc-lobby .lc-vitrine--equip .lc-fach:focus-visible { outline-offset: -2px; }
 .lc-vitrine--equip .lc-exhibit { height: clamp(132px, 20dvh, 190px); }
 .lc-vitrine--equip .lc-exhibit-card { height: 80%; rotate: -4deg; }
 .lc-vitrine--equip .lc-exhibit-card img { filter: none; }
@@ -155,7 +155,7 @@
 }
 .lc-emote:active:not(.is-locked) { background: var(--glass-key-press); }
 .lc-emote:active:not(.is-locked) img { transform: scale(0.9); }
-.lc-lobby :is(.lc-emote-slot, .lc-emote):focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.lc-lobby :is(.lc-emote-slot, .lc-emote):focus-visible { outline-offset: -2px; }
 .lc-emote.is-in img { opacity: 0.42; }
 .lc-emote.is-locked { cursor: default; }
 .lc-emote.is-locked img { opacity: 0.72; filter: grayscale(0.4); }
@@ -238,7 +238,6 @@
 .lc-set-wear:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.96); }
 .lc-set-wear:disabled { background: none; box-shadow: none; color: var(--washi-quiet); font-weight: var(--weight-text); cursor: default; }
 .lc-set-wear.is-worn:disabled { color: var(--washi-bright); font-weight: var(--weight-strong); }
-.lc-lobby .lc-set-wear:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .lc-season-note {
   flex: none;
   display: grid;

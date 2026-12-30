@@ -24,7 +24,7 @@
   transition: opacity var(--dur-slow) var(--ease-glide), transform var(--dur-slow) var(--ease-glide);
 }
 /* Outside the turn ring, which reaches 8% over the rim. */
-.kyoto-stage .kyoto-seat:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: calc(2px + 0.8cqw); border-radius: 50%; }
+.kyoto-stage .kyoto-seat:focus-visible { outline-offset: calc(2px + 0.8cqw); border-radius: 50%; }
 .kyoto-stage .kyoto-seat-body { position: absolute; inset: 0; }
 .kyoto-stage .kyoto-seat .kyoto-stool-img { transition: filter var(--dur-slow) var(--ease-glide); }
 /* A layer of its own below the turn ring: the stool lies on the ring and must not darken it. */
@@ -77,8 +77,10 @@
   transition: box-shadow var(--dur-slow) var(--ease-glide);
 }
 /* Closed: a quiet click hint only (pointer cursor + a slightly lighter hinoki rim), hover never opens anything. */
-.kyoto-stage .kyoto-seat.can-open:hover::after,
-.kyoto-stage .kyoto-seat.is-hero:not(.is-sticker-open):hover::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 20%, transparent); }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-seat.can-open:hover::after,
+  .kyoto-stage .kyoto-seat.is-hero:not(.is-sticker-open):hover::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 20%, transparent); }
+}
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open { transform: scale(1.085); filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5)); }
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 42%, transparent); }
 .kyoto-stage .kyoto-seat.is-shown::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 42%, transparent); }
@@ -216,9 +218,11 @@
   transition: opacity var(--dur-fast) ease;
   z-index: 2;
 }
-.kyoto-stage .kyoto-seat.can-take:hover .kyoto-takeover-hint,
 .kyoto-stage .kyoto-seat.can-take:focus-visible .kyoto-takeover-hint,
 .kyoto-stage .kyoto-takeover-hint.is-reserved { opacity: 1; }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-seat.can-take:hover .kyoto-takeover-hint { opacity: 1; }
+}
 .kyoto-stage .kyoto-takeover-hint.is-reserved { color: var(--ink-muted); border-color: color-mix(in srgb, var(--ink-muted) 30%, transparent); }
 
 /* Worn badge: a small washi seal pinned on the stool rim (upper right). The turn ring and the action lights run behind it. */
@@ -663,7 +667,10 @@
 }
 .kyoto-stage .kyoto-empty-plus { position: relative; width: clamp(18px, 1.4cqw, 34px); aspect-ratio: 1 / 1; color: var(--hinoki-72); }
 .kyoto-stage .kyoto-empty:not(:disabled) { pointer-events: auto; cursor: pointer; }
-.kyoto-stage .kyoto-empty:not(:disabled):is(:hover, :active) .kyoto-empty-stool { filter: brightness(0.62) saturate(0.6); }
+.kyoto-stage .kyoto-empty:not(:disabled):active .kyoto-empty-stool { filter: brightness(0.62) saturate(0.6); }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-empty:not(:disabled):hover .kyoto-empty-stool { filter: brightness(0.62) saturate(0.6); }
+}
 
 /* ---------- Dealer puck ---------- */
 .kyoto-stage .kyoto-dealer-puck {

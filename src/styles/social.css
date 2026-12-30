@@ -40,7 +40,6 @@
 .friend-btn.is-quiet:active:not(:disabled) { background-color: var(--glass-key-press); }
 .friend-btn.is-danger:active:not(:disabled) { background-color: color-mix(in srgb, var(--accent-vermilion) 80%, var(--shade)); }
 .friend-btn:disabled { opacity: 0.55; cursor: default; }
-.friend-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 /* The small deed in a line: a flat capsule, and what answers a finger reaches over its edge to 44px. */
 :is(.friend-do, .invite-list, .notice-buttons) .friend-btn,
 .friend-btn.is-chip { position: relative; min-height: 34px; padding: 0 var(--space-7); font-size: var(--text-note); }
@@ -103,7 +102,7 @@
   .pw-close:hover { color: var(--washi-bright); background: var(--glass-key-off); }
 }
 .pw-close:active { background: var(--glass-key-press); color: var(--washi-bright); transform: scale(0.94); }
-.pw-close:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.pw-close:focus-visible { outline-offset: -2px; }
 
 .pw-figures { display: flex; flex-direction: column; margin: var(--space-5) 0 0; padding: var(--space-4) 0; border-top: 1px solid var(--line); }
 @media (max-height: 520px) {
@@ -132,7 +131,7 @@
   .pw-hands a:hover { background: var(--glass-key-off); }
 }
 .pw-hands a:active { background: var(--glass-key-press); }
-.pw-hands a:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.pw-hands a:focus-visible { outline-offset: -2px; }
 .pw-hands .hud-icon { flex: none; color: var(--washi-quiet); }
 .pw-text { margin: var(--space-6) 0 0; padding-top: var(--space-6); border-top: 1px solid var(--line); font-size: var(--text-note); line-height: 1.45; color: var(--washi-soft); }
 .pw-text + .pw-figures { border-top: 0; margin-top: 0; padding-bottom: 0; }
@@ -166,7 +165,7 @@
   .friend-remove:hover { color: var(--signal-loss-soft); }
 }
 .friend-remove:active { background: var(--glass-key-press); color: var(--signal-loss-soft); transform: scale(0.96); }
-.friend-remove:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.friend-remove:focus-visible { outline-offset: -2px; }
 
 @media (pointer: coarse), (max-width: 900px) {
   .friend-btn { min-height: 44px; }
@@ -249,7 +248,10 @@
   cursor: pointer;
   transition: color var(--dur-fast) ease;
 }
-.lc-friends:hover, .lc-friends.is-active { color: var(--washi-bright); }
+.lc-friends.is-active { color: var(--washi-bright); }
+@media (hover: hover) {
+  .lc-friends:hover { color: var(--washi-bright); }
+}
 /* Lends the picture a line of type to stand on beside the numbers. */
 .lc-friends::before { content: '\200b'; margin-right: calc(-1 * var(--space-3)); }
 .lc-friends-icon { position: relative; display: block; line-height: 0; }
@@ -368,7 +370,7 @@
   .party-drop:hover { color: var(--washi-bright); }
 }
 .party-drop:active:not(:disabled) svg { background: var(--key-press); transform: scale(0.9); }
-.party-drop:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.party-drop:focus-visible { outline-offset: -2px; }
 .party-drop:disabled { opacity: 0.55; cursor: default; }
 .party-actions { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-6); }
 .party-actions .lc-cta { width: 100%; }

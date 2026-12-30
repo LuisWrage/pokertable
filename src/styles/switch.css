@@ -37,17 +37,8 @@
   .kyoto-switch-row:not(.is-disabled):hover .kyoto-switch[aria-checked='true'] { background: var(--switch-on-hover); }
 }
 
-/* Doubled class beats container rules such as `.kyoto-lobby button:focus-visible` */
-.kyoto-switch.kyoto-switch:focus { outline: none; }
-.kyoto-switch.kyoto-switch:focus-visible {
-  outline: none;
-  box-shadow: var(--ring-focus), var(--shadow-well);
-}
-.kyoto-switch.kyoto-switch[aria-checked='true']:focus-visible {
-  box-shadow: var(--ring-focus), var(--shadow-well-on);
-}
 
-.kyoto-switch:disabled { opacity: 0.45; cursor: not-allowed; }
+.kyoto-switch:disabled { opacity: 0.45; cursor: default; }
 
 /* ---- Thumb ---- */
 /* It only moves and stretches by `transform`, held at its left edge. */
@@ -100,7 +91,7 @@
   .kyoto-switch-row:not(.is-disabled):hover { background: var(--wash-1); }
 }
 .kyoto-switch-row:not(.is-disabled):active { background: var(--glass-key-press); }
-.kyoto-switch-row.is-disabled { cursor: not-allowed; }
+.kyoto-switch-row.is-disabled { cursor: default; }
 .kyoto-switch-row.is-disabled .kyoto-switch-text { opacity: 0.55; }
 
 .kyoto-switch-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }

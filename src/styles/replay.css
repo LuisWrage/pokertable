@@ -35,7 +35,6 @@
   .share-hand-btn:hover { background: color-mix(in srgb, var(--glass) 90%, var(--washi-bright)); }
 }
 .share-hand-btn:active { background: var(--glass-key-press); transform: scale(0.97); }
-.share-hand-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .kyoto-stage .share-hand-btn { zoom: var(--hud-zoom, 1); }
 .m-reveal .after-hand { flex-direction: row; align-items: center; justify-content: center; gap: var(--space-4); }
 .m-reveal .share-hand-btn { min-height: 48px; }
@@ -52,10 +51,11 @@
 .share-hand-window .share-hand-form { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--line); }
 .share-hand-sentence { margin: 0; font-size: var(--text-lead); font-weight: var(--weight-strong); line-height: 1.35; color: var(--washi-bright); text-wrap: pretty; }
 .share-hand-form .kyoto-switch-row { min-height: 44px; padding: 0; border: 0; background: none; }
-.share-hand-form .kyoto-switch-row:not(.is-disabled):hover { background: none; }
+@media (hover: hover) {
+  .share-hand-form .kyoto-switch-row:not(.is-disabled):hover { background: none; }
+}
 /* The link to take by hand, a field sunk into the glass. */
 .share-hand-form .hud-field { min-height: var(--size-row); padding: 0 var(--space-8); border: 0; border-radius: var(--radius-round); background: var(--glass-well); box-shadow: var(--shadow-glass-well); color: var(--washi-bright); font-size: var(--text-field); text-overflow: ellipsis; }
-.share-hand-form .hud-field:focus-visible { outline: none; box-shadow: inset 0 0 0 var(--space-1) var(--washi-bright); }
 .share-hand-buttons { display: flex; gap: var(--space-4); }
 .share-hand-buttons .kd-btn { flex: 1 1 0; height: var(--size-row); text-decoration: none; }
 /* Asking the server is not switched off: the button keeps its light. */
@@ -88,7 +88,7 @@
   .played-hand:hover { background: var(--wash-1); }
 }
 .played-hand:active { background: var(--glass-key-press); }
-.played-hand:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.played-hand:focus-visible { outline-offset: -2px; }
 .played-hand-at { color: var(--washi-quiet); }
 .played-hand .is-pos { color: var(--signal-win-soft); }
 .played-hand .is-neg { color: var(--signal-loss-soft); }
@@ -154,7 +154,7 @@
 .replay-stickers span { margin-left: var(--space-2); }
 .replay-stickers.is-on { background: var(--glass-chosen); }
 .replay-stickers:focus-visible,
-.replay-picks button:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.replay-picks button:focus-visible { outline-offset: -2px; }
 .m-room.is-replay .m-dock-zone { padding: 0 max(var(--space-2), env(safe-area-inset-right, 0px)) 0 max(var(--space-2), env(safe-area-inset-left, 0px)); }
 .m-room.is-replay :is(.replay-sentence, .replay-row, .replay-choices, .kd-grid2) { padding: 0 var(--space-4); }
 .m-room.is-replay .replay-marks { margin-inline: var(--space-4); }

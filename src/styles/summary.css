@@ -77,7 +77,6 @@
 .lc-result-note.is-lock .kc-line-icon { flex: none; margin-top: var(--space-1); color: var(--signal-loss); }
 .lc-result-continue { min-width: 190px; height: var(--size-row); margin-top: var(--space-odd-36); }
 .lc-result:focus { outline: none; }
-.lc-result .lc-result-continue:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 3px; }
 
 @media (max-width: 420px) {
   .lc-result-strip dd { font-size: var(--text-field); }

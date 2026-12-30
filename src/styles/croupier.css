@@ -27,7 +27,6 @@
   transition: background-color var(--dur-press) var(--ease-glide);
 }
 .croupier-tap:active { background: var(--wash-3); }
-.croupier-tap:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .croupier-says:focus { outline: none; }
 
 .croupier-note { position: absolute; left: 0; top: 0; pointer-events: auto; color: var(--paper-ink); }

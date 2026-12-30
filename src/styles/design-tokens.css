@@ -177,8 +177,6 @@
   --shadow-well: inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
   --shadow-well-on: inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
   --shadow-thumb: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0.5px 1.5px rgba(0, 0, 0, 0.23), inset 0 1px 0 rgba(255, 255, 255, 0.92);
-  /* Keyboard focus around something that has a shadow of its own */
-  --ring-focus: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--hinoki-72);
   /* Small pictures of cards on a sheet */
   --shadow-print-small: 0 1px 3px rgba(0, 0, 0, 0.42);
   --shadow-print: 0 3px 8px rgba(0, 0, 0, 0.4);

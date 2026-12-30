@@ -10,8 +10,8 @@ Wer hier weitermacht: diese Datei lesen, dann bei der ersten Phase ohne Haken an
 - [x] Phase 3, Fundament wertgleich (2026-12-29): Abstände, Schrift, Schatten und Zeiten lesen Tokens, der Token-Test hält das fest. 237 Bilder verglichen, übrig sind nur Uhr, Atmen, Tagesrangliste und Bilder mitten in einer Bewegung.
 - [x] Phase 4, Pilot (2026-12-30, Umfang in `PILOT.md`): Casual-Lobby mit „Tisch erstellen“, eigener Zug hochkant, Übergang Lobby zum Tisch. **Halt 2**: „Bilder reichen, weiterbauen“.
 - [x] Phase 5, iPhone ausrollen (2026-12-30).
-- [ ] Phase 6, Abnahme iPhone, dann **Halt 3**.
-- [ ] Phase 7, Web abstimmen.
+- [x] Phase 6, Abnahme iPhone (2026-12-30). **Halt 3**: luis: „sieht soweit gut aus, kann man so übernehmen“, mit zwei Wünschen („Heute“ nicht unnötig leer, die vier Stufen in Competitive einheitlich), beide gebaut in 063cf54. Dann „Mach weiter mit dem Web.“
+- [ ] Phase 7, Web abstimmen, läuft. Rezept: `WEB.md`.
 - [ ] Phase 8, Festhalten (Lock, Agentendateien, Archiv).
 
 ## Entscheidungen

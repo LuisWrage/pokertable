@@ -132,7 +132,7 @@
 .hud-room .kyoto-col-step:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.96); }
 .hud-room .kyoto-col-step:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
 .hud-room .kyoto-col-more:focus-visible,
-.hud-room .kyoto-col-step:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.hud-room .kyoto-col-step:focus-visible { outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) {
   .hud-room .kyoto-col-more,
   .hud-room .kyoto-col-step { transition: none; }
@@ -330,7 +330,7 @@
 .hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn:active { background: var(--glass-key-press); transform: scale(0.94); }
 .hud-room.is-mobile-landscape .kyoto-hud-toggle:focus-visible,
 .hud-room.is-mobile-landscape .kyoto-hud-invite:focus-visible,
-.hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.hud-room.is-mobile-landscape .kyoto-hud-tr .kyoto-icon-btn:focus-visible { outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) {
   .hud-room.is-mobile-landscape .kyoto-hud-toggle,
   .hud-room.is-mobile-landscape .kyoto-hud-invite,

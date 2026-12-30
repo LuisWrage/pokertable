@@ -74,11 +74,11 @@
   transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
 .lc-step-back:active { background: var(--glass-well); transform: scale(0.94); }
-.lc-lobby .lc-step-back:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.lc-lobby .lc-step-back:focus-visible { outline-offset: -2px; }
 .lc-step-title { margin: 0; min-width: 0; font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-display); line-height: 1.15; color: var(--washi-bright); outline: none; }
 
 /* --- rails: the plate, the cells and their 48px targets come from rail.css --- */
-.lc-lobby .lc-rail-option:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.lc-lobby .lc-rail-option:focus-visible { outline-offset: -2px; }
 
 /* Who may join: both answers explain themselves before one is chosen. */
 .lc-access.rail { flex: none; height: var(--size-main); margin-top: var(--space-2); }
@@ -151,7 +151,6 @@
 .lc-stepper-btn::after { content: ''; position: absolute; inset: calc(-1 * var(--space-4)) 0; }
 .lc-stepper-btn:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.94); }
 .lc-stepper-btn:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
-.lc-lobby .lc-stepper-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 0; }
 @media (hover: hover) {
   .lc-stepper-btn:hover:not(:disabled) { background: var(--glass-key-press); }
 }
@@ -173,7 +172,7 @@
 .lc-set--fold:active,
 .lc-recent-row:active:not(:disabled) { background: var(--well); transform: scale(0.98); }
 .lc-lobby .lc-set--fold:focus-visible,
-.lc-lobby .lc-recent-row:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.lc-lobby .lc-recent-row:focus-visible { outline-offset: -2px; }
 @media (hover: hover) {
   .lc-step-back:hover,
   .lc-set--fold:hover,

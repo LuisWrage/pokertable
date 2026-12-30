@@ -65,7 +65,7 @@
 }
 .hud-field::placeholder { color: var(--washi-quiet); opacity: 1; }
 .hud-field[aria-invalid='true'] { outline: 2px solid var(--signal-loss); outline-offset: -2px; }
-.hud-field:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.hud-field:focus-visible { outline-offset: -2px; }
 .hud-field.tabular-nums { font-family: var(--font-figure); }
 .hud-label { display: block; }
 .hud-label > span {
@@ -149,7 +149,6 @@
 }
 .kyoto-hud-toggle.is-active { background: var(--indigo); color: var(--washi-bright); }
 .kyoto-hud-toggle:active { transform: scale(0.94); }
-.kyoto-hud-toggle:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .kyoto-hud-invite {
   display: inline-grid;
   margin: var(--space-2) 0 0 calc(-1 * var(--space-4));
@@ -173,7 +172,6 @@
   .kyoto-hud-invite:hover .kyoto-hud-code { color: var(--ink-secondary); }
 }
 .kyoto-hud-invite:active { background: var(--wash-3); color: var(--washi-bright); }
-.kyoto-hud-invite:focus-visible { background: var(--wash-3); color: var(--washi-bright); outline: 2px solid var(--washi-bright); outline-offset: 1px; }
 .kyoto-hud-invite-face {
   grid-area: 1 / 1;
   display: inline-flex;
@@ -227,7 +225,7 @@
   .kyoto-icon-btn:hover { background: var(--wash-3); color: var(--washi-bright); }
 }
 .kyoto-icon-btn:active { background: var(--wash-3); color: var(--washi-bright); transform: scale(0.94); }
-.kyoto-icon-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.kyoto-icon-btn:focus-visible { outline-offset: -2px; }
 .hud-icon { display: block; overflow: visible; }
 .hud-icon-slash { stroke-width: 1.8; }
 .kyoto-tip {
@@ -296,7 +294,6 @@
   transition: transform var(--dur-press) var(--ease-glide), opacity var(--dur-press) var(--ease-glide);
 }
 .kyoto-leaderboard-head:active { transform: scale(0.97); opacity: 0.7; }
-.kyoto-leaderboard-head:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 3px; }
 /* A tablet's finger gets 44px: over the edge of the window and short of the first row below. */
 @media (pointer: coarse) {
   .kyoto-leaderboard-head::after { content: ''; position: absolute; inset: calc(-1 * var(--space-8)) 0 calc(-1 * var(--space-3)); }

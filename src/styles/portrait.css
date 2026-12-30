@@ -150,7 +150,7 @@ html:has(.m-room) body {
 .m-icon:active, .m-hud-blinds:active { background: var(--glass-key-press); transform: scale(0.94); }
 .m-icon.is-done { color: var(--signal-win-soft); }
 .m-icon .kyoto-ui-icon { width: 24px; height: 24px; vertical-align: 0; }
-.m-icon:focus-visible, .m-hud-blinds:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.m-icon:focus-visible, .m-hud-blinds:focus-visible { outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) {
   .m-icon, .m-hud-blinds { transition: none; }
 }

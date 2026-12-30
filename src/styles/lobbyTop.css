@@ -72,7 +72,6 @@
 @media (hover: hover) {
   .lc-name:hover { border-bottom-color: var(--ivory-36); }
 }
-.lc-name:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .lc-name.is-empty { color: var(--washi-quiet); }
 /* The name becomes editable in place: same type, one underline, no box. Never below 16px, iOS would zoom. */
 .lc-identity > .lc-name-edit {

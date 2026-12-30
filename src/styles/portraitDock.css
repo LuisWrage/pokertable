@@ -36,7 +36,6 @@
   transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
 .m-quickseat-btn:active { transform: scale(0.985); background: var(--action-next-press); }
-.m-quickseat-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 .m-quickseat-hint { margin: 0; font-size: var(--text-small); line-height: 14px; color: var(--washi-quiet); text-align: center; }
 /* Button and line are 70px: the line dips into the foot of the screen, so the dock keeps its 66px. */
 .m-quickseat-btn + .m-quickseat-hint { margin-bottom: calc(-1 * var(--space-2)); }
@@ -87,7 +86,6 @@
 .m-btn--call:active:not(:disabled) { background-color: var(--action-call-press); }
 .m-btn--raise:active:not(:disabled) { background-color: var(--action-raise-press); }
 .m-btn:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
-.m-btn:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 
 /* ---------- The amount tray ----------
    Opens above the three buttons over the lower end of the table; the table steps back with one transform
@@ -206,7 +204,6 @@
 .m-raise-more { display: none; padding: 0 var(--space-6); font-family: var(--font-ui); font-size: var(--text-lead); font-weight: var(--weight-strong); }
 .m-step:active:not(:disabled), .m-raise-more:active { background: var(--glass-key-press); transform: scale(0.96); }
 .m-step:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
-:is(.m-step, .m-raise-close, .m-raise-more):focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 
 /* The slider: a round track, the thumb a light drop on it. */
 .m-slider { flex: 1; min-width: 0; display: flex; align-items: center; }
@@ -297,7 +294,6 @@
 }
 .m-pre.is-on { color: var(--washi-bright); }
 .m-pre:active { background: var(--glass-key-press); transform: scale(0.97); }
-.m-pre:focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 /* A box that fills and gets its check. */
 .m-pre-led { position: relative; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--washi-quiet); border-radius: var(--radius-tag); }
 .m-pre.is-on .m-pre-led { border-color: var(--washi-bright); background: var(--washi-bright); }
@@ -326,7 +322,6 @@
 .m-reveal .after-hand .share-hand-btn { transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide); }
 .m-reveal .kyoto-reveal-btn:not(:disabled):active,
 .m-reveal .after-hand .share-hand-btn:active { background: var(--glass-key-press); box-shadow: var(--shadow-glass); transform: scale(0.97); }
-.m-reveal :is(.kyoto-reveal-btn, .share-hand-btn):focus-visible { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
 /* 60px high: the menu fits the dock (66px), so the table keeps its size when a hand ends. */
 .m-reveal .kyoto-reveal-btn.is-both { min-width: 92px; height: 60px; padding: 0 var(--space-5); }
 .m-reveal .kyoto-reveal-btn.is-single { width: 70px; height: 60px; padding: 0; }

@@ -70,7 +70,7 @@
 /* A finger's width, also where the card itself is narrower. */
 .kyoto-stage .three-card::after { content: ''; position: absolute; inset: -6px min(0px, calc((100% - 44px) / 2)); }
 .three-cards.is-open .three-card:enabled { cursor: pointer; }
-.kyoto-stage .three-card:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: 3px; border-radius: var(--radius-card); }
+.kyoto-stage .three-card:focus-visible { border-radius: var(--radius-card); }
 .kyoto-stage .three-card:enabled:active .kyoto-pcard { translate: 0 -3px; }
 @media (hover: hover) {
   .kyoto-stage .three-card:enabled:hover .kyoto-pcard { translate: 0 -8px; }
