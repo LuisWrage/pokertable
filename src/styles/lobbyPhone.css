@@ -115,7 +115,7 @@
 }
 /* Sticker tray: a hollow with its eight places. The chosen one is a key of glass that glides there. */
 .lc-emote-bar { flex: none; position: relative; display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 72px; padding: var(--space-2); border-radius: var(--radius-sheet); background: var(--glass-well); box-shadow: var(--shadow-glass-well); }
-.lc-emote-mark { position: absolute; top: var(--space-2); left: var(--space-2); width: calc((100% - 2 * var(--space-2)) / 8); height: calc(100% - 2 * var(--space-2)); border-radius: var(--radius-sheet); background: var(--glass-key); box-shadow: var(--shadow-glass-key); transform: translateX(calc(var(--pick) * 100%)); transition: transform var(--dur-slow) var(--ease-glide); pointer-events: none; }
+.lc-emote-mark { position: absolute; top: var(--space-2); left: var(--space-2); width: calc((100% - 2 * var(--space-2)) / 8); height: calc(100% - 2 * var(--space-2)); border-radius: var(--radius-sheet); background: var(--glass-mark); box-shadow: var(--shadow-glass-key); transform: translateX(calc(var(--pick) * 100%)); transition: transform var(--dur-slow) var(--ease-glide); pointer-events: none; }
 .lc-emote-slot {
   position: relative;
   display: grid;

@@ -14,7 +14,7 @@
   padding: var(--space-6);
   /* Clear until the draft is armed; then it draws the edge. */
   border: 1px solid transparent;
-  border-radius: var(--radius-float);
+  border-radius: var(--radius-console);
   background: var(--glass-tray);
   box-shadow: var(--shadow-glass-tray);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -36,7 +36,7 @@
 .quick-size-amount.is-long { font-size: var(--text-mini); letter-spacing: -0.03em; }
 .quick-size.is-active > * { color: inherit; }
 
-/* Red folds, blue checks and calls, orange bets and raises: solid colour with a breath of light, round ends, white
+/* Red folds, blue checks and calls, orange bets and raises: solid colour with a breath of light, white
    text at 4.5:1 or better. The colours are shared with the phone buttons (.m-btn, portraitDock.css). */
 .kyoto-action-row { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: var(--space-4); }
 .kyoto-action-dock.is-plain .kyoto-action-row { grid-template-columns: 1fr 1.25fr; }
@@ -49,7 +49,7 @@
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background-image: var(--glass-sheen);
   box-shadow: var(--shadow-glass-key);
   color: var(--white);

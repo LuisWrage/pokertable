@@ -232,18 +232,17 @@
 /* --- a phone held upright: a sheet docked to the foot, flush with the screen, round only above --- */
 @media (max-width: 767px) and (orientation: portrait) {
   .lc-dock-wrap {
-    --glass-blur: var(--dock-blur);
     --sheet-top: var(--space-6);
     /* The line runs round the upper corners; at the sides it lies just outside the screen. */
     left: -1px;
     right: -1px;
-    border: solid var(--dock-line);
+    border: solid var(--line);
     border-width: 1px 1px 0;
     /* Under what lies on it: air, the destinations (lobbyNav.css) and the home bar. */
     --sheet-foot: calc(var(--space-8) + var(--size-tabs) + env(safe-area-inset-bottom, 0px));
     padding: var(--sheet-top) max(var(--lobby-edge), env(safe-area-inset-right, 0px)) var(--sheet-foot) max(var(--lobby-edge), env(safe-area-inset-left, 0px));
     border-radius: var(--radius-dock) var(--radius-dock) 0 0;
-    background: var(--glass-dock);
+    background: var(--glass-tray);
     box-shadow: var(--shadow-dock);
     -webkit-backdrop-filter: var(--glass-blur);
     backdrop-filter: var(--glass-blur);
@@ -258,7 +257,7 @@
     left: 0;
     right: 0;
     height: var(--app-h);
-    background: var(--glass-dock);
+    background: var(--glass-tray);
     transform: scaleY(-1);
   }
   /* The stakes begin as far below the edge as they stand from the sides; the status line of Casual brings its own air. */

@@ -106,7 +106,7 @@
   /* The air of a line counts as part of the distance above and below the list. */
   .lc-today ul { margin-block: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
   .lc-paths-pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-4); }
-  .lc-paths-pair .lc-ghost { min-width: 0; height: var(--size-main); padding: 0 var(--space-6); }
+  .lc-paths-pair .lc-ghost { min-width: 0; height: var(--size-main); padding: 0 var(--space-6); border-radius: var(--radius-cta); }
   .lc-paths .lc-pane .lc-cta { padding-inline: var(--space-8); line-height: 1.2; white-space: normal; text-wrap: balance; }
 }
 /* A mouse needs less than a finger. */
@@ -137,7 +137,7 @@
   .lc-public,
   .lc-public > .lc-way-note { order: 0; }
 
-  .lc-today { --today-row: 44px; border-bottom: 1px solid var(--dock-hair); }
+  .lc-today { --today-row: 44px; border-bottom: 1px solid var(--line); }
   .lc-today .lc-pane-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .lc-today-body { min-height: var(--today-row); }
   .lc-today li:nth-child(n + 2) { display: none; }

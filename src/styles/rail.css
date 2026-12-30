@@ -49,18 +49,9 @@
   width: 0;
   opacity: 0;
   border-radius: var(--radius-round);
-  background: var(--glass-key);
+  background: var(--glass-mark);
   box-shadow: var(--shadow-glass-key);
   transform-origin: 0 50%;
   pointer-events: none;
   transition: opacity var(--dur-slow) var(--ease-glide);
-}
-/* On the docked sheet of the phone the slate is darker: there the hollow is darker still, and hollow and plate have a
-   fine edge instead of a shadow. The stepper, the fields and the scale beside the rails are the same hollows. */
-@media (max-width: 767px) and (orientation: portrait) {
-  .lc-dock-wrap {
-    --glass-well: var(--dock-well);
-    --shadow-glass-well: var(--edge-dock-well);
-    --shadow-glass-key: var(--edge-dock-key);
-  }
 }

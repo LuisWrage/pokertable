@@ -28,8 +28,8 @@
   .lc-lobby { --lobby-edge: 16px; }
 }
 /* A phone held upright: top line, switch, sheet and pages all stand on these two edges. */
-@media (max-width: 767px) and (min-width: 375px) and (orientation: portrait) {
-  .lc-lobby { --lobby-edge: 20px; }
+@media (max-width: 767px) and (orientation: portrait) {
+  .lc-lobby { --lobby-edge: var(--edge); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .lc-lobby { --lobby-edge: 20px; }

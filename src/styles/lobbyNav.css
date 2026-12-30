@@ -64,7 +64,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   height: calc(var(--size-tabs) + env(safe-area-inset-bottom, 0px));
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-  border-top: 1px solid var(--dock-hair);
+  border-top: 1px solid var(--line);
   animation: lc-tabs-in var(--dur-slow) var(--ease-glide);
 }
 @keyframes lc-tabs-in {
@@ -97,8 +97,7 @@
 /* On the two play views they lie on the foot of the docked sheet and have no surface of their own. Where no sheet lies
    under them (a page that is read, the gate of a guest) they bring a strip of the same glass. */
 .lc-dock-wrap[hidden] ~ .lc-tabs {
-  --glass-blur: var(--dock-blur);
-  background: var(--glass-dock);
+  background: var(--glass-tray);
   box-shadow: var(--shadow-dock);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);

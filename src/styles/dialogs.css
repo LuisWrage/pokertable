@@ -26,7 +26,7 @@
   display: grid;
   gap: var(--space-7);
   padding: var(--space-9);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-float);
   background: var(--glass-window);
   box-shadow: var(--shadow-glass-tray);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -35,10 +35,12 @@
 }
 .hud-modal:focus { outline: none; }
 .hud-modal-title { margin: 0; font-family: var(--font-ui); font-weight: var(--weight-title); font-size: var(--text-headline); line-height: 1.2; letter-spacing: var(--track-display); color: var(--washi-bright); }
+/* What belongs to the title stands right under it. */
+.hud-modal-title + .hud-note { margin-top: calc(-1 * var(--space-4)); color: var(--washi-quiet); }
 /* Two answers side by side, equally wide and tall. */
 .hud-modal .hud-btn-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-4); }
 .hud-modal .hud-btn { min-height: var(--size-row); padding: 0 var(--space-4); }
 .hud-modal--gate { width: min(420px, 92vw); }
 @media (max-height: 520px) {
-  .hud-modal { padding: var(--space-8); gap: var(--space-5); }
+  .hud-modal { padding: var(--space-8); gap: var(--space-5); border-radius: var(--radius-window); }
 }

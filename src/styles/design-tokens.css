@@ -1,7 +1,7 @@
 /* Kyoto Indigo, "Klare Ebenen": the one list of colours, corners, shadows, type and motion. Every other stylesheet
-   reads from here. Three brightnesses carry the interface: the room (--well), the one large tray (--tray) and what a
-   finger can take hold of (--key). Brightness separates them, not lines. What floats over the room or the
-   table is soft, dense glass with round ends (luis, 2026-12-30: "Liquid Glass", "aber zarter"). No gold, no brass. */
+   reads from here. Brightness and hairlines part things, not shadows. What floats over the room or the table, or is
+   docked to the foot of a phone, is soft, dense glass (luis, 2026-12-30: "Liquid Glass", "aber zarter"; the lobby of the
+   phone is the pattern for the whole app: "übernimm diesen Optimierungsstil"). No gold, no brass. */
 :root {
   /* Surfaces, dark to light */
   --bg-stone: #121316;
@@ -11,36 +11,27 @@
   --surface-1: #1D212B;
   --surface-2: #242832;
   --surface-3: #2E3440;
-  /* The three levels: what is sunk in (rails, slider track, fields), the tray with its wooden edge on top, and keys
-     at rest, under the finger and switched off. */
+  /* Solid: a hollow, and a key at rest, under the finger and switched off */
   --well: var(--surface-sheet);
-  --tray: var(--surface-2);
   --key: #414754;
   --key-press: #353A46;
   --key-off: #2A2E39;
-  /* Glass, dense enough that every text on it reads without the blur: the tray, windows and sheets
-     over type and cards (denser), capsules over the room, what is sunk into them, and what a finger can take hold of on them. The blur is only for the few things that float. */
-  --glass-tray: linear-gradient(180deg, rgba(50, 57, 72, 0.76), rgba(36, 41, 53, 0.8));
-  --glass-window: linear-gradient(180deg, rgba(48, 55, 69, 0.9), rgba(35, 40, 52, 0.93));
-  --glass: rgba(46, 53, 67, 0.66);
-  --glass-well: rgba(8, 11, 17, 0.36);
-  --glass-key: rgba(255, 255, 255, 0.145);
-  --glass-key-press: rgba(255, 255, 255, 0.08);
-  --glass-key-off: rgba(255, 255, 255, 0.06);
+  /* Glass: dark slate with a breath of indigo over the basalt, dense enough that every text on it reads without the
+     blur. The light of the room lies on the upper third of a sheet or tray, below it sinks into the dark. Windows over
+     type and cards are denser, capsules over the room are even in tone. What lies on glass is parted by faces and
+     hairlines, not by shadows: a hollow is darker than the slate, a key a little lighter, the plate of a choice lighter
+     still. The blur is only for the few things that float. */
+  --glass-tray: linear-gradient(180deg, rgba(33, 39, 57, 0.76), rgba(22, 26, 39, 0.82) 38%, rgba(15, 18, 28, 0.88));
+  --glass-window: linear-gradient(180deg, rgba(35, 41, 58, 0.93), rgba(23, 27, 40, 0.95));
+  --glass: rgba(35, 41, 57, 0.7);
+  --glass-well: rgba(4, 6, 11, 0.5);
+  --glass-key: rgba(255, 255, 255, 0.075);
+  --glass-key-press: rgba(255, 255, 255, 0.035);
+  --glass-key-off: rgba(255, 255, 255, 0.04);
+  --glass-mark: rgba(255, 255, 255, 0.145);
   /* The one line of a list that is worn, chosen or the player's own */
   --glass-chosen: rgba(255, 255, 255, 0.085);
-  --glass-blur: blur(20px) saturate(140%);
-  /* The docked sheet of the phone: dark slate with a breath of indigo over the basalt, dense enough to read on without
-     the blur. The light of the room lies on its upper third, below it sinks into the dark. Its edge is a line one can
-     hardly see and a light from above; what lies on it is parted by hairlines and faces, not shadows: a hollow is darker
-     than the slate, a second button a little lighter. */
-  --glass-dock: linear-gradient(180deg, rgba(33, 39, 57, 0.76), rgba(22, 26, 39, 0.82) 38%, rgba(15, 18, 28, 0.88));
-  --dock-blur: blur(16px) saturate(130%);
-  --dock-line: rgba(255, 255, 255, 0.07);
-  --dock-hair: rgba(255, 255, 255, 0.06);
-  --dock-key: rgba(255, 255, 255, 0.075);
-  --dock-key-press: rgba(255, 255, 255, 0.035);
-  --dock-well: rgba(4, 6, 11, 0.5);
+  --glass-blur: blur(16px) saturate(130%);
   /* Light from above on a coloured or light button */
   --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0));
   /* The dark behind things: shadow of cards and chips, and the room that sinks away around the table. */
@@ -51,7 +42,7 @@
   --wash-1: rgba(255, 255, 255, 0.03);
   --wash-2: rgba(255, 255, 255, 0.05);
   --wash-3: rgba(255, 255, 255, 0.07);
-  --line: rgba(255, 255, 255, 0.08);
+  --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.12);
 
   /* Warm ink: washi and hinoki. On tray and rail: bright for the main text, soft for the second, quiet for what stands
@@ -121,6 +112,8 @@
   --action-next: var(--washi-ivory);
   --action-next-press: #D5CCBB;
   --action-next-ink: #15181E;
+  /* Switched off it is still the light button, only without its light: nobody takes it for the second one. */
+  --action-next-off: color-mix(in srgb, var(--washi-ivory) 17%, transparent);
   /* Action buttons (desktop console, docked column, phone dock): matte faces, their edge is clear */
   --action-fold: #9E3F37;
   --action-fold-hover: #A8463D;
@@ -136,22 +129,25 @@
   --action-friend-hover: #32805D;
   --action-friend-press: #246246;
 
-  /* Corners: small drawn pieces, then tags and low plates, groups of lines, the cell of a tall rail, windows and the panes
-     that float. One inside another is the outer one minus the distance between them. */
+  /* Corners: small drawn pieces, then tags and low plates, groups of lines, the cell of a tall rail. */
   --radius-fine: 3px;
   --radius-tag: 4px;
   --radius-card: 5px;
   --radius-ui: 10px;
   --radius-panel: 14px;
   --radius-sheet: 24px;
-  /* Glass: the floating tray and sheets, windows, and round ends for everything on it and every capsule */
-  --radius-float: 34px;
-  --radius-window: 26px;
-  --radius-round: 999px;
-  /* The docked sheet of the phone, its main button and its second ones */
-  --radius-dock: 28px;
+  /* What a finger presses: the light main button and the answers at the table, then every other button and every field.
+     Round ends mean a choice or a state (rails, switches, capsules, small deeds in a line). */
   --radius-cta: 18px;
   --radius-key: 14px;
+  --radius-round: 999px;
+  /* What carries them. One corner inside another is the outer one minus the distance between them, and the inner one is
+     that of a key: large panes keep 20px around it (the tray of the lobby on wide screens, windows, side sheets), small
+     windows 16px, the console 12px. A sheet is docked to the foot of the phone and round only above. */
+  --radius-float: 34px;
+  --radius-window: 30px;
+  --radius-console: 26px;
+  --radius-dock: 28px;
   /* A phone with a home bar has round screen corners. What stands at its foot follows them: the lower
      corners of a pane, the distance of the last row of buttons to the sides, and the light at the edge. All zero on a
      screen with corners. */
@@ -166,19 +162,14 @@
   /* The row of destinations at the foot of the phone, without the home bar below it */
   --size-tabs: 56px;
 
-  /* The tray with its wooden edge on top, and whatever lies raised on it */
-  /* Glass: a thin light on the upper edge and a breath of it all around; then the same on a tray, a capsule, a key, a
-     coloured or light button, and the hollow of a rail */
-  --shadow-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.2), inset 0 0 0 0.5px rgba(255, 255, 255, 0.09);
-  --shadow-glass-tray: var(--shadow-rim), 0 12px 32px rgba(0, 0, 0, 0.36);
-  --shadow-glass: var(--shadow-rim), 0 5px 16px rgba(0, 0, 0, 0.32);
-  --shadow-glass-key: var(--shadow-rim), 0 3px 9px rgba(0, 0, 0, 0.24);
-  --shadow-glass-well: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.16);
-
-  /* The docked sheet, and what lies on it: a key and a hollow have an edge instead of a shadow */
+  /* The edge of glass: a light from above and a line one can hardly see. Then the same on a tray or window, on a capsule
+     over the room and on a sheet that is docked to the foot. A key and a hollow have an edge instead of a shadow. */
+  --shadow-rim: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-glass-tray: var(--shadow-rim), 0 12px 32px rgba(0, 0, 0, 0.32);
+  --shadow-glass: var(--shadow-rim), 0 4px 14px rgba(0, 0, 0, 0.24);
   --shadow-dock: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 -10px 30px rgba(0, 0, 0, 0.28);
-  --edge-dock-key: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-  --edge-dock-well: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-glass-key: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --shadow-glass-well: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
 
   /* Shadows: small knobs, chips of text, things that float above the table, dialogs; and the halo of text on stone */
   --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -330,6 +321,8 @@
   /* Usable height: without the address bar of phone browsers (100vh would hide the lowest row behind it) */
   --app-h: 100vh;
 
+  /* One left and one right edge for everything on a phone held upright, in the lobby and at the table */
+  --edge: 20px;
   /* Distance of the corner controls from the window edge */
   --hud-edge-x: 22px;
   --hud-edge-top: 18px;
@@ -337,6 +330,9 @@
 }
 @supports (height: 100dvh) {
   :root { --app-h: 100dvh; }
+}
+@media (max-width: 374px) {
+  :root { --edge: 16px; }
 }
 @media (max-height: 520px) {
   :root { --hud-edge-x: 14px; --hud-edge-top: 10px; --hud-edge-bottom: 12px; }
@@ -351,30 +347,24 @@
     --ink-muted: #B8BFCA;
     --line: rgba(255, 255, 255, 0.28);
     --line-strong: rgba(255, 255, 255, 0.42);
-    --shadow-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
-    --dock-line: var(--line-strong);
-    --dock-hair: var(--line);
-    --shadow-dock: inset 0 1px 0 var(--line-strong);
-    --edge-dock-key: inset 0 0 0 1px var(--line-strong);
-    --edge-dock-well: inset 0 0 0 1px var(--line);
+    --shadow-rim: inset 0 0 0 1px var(--line-strong);
+    --shadow-glass-key: inset 0 0 0 1px var(--line-strong);
+    --shadow-glass-well: inset 0 0 0 1px var(--line);
   }
 }
 /* Whoever asks for more contrast or less glass gets the same shapes in solid colour. */
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   :root {
-    --glass-tray: linear-gradient(var(--tray), var(--tray));
-    --glass-window: linear-gradient(var(--tray), var(--tray));
-    --glass: var(--tray);
-    --glass-well: var(--well);
-    --glass-key: var(--key);
+    --glass-tray: linear-gradient(var(--surface-1), var(--surface-1));
+    --glass-window: linear-gradient(var(--surface-1), var(--surface-1));
+    --glass: var(--surface-1);
+    --glass-well: var(--surface-deep);
+    --glass-mark: var(--key);
+    --glass-key: var(--surface-3);
     --glass-key-press: var(--key-press);
     --glass-key-off: var(--key-off);
+    --action-next-off: var(--key);
     --glass-chosen: var(--surface-3);
     --glass-blur: none;
-    --glass-dock: linear-gradient(var(--surface-1), var(--surface-1));
-    --dock-key: var(--key);
-    --dock-key-press: var(--key-press);
-    --dock-well: var(--surface-deep);
-    --dock-blur: none;
   }
 }

@@ -35,7 +35,7 @@
   padding: 0 var(--space-6) 0 var(--space-4);
   border-radius: var(--radius-round);
   background: var(--glass-well);
-  box-shadow: var(--edge-dock-key);
+  box-shadow: var(--shadow-glass-key);
 }
 .lc-bankroll-chip { display: block; flex: none; }
 .lc-bankroll .lc-num { font-size: var(--text-body); font-weight: var(--weight-title); color: var(--washi-bright); }
