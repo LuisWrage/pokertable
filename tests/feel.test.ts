@@ -24,7 +24,7 @@ it('gives every moment one touch of one of the five kinds, and nothing comes aft
     place: 'light', note: 'light', deal: 'light', check: 'light', fold: 'light', armed: 'light', no: 'light',
     done: 'medium', call: 'medium', raise: 'medium', allin: 'medium', turn: 'medium', hit: 'medium',
     win: 'success',
-    hurry: 'warning',
+    late: 'warning', hurry: 'warning',
   } satisfies Record<Feel, Haptic>;
   for (const [name, kind] of Object.entries(kinds)) {
     vi.advanceTimersByTime(500);

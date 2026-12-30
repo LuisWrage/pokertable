@@ -262,7 +262,7 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
   const offersTime = useTimeReserve(state, me);
-  useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn && !betDraft.decided);
+  useHeroTimerTicks(state?.turnDeadlineTs ?? null, state ? (state.turnTotalSec ?? state.config.turnTimerSec) : 0, heroTurn && !betDraft.decided);
   const vibrates = useFeelsOn();
 
   // ---- back to the lobby (ledger drawer): remember the room, close the socket, client-side route to "/" ----

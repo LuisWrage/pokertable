@@ -1,36 +1,29 @@
 import { useEffect, useRef } from 'react';
 import { soundEngine } from '../audio/soundEngine';
 import { feel } from '../utils/feel';
-import { timerTickSecond } from '../audio/tableCues';
-
-const FELT_FROM_S = 3;
+import { CLOCK_SILENT, clockSays, type ClockSaid } from '../audio/tableCues';
 
 /**
- * Hero only: a quiet tick on every whole second of the last five (5, 4, 3, 2, 1) of the own turn clock. With three left
- * the hand is warned, once. `heroTurn` ends with the decision, not only with the answer of the table.
- * Each second ticks once; a new turn (new deadline) starts fresh.
+ * Hero only: what the own turn clock lets hear and feel (`clockSays`). `heroTurn` ends with the decision, not only with
+ * the answer of the table. A new deadline ticks its seconds anew; call and warning stay said until a clock has more time.
  */
-export function useHeroTimerTicks(deadlineTs: number | null, heroTurn: boolean): void {
-  const ticked = useRef<{ deadline: number | null; second: number | null }>({ deadline: null, second: null });
-  // Armed again only by a clock with more time on it, not by a deadline that was corrected by a few milliseconds.
-  const warned = useRef(false);
+export function useHeroTimerTicks(deadlineTs: number | null, turnSec: number, heroTurn: boolean): void {
+  const said = useRef<ClockSaid>(CLOCK_SILENT);
+  const deadline = useRef<number | null>(null);
   useEffect(() => {
     if (!heroTurn || deadlineTs === null) return;
-    if (ticked.current.deadline !== deadlineTs) ticked.current = { deadline: deadlineTs, second: null };
+    if (deadline.current !== deadlineTs) {
+      deadline.current = deadlineTs;
+      said.current = { ...said.current, second: null };
+    }
     const check = () => {
-      const sec = timerTickSecond(deadlineTs, Date.now());
-      if (sec === null || sec > FELT_FROM_S) warned.current = false;
-      else if (!warned.current) {
-        warned.current = true;
-        feel('hurry');
-      }
-      if (sec !== null && sec !== ticked.current.second) {
-        ticked.current.second = sec;
-        soundEngine.play('timerTick');
-      }
+      const now = clockSays(said.current, deadlineTs, turnSec, Date.now());
+      said.current = now.said;
+      if (now.sound) soundEngine.play(now.sound);
+      if (now.feel) feel(now.feel);
     };
     check();
     const id = window.setInterval(check, 100);
     return () => window.clearInterval(id);
-  }, [deadlineTs, heroTurn]);
+  }, [deadlineTs, turnSec, heroTurn]);
 }

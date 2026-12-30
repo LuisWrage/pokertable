@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emoteSound } from '../src/audio/emoteSound';
 import { STICKERS } from '../shared/cosmetics/loadout';
 import { PokerSoundEngine, SOUND_ASSET_IDS, SOUND_SPECS, resolveSound, type SoundEngineOptions } from '../src/audio/soundEngine';
-import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_LEAD_MS, FLIP_STEP_MS, tableStateCues, tableStateFeel, timerTickSecond } from '../src/audio/tableCues';
+import { DEAL_MAX_IMPULSES, DEAL_STEP_MS, FLIP_LEAD_MS, FLIP_STEP_MS, CLOCK_SILENT, clockSays, tableStateCues, tableStateFeel, timerCallMs, timerTickSecond } from '../src/audio/tableCues';
 import { seatActionSound } from '../src/hooks/useSeatActionEvents';
 import type { PublicSeatState, PublicTableState } from '../shared/types/protocol';
 
@@ -317,6 +317,52 @@ describe('table cues', () => {
     expect(timerTickSecond(5_000, 0)).toBe(5);
     expect(timerTickSecond(5_000, 4_100)).toBe(1);
     expect(timerTickSecond(5_000, 5_000)).toBeNull();
+  });
+
+  it('calls ten seconds before the end, in a shorter turn at its half', () => {
+    expect(timerCallMs(60)).toBe(10_000);
+    expect(timerCallMs(25)).toBe(10_000);
+    expect(timerCallMs(20)).toBe(10_000);
+    expect(timerCallMs(15)).toBe(7_500);
+  });
+
+  /** Everything the clock of one turn says, looked at every 100 ms as the page does. */
+  const heard = (turnSec: number, from = 0, said = CLOCK_SILENT) => {
+    const deadline = turnSec * 1000;
+    const out: string[] = [];
+    for (let now = from; now <= deadline + 500; now += 100) {
+      const says = clockSays(said, deadline, turnSec, now);
+      said = says.said;
+      if (says.sound || says.feel) out.push(`${(deadline - now) / 1000}s ${says.sound ?? '-'} ${says.feel ?? '-'}`);
+    }
+    return { out, said };
+  };
+
+  it('calls the player back once while there is time, ticks the last five seconds and warns the hand at three', () => {
+    expect(heard(20).out).toEqual([
+      '10s turnChime late',
+      '5s timerTick -', '4s timerTick -', '3s timerTick hurry', '2s timerTick -', '1s timerTick -',
+    ]);
+    expect(heard(15).out[0]).toBe('7.5s turnChime late');
+  });
+
+  it('leaves a turn of ten seconds and less to its ticking seconds', () => {
+    expect(heard(10).out).toEqual(['5s timerTick -', '4s timerTick -', '3s timerTick hurry', '2s timerTick -', '1s timerTick -']);
+  });
+
+  it('calls at once whoever comes back late, and not again in seconds that tick already', () => {
+    expect(heard(20, 12_000).out[0]).toBe('8s turnChime late');
+    expect(heard(20, 16_000).out).toEqual(['4s timerTick -', '3s timerTick hurry', '2s timerTick -', '1s timerTick -']);
+  });
+
+  it('calls and warns again only for a clock with more time on it', () => {
+    const { said } = heard(20);
+    expect(said).toEqual({ called: true, warned: false, second: 1 });
+    // The same turn looked at again, as after a deadline corrected by a few milliseconds: nothing is said twice.
+    expect(clockSays({ called: true, warned: true, second: 3 }, 20_000, 20, 17_050)).toEqual({ said: { called: true, warned: true, second: 3 }, sound: null, feel: null });
+    // The time reserve puts time on the clock: it calls again when that runs short.
+    expect(clockSays({ called: true, warned: true, second: 3 }, 50_000, 30, 17_100).said).toEqual({ called: false, warned: false, second: 3 });
+    expect(heard(30, 17_100, { called: false, warned: false, second: null }).out[0]).toBe('10s turnChime late');
   });
 });
 
