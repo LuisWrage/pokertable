@@ -89,7 +89,6 @@
   --glow-raise: #E67E2B;
   --glow-lamp: #DEB27A;
   --timer-mid: #E2B77E;
-  --terracotta: #A0583E;
   --switch-on: #3D946B;
   --switch-on-hover: #45A175;
   --bb-unit: #93B3DB;
@@ -162,7 +161,6 @@
   /* Shadows: small knobs, chips of text, things that float above the table, dialogs; and the halo of text on stone */
   --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);
   --shadow-mid: 0 6px 14px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 10px 26px rgba(0, 0, 0, 0.5);
   /* A hollow that something slides in */
   --shadow-well: inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
   --shadow-well-on: inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);

@@ -265,9 +265,9 @@
   .lc-dock--step[data-step='create'] .lc-setup-body { display: grid; grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); column-gap: var(--space-13); }
   .lc-dock--step[data-step='create'] .lc-setup-actions { grid-area: 1 / 2; align-self: end; }
   /* Four lines, whatever is chosen: the pane keeps its height when lines come or go. Unfolded it grows (trayGlide.ts). */
-  .lc-dock--step[data-step='create'] .lc-set-list { grid-area: 1 / 1 / 2 / -1; align-content: start; min-height: calc(3 * var(--size-row) + var(--size-main)); }
+  .lc-dock--step[data-step='create'] .lc-set-list { grid-area: 1 / 1 / 2 / -1; align-content: start; min-height: calc(3 * var(--size-row) + var(--space-4) + var(--size-main)); }
   .lc-dock--step[data-step='create'] .lc-set-list:has(.lc-set--fold.is-open) { padding-bottom: calc(var(--size-main) + var(--space-6)); }
-  .lc-dock--step[data-step='create'] .lc-set--fold { grid-column: 1; min-height: var(--size-main); }
+  .lc-dock--step[data-step='create'] .lc-set--fold { grid-column: 1; min-height: var(--size-main); margin-top: var(--space-4); }
   .lc-dock--step[data-step='create'] .lc-set-list,
   .lc-setup-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--space-13); }
   .lc-setup-more { grid-column: 1 / -1; }

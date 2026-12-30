@@ -204,7 +204,6 @@
   top: 100%;
   transform: translate(-50%, 4px);
   padding: var(--space-1) var(--space-4);
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 26%, transparent);
   border-radius: var(--radius-tag);
   background: var(--surface-0);
   font-family: var(--font-ui);

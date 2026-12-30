@@ -160,7 +160,8 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
 
   const myComp = competitive ? me?.competitive ?? null : null;
   const tournament = state?.tournament;
-  const cornerStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : tournament ? <TournamentStatus tournament={tournament} compact={mobilePortrait || layoutMode === 'landscape'} /> : null;
+  const phone = mobilePortrait || layoutMode === 'landscape';
+  const cornerStatus = myComp ? <OrbitStatus comp={myComp} compact={phone} /> : tournament ? <TournamentStatus tournament={tournament} compact={phone} /> : null;
   const competitiveDrawer = competitive
     ? {
         onLeaveTable: () => {

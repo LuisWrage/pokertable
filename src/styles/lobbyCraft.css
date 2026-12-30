@@ -82,24 +82,19 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-room {
   position: absolute;
   inset: 0;
-  transform-origin: 50% 46%;
-  transition: filter var(--dur-lift) var(--lc-ease), transform var(--dur-lift) var(--lc-ease);
+  transition: filter var(--dur-lift) var(--lc-ease);
 }
-.lc-stage.is-dimmed .lc-room { filter: brightness(0.46); transform: scale(0.985); }
-/* The floor reaches past the window (a dimmed room is a little smaller) and its picture is laid on the window itself,
-   as under a table: on the way there the stone does not move. */
+.lc-stage.is-dimmed .lc-room { filter: brightness(0.46); }
+/* The picture is laid on the window, as under a table: on the way there the stone does not move. */
 .lc-floor {
   position: absolute;
-  inset: -3%;
-  padding: calc(var(--app-h) * 0.03) 3%;
+  inset: 0;
   background: var(--surface-sheet) url('/assets/raster/floor-stone.webp') center / cover;
-  background-origin: content-box;
-  background-clip: border-box;
 }
 /* The room rests under one even dark, so that the table shines. A dimmed room is darkened as a whole instead. */
 .lc-shade {
   position: absolute;
-  inset: -3%;
+  inset: 0;
   background: var(--well);
   opacity: 0.45;
   transition: opacity var(--dur-card) var(--lc-ease);

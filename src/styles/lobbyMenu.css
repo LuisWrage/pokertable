@@ -382,8 +382,9 @@
   .lc-hero-blinds { font-size: var(--text-display); }
   .lc-hero-meta { max-width: 26ch; margin-right: var(--space-8); white-space: normal; text-wrap: balance; }
   .lc-hero-note { grid-row: 5; align-self: start; }
-  .lc-hero-buyin { grid-row: 6; align-self: end; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-4) var(--space-8) 0 0; }
-  .lc-buyin-value { min-width: 84px; }
+  /* The number stands on the line of the scale. */
+  .lc-hero-buyin { grid-row: 6; align-items: flex-start; align-self: end; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-4) var(--space-8) 0 0; }
+  .lc-buyin-value { min-width: 84px; line-height: 28px; }
   .lc-hero-buyin .lc-scale { flex: 1 1 148px; }
   .lc-hero-actions { grid-row: 6; align-self: end; margin-top: var(--space-4); }
   .lc-hero-actions .lc-cta { flex: 1 1 auto; min-width: 0; padding-inline: var(--space-8); line-height: 1.2; white-space: normal; text-wrap: balance; }

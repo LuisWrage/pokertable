@@ -126,8 +126,6 @@
 .kyoto-hud-tl { left: var(--hud-edge-x); }
 .kyoto-hud-tr { right: var(--hud-edge-x); }
 .kyoto-hud-line { display: flex; align-items: center; gap: var(--space-2); height: 44px; }
-/* What a tournament says beside the blinds keeps clear of the round end. */
-.kyoto-hud-line > :last-child:not(button) { padding-right: var(--space-4); }
 .kyoto-hud-blinds {
   padding-left: var(--space-5);
   font-size: var(--text-lead);

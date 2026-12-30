@@ -36,8 +36,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
 }
 .lc-shop::-webkit-scrollbar,
 .lc-account::-webkit-scrollbar { display: none; }
@@ -216,7 +216,10 @@
 /* --- tablet and computer: every page that is read has one width, one left edge and one height for its heading --- */
 @media (min-width: 768px) and (min-height: 521px) {
   .lc-main { --read-w: 960px; padding-top: calc(var(--lobby-top, 64px) + var(--space-10)); }
-  .lc-board .lc-board-line .lc-text-btn { margin-top: 0; }
+  .lc-board .lc-board-line .lc-text-btn { margin-block: 0; }
+  /* What stands at the right keeps its place from page to page, whatever the heading says below the title. */
+  .lc-sheet-head { align-items: flex-start; }
+  .lc-standing { margin-top: var(--space-5); }
   /* Small type that has to be read, also on the own plate. */
   .lc-row .lc-move.is-up { color: color-mix(in srgb, var(--rank-up) 80%, var(--washi-bright)); }
   .lc-row .lc-move.is-down { color: color-mix(in srgb, var(--rank-down) 80%, var(--washi-bright)); }

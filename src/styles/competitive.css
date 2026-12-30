@@ -88,37 +88,34 @@
 .kc-summary-grid dd { margin: 0; font-size: var(--text-field); font-weight: var(--weight-strong); }
 
 /* ---------------------------------------------------------------- table: orbit readout */
+/* A key of the corner capsule like the others. */
 .kc-orbit {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
-  padding: 0;
+  height: 44px;
+  padding: 0 var(--space-5) 0 var(--space-4);
   background: none;
   border: none;
-  color: var(--ink-dim);
+  border-radius: var(--radius-round);
+  color: var(--washi-soft);
   font-family: var(--font-ui);
   font-size: var(--text-small);
   font-weight: var(--weight-text);
   white-space: nowrap;
   cursor: help;
+  transition: background-color var(--dur-press) var(--ease-glide);
 }
 .kc-orbit .kc-num { font-size: var(--text-small); }
 .kc-orbit.is-free { color: var(--signal-win); }
-/* In the corner capsule of the desktop and of a tablet's column it is a key like the others. */
-.hud-room:not(.is-mobile-landscape) .kc-orbit {
-  height: 44px;
-  padding: 0 var(--space-5) 0 var(--space-4);
-  border-radius: var(--radius-round);
-  transition: background-color var(--dur-press) var(--ease-glide);
-}
 @media (hover: hover) {
-  .hud-room:not(.is-mobile-landscape) .kc-orbit:hover { background: var(--glass-key); }
+  .kc-orbit:hover { background: var(--glass-key); }
 }
-.hud-room:not(.is-mobile-landscape) .kc-orbit:active { background: var(--glass-key-press); }
-.hud-room:not(.is-mobile-landscape) .kc-orbit:focus-visible { outline-offset: -2px; }
-.kc-orbit-rp { color: var(--signal-win); opacity: 0.85; }
-.kc-orbit.is-compact { margin-left: var(--space-3); font-size: var(--text-mini); }
+.kc-orbit:active { background: var(--glass-key-press); }
+.kc-orbit:focus-visible { outline-offset: -2px; }
+.kc-orbit-rp { color: var(--signal-win); }
+.kc-orbit.is-compact { font-size: var(--text-mini); }
 .kc-orbit.is-compact .kc-num { font-size: var(--text-mini); }
 .kc-orbit.is-compact .kc-orbit-word { display: none; }
 .kc-orbit-tip {
@@ -127,18 +124,19 @@
   left: 0;
   z-index: var(--layer-popover);
   width: max-content;
-  max-width: 260px;
+  /* On the narrowest phone it ends before the edge of the screen. */
+  max-width: min(260px, 100vw - 108px);
   padding: var(--space-4) var(--space-5);
-  background: var(--surface-0);
-  border: 1px solid var(--line-strong);
+  /* It hangs in a capsule of glass, and glass in glass blurs nothing: its ground is solid. */
+  background: var(--glass-window), var(--surface-0);
   border-radius: var(--radius-panel);
-  color: var(--ink-soft);
+  color: var(--washi-soft);
   font-size: var(--text-small);
   font-weight: var(--weight-soft);
   line-height: 1.45;
   white-space: normal;
   text-align: left;
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-glass);
 }
 
 /* ---------------------------------------------------------------- table: AFK */
@@ -236,23 +234,3 @@
 }
 
 .kyoto-stage .kc-afk-line svg { width: 1.1em; height: 1.1em; flex: none; }
-
-/* Competitive desktop: the hand line crosses the bright hinoki rim, so it sits on a quiet basalt plate. */
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate {
-  padding: var(--space-odd-3) var(--space-5);
-  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-tag);
-  text-shadow: none;
-}
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate.is-active,
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate[aria-pressed='true'] {
-  background: var(--plate);
-  border: 1px solid var(--line-strong);
-}
-@media (hover: hover) {
-  .hud-room.is-competitive .kyoto-stage .kyoto-hand-plate:hover { background: var(--plate); border: 1px solid var(--line-strong); }
-}
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-label { color: var(--ink-bright); }
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-sep { color: var(--ink-faint); }
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-detail { color: var(--ink-mid); }

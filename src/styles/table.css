@@ -266,6 +266,7 @@
 
 /* ---------- Bets and chip flights ---------- */
 
+/* Every sign on the table (amounts, pause, hints) is a solid plate with small corners, without a line around it. */
 .kyoto-stage .kyoto-bet-amount {
   position: absolute;
   left: 0;
@@ -278,7 +279,6 @@
   line-height: 1.3;
   color: var(--washi-ivory);
   background: color-mix(in srgb, var(--surface-0) 87%, transparent);
-  border: 1px solid var(--line);
   border-radius: var(--radius-tag);
   padding: 0 calc(6 * var(--s));
   white-space: nowrap;
@@ -345,7 +345,6 @@
   font-weight: var(--weight-strong);
   color: var(--washi-ivory);
   background: var(--plate);
-  border: 1px solid var(--line-strong);
   border-radius: var(--radius-tag);
 }
 
@@ -448,7 +447,6 @@
   translate: -50% -50%;
   padding: calc(4 * var(--s)) calc(12 * var(--s));
   background: var(--plate);
-  border: 1px solid var(--line-strong);
   border-radius: var(--radius-tag);
   font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
@@ -464,7 +462,6 @@
 }
 .kyoto-stage .kyoto-drop-plaque:empty { display: none; }
 .kyoto-stage .kyoto-drop-plaque.is-on { opacity: 1; }
-.kyoto-stage .kyoto-drop-plaque.is-raise { border-left: 2px solid var(--accent-vermilion); }
 
 /* Floating chips under the pointer (2.5D lift: slightly larger, shadow drops away). */
 .kyoto-stage .kyoto-drag-ghost { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
@@ -497,7 +494,6 @@
   letter-spacing: 0.01em;
   color: var(--washi-ivory);
   background: var(--plate);
-  border: 1px solid var(--line-strong);
   border-radius: var(--radius-tag);
   pointer-events: none;
 }

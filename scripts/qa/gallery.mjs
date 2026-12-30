@@ -271,6 +271,32 @@ const SCENES = {
   'table-2': (ctx) => table(ctx, { seats: 2 }).then((t) => t.page),
   'table-6': (ctx) => table(ctx, { seats: 6 }).then((t) => t.page),
   'table-ranked-watch': (ctx) => table(ctx, { hero: false, fill: 5, policy: null, room: { patch: (s) => { Object.assign(s.config, { mode: 'competitive', competitiveTierId: 'basalt' }); return s; } } }).then((t) => t.page),
+  /** The own seat at a table of Competitive, with the count of the hands that are due. */
+  'table-ranked': async (ctx) => {
+    const { page } = await table(ctx, { room: { patch: (s) => {
+      Object.assign(s.config, { mode: 'competitive', competitiveTierId: 'basalt' });
+      if (s.seats[0]) s.seats[0].competitive = { sessionBuyInTotal: 1000, sessionBestNetChips: 0, activeHandsPlayed: 7, requiredActiveHands: 18, commitmentFulfilled: false, escrowRp: 4, kickVotes: [] };
+      return s;
+    } } });
+    await press(page, '[data-qa="orbit-status"]');
+    await settle(page, 300);
+    return page;
+  },
+  /** A tournament says beside the blinds when they rise. */
+  'table-tournament': async (ctx) => {
+    const { room, page } = await table(ctx);
+    room.patch = (st) => ({ ...st, tournament: { level: 3, nextLevelAt: room.clock + 260_000, field: 6, places: [], over: false } });
+    room.resend();
+    await settle(page, 600);
+    return page;
+  },
+  'table-paused': async (ctx) => {
+    const { room, page } = await table(ctx);
+    room.patch = (st) => ({ ...st, isPaused: true });
+    room.resend();
+    await settle(page, 600);
+    return page;
+  },
   'table-9': (ctx) => table(ctx, { seats: 9 }).then((t) => t.page),
   /** Every league rim around one table, one with a frame and one with a badge on top. */
   'table-rims': async (ctx) => {

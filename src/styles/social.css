@@ -447,6 +447,10 @@
 @media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
   .lc-notices { left: auto; right: max(var(--lobby-edge), env(safe-area-inset-right, 0px)); align-items: flex-end; translate: none; }
 }
+/* The table stands right below the line there: a message ends before its upper stool. */
+@media (orientation: landscape) and (min-height: 521px) {
+  .lc-notices { max-width: calc(50vw - var(--space-13) - var(--lobby-edge)); }
+}
 /* A plate of glass; a single line of it is round by itself. */
 .notice {
   display: flex;

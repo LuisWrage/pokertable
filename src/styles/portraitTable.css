@@ -102,8 +102,7 @@
   translate: -50% -50%;
   padding: var(--space-4) var(--space-6);
   border-radius: var(--radius-ui);
-  background: var(--surface-1);
-  border: 1px solid var(--line);
+  background: var(--plate);
   font-size: var(--text-note);
   white-space: nowrap;
 }

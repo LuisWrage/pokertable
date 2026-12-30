@@ -186,6 +186,10 @@
 }
 .lc-exhibit-stool .lc-win-rest { position: absolute; inset: 0; width: 100%; height: 100%; filter: none; pointer-events: none; }
 .lc-suit-colors { flex: none; max-width: 360px; padding: 0 var(--space-8); }
+/* On the shelf there is no hollow: the look that is worn lies on the plate of every worn piece. */
+.lc-suit-colors .suit-choice { --suit-well: transparent; --suit-drop: var(--glass-chosen); padding: 0; }
+.lc-suit-colors .suit-choice :is(.rail-mark, .suit-choice-option) { border-radius: var(--radius-panel); }
+.lc-suit-colors .suit-choice .rail-mark { inset-block: 0; box-shadow: none; }
 .lc-switch-row {
   flex: none;
   display: flex;
@@ -267,6 +271,8 @@
    when it comes into view (its pictures and chip piles are heavy). */
 @media (min-width: 768px) and (min-height: 521px) {
   .lc-suit-colors { padding: 0; }
+  /* Words without a capsule end on the edge of the capsules. */
+  .lc-vitrine--equip :is(.is-worn, .is-locked) .lc-fach-status { padding-right: 0; }
   .lc-vitrine--equip { content-visibility: auto; contain-intrinsic-block-size: auto 230px; }
 }
 @media (hover: hover) {
