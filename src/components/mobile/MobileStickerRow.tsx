@@ -1,4 +1,4 @@
-import { tick } from '#platform/phone';
+import { feel } from '../../utils/feel';
 import { useEffect, useImperativeHandle, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from 'react';
 import { motion, type Variants } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
@@ -176,7 +176,7 @@ export default function MobileStickerRow({ cooling, onPick, onLand, ref }: RowPr
     const row = rowRef.current;
     if (!row || cooling) return;
     const i = stickerAt(row.getBoundingClientRect(), n, x, y);
-    if (i !== null && i !== held.current) tick();
+    if (i !== null && i !== held.current) feel('step');
     held.current = i;
     paint(x, i);
   };

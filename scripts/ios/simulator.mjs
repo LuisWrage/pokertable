@@ -17,6 +17,9 @@ import { fail, note, read, redact, REPORT, ROOT, run, started, trimLog, WORK } f
 
 const PROJECT = ['-project', 'ios/App/App.xcodeproj', '-scheme', 'App'];
 const BUILD = path.join(WORK, 'DerivedData');
+const DEVICE_BUILD = path.join(WORK, 'device');
+/** The app for real iPhones, once `device` has compiled it. */
+export const DEVICE_APP = path.join(DEVICE_BUILD, 'Build/Products/Release-iphoneos/App.app');
 const PARTNER = 'http://localhost:7788';
 const CALM_MS = 5 * 60_000;
 
@@ -57,9 +60,8 @@ function iphone() {
 const target = (phone) => ['-destination', `platform=iOS Simulator,id=${phone.udid}`, '-derivedDataPath', BUILD];
 
 function compileForDevice() {
-  const folder = path.join(WORK, 'device');
-  run('xcodebuild', [...PROJECT, '-configuration', 'Release', '-destination', 'generic/platform=iOS', '-derivedDataPath', folder, 'CODE_SIGNING_ALLOWED=NO', 'build'], { log: 'compile-device', minutes: 25 });
-  const wrong = appProblems(path.join(folder, 'Build/Products/Release-iphoneos/App.app'), { server: publicSite() });
+  run('xcodebuild', [...PROJECT, '-configuration', 'Release', '-destination', 'generic/platform=iOS', '-derivedDataPath', DEVICE_BUILD, 'CODE_SIGNING_ALLOWED=NO', 'build'], { log: 'compile-device', minutes: 25 });
+  const wrong = appProblems(DEVICE_APP, { server: publicSite() });
   if (wrong.length) fail(`Die App für das iPhone stimmt nicht:\n${wrong.map((line) => `  - ${line}`).join('\n')}`);
   note('Kompilieren für echte iPhones (Release, ohne Signatur): bestanden');
 }

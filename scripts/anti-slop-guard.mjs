@@ -40,14 +40,14 @@ const violations = [];
 
 const RULES = [
   {
-    name: 'No Glassmorphism Blur',
-    regex: /backdrop-filter|backdrop-blur/i,
-    hint: 'Kyoto Indigo uses matte charcoal (#14161B) + 1px hairline, NEVER backdrop-blur.',
+    name: 'No Glass Of Its Own',
+    regex: /backdrop-filter(?!: var\(--glass-blur\);)|backdrop-blur/i,
+    hint: 'Glass only for what floats over the room or the table, always as "backdrop-filter: var(--glass-blur);" with --glass, --glass-tray or --glass-window (luis, 2026-12-30).',
   },
   {
     name: 'No Old Salon Gold/Brass/Green Hexes',
     regex: /#(C9A65E|F0D693|E8C36A|C8A96A|1F5B3F|24573D|7D5234|483226|5B3822)\b/i,
-    hint: 'Use Kyoto tokens from design-tokens.css (--wood-hinoki #D2C2AC, --felt-indigo #1D2B3E, --accent-vermilion #B83B2A).',
+    hint: 'Use Kyoto tokens from design-tokens.css (--glass-tray, --glass-key, --washi-bright, --wood-hinoki, --accent-vermilion).',
   },
   {
     name: 'No Native OS Unicode Emojis in UI',

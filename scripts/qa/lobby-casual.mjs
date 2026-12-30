@@ -4,7 +4,7 @@
  * cut, the main button stands on the screen without scrolling and no stool lies on a line of the menu.
  *   node scripts/qa/lobby-casual.mjs <WxH,...> [tag]
  */
-import { launch, openPage, BASE, settle, shot } from './harness.mjs';
+import { launch, openPage, BASE, settle, atRest, shot } from './harness.mjs';
 import { textAudit } from './text-audit.mjs';
 
 const sizes = (process.argv[2] ?? '375x667').split(',').map((s) => s.split('x').map(Number));
@@ -32,7 +32,10 @@ const stepAudit = ({ main, touch }) => {
   }
   if (touch) {
     for (const b of dock.querySelectorAll('button, input')) {
-      const t = b.getBoundingClientRect();
+      // A cell of a rail carries its target on ::after, which reaches over the edge of the rail.
+      const [box, after] = [b.getBoundingClientRect(), getComputedStyle(b, '::after')];
+      const reach = after.position === 'absolute' ? { width: parseFloat(after.width) || 0, height: parseFloat(after.height) || 0 } : { width: 0, height: 0 };
+      const t = { width: Math.max(box.width, reach.width), height: Math.max(box.height, reach.height) };
       if (shown(b) && (t.width < 43.5 || t.height < 43.5)) out.push(`"${b.textContent || b.id}" target ${Math.round(t.width)}x${Math.round(t.height)}`);
     }
   }
@@ -76,6 +79,8 @@ for (const [w, h] of sizes) {
   };
   const step = async (name, main, extra = []) => {
     await settle(page, 700);
+    // On a slow machine the table is still on its way up: judged is the picture once it stands.
+    await atRest(page);
     await station(name, [...(await page.evaluate(stepAudit, { main, touch })), ...extra]);
   };
   const expect = (ok, text) => (ok ? [] : [text]);
@@ -90,7 +95,7 @@ for (const [w, h] of sizes) {
   await hit(qa('stack-more'));
   await step('create-9-public', 'casual-create', [
     ...expect((await qa('stack-value').textContent()) === '15.000', 'start stack is not 150 x 100'),
-    ...expect((await qa('lobby-stage').getAttribute('data-stage-signet')) === 'Casual · 50/100', 'the table does not show the blinds'),
+    ...expect((await qa('lobby-stage').getAttribute('data-stage-blinds')) === '50 / 100', 'the table does not show the blinds'),
     ...expect((await page.locator('.lc-stool:not(.is-away)').count()) === 9, 'the table does not show the seats'),
   ]);
   await hit(qa('access-private'));

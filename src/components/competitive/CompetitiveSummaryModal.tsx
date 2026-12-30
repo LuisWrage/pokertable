@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import type { CompetitiveSummary } from '../../competitive/clientSession';
 import {
@@ -11,11 +11,12 @@ import {
   type SummaryFrame,
 } from '../../competitive/summaryProgression';
 import { rimOf } from '../../../shared/challenges/keepsakes';
-import { betterRank, getRankForRp, getTier } from '../../../shared/competitive/tiers';
+import { betterRank, getRankForRp, getTier, MEISTER_TOP_N } from '../../../shared/competitive/tiers';
 import { RIM_SRC } from '../../../shared/cosmetics/loadout';
 import { useDialog } from '../../hooks/useDialog';
 import { useNow } from '../../hooks/useNow';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
+import { feel } from '../../utils/feel';
 import Qty from '../lobby/Qty';
 import { Emblem, LineIcon } from './CompIcon';
 import { fmtClock, fmtInt, fmtSigned } from '../../../shared/utils/format';
@@ -26,7 +27,7 @@ function contextLabel(s: Settlement): string {
   if (s.reason === 'afk_kick') return 'Wegen Abwesenheit entfernt';
   if (s.reason === 'disconnect') return 'Verbindung nicht rechtzeitig zurück';
   if (s.reason === 'broke') return 'Stack aufgebraucht';
-  return s.penaltyApplied ? 'Vorzeitiger Abbruch' : 'Tisch verlassen';
+  return s.penaltyApplied ? 'Zu früh gegangen' : 'Tisch verlassen';
 }
 
 const TICK_EVERY_MS = 105;
@@ -96,11 +97,11 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
   const floorHit = s.penaltyApplied && s.rpDeduction > 0 && summary.rpAfter === 0 && -effective < s.rpDeduction;
   const tone = effective > 0 ? 'is-pos' : effective < 0 ? 'is-neg' : 'is-zero';
   let caption: string | null = null;
-  if (floorHit) caption = `Untergrenze erreicht · Strafe −${fmtInt(s.rpDeduction)} RP`;
-  else if (s.penaltyApplied && s.rpDeduction > 0) caption = 'Strafe für den vorzeitigen Abbruch';
-  else if (summary.challengeRp) caption = `Tisch ${fmtSigned(effective - summary.challengeRp)} RP · Challenges ${fmtSigned(summary.challengeRp)} RP`;
-  else if (s.commitmentFulfilled && s.escrowRp > 0 && s.escrowRp < effective) caption = `davon +${fmtInt(s.escrowRp)} RP aus den Pflicht-Händen`;
-  const forfeited = s.penaltyApplied && s.escrowForfeited > 0 ? `+${fmtInt(s.escrowForfeited)} RP aus dieser Runde verfallen` : null;
+  if (floorHit) caption = `Die Strafe wäre ${fmtInt(s.rpDeduction)} RP. Unter 0 fällst du nie.`;
+  else if (s.penaltyApplied && s.rpDeduction > 0) caption = 'Das ist die Strafe dafür.';
+  else if (summary.challengeRp) caption = `${fmtSigned(effective - summary.challengeRp)} RP vom Tisch, ${fmtSigned(summary.challengeRp)} RP aus Challenges.`;
+  else if (s.commitmentFulfilled && s.escrowRp > 0 && s.escrowRp < effective) caption = `Davon kommen ${fmtInt(s.escrowRp)} RP aus den Pflicht-Händen.`;
+  const forfeited = s.penaltyApplied && s.escrowForfeited > 0 ? `${fmtInt(s.escrowForfeited)} RP aus dieser Runde sind verfallen. ` : null;
 
   const rank = frame.rank;
   const missing = frame.nextRank ? Math.max(0, frame.nextRank.minRp - summary.rpAfter) : 0;
@@ -109,6 +110,13 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
   const leagueOf = (rp: number, place: number | null) => (rp > 0 ? getRankForRp(rp, place) : null);
   const [before, after] = [leagueOf(summary.rpBefore, null), leagueOf(summary.rpAfter, position)];
   const climbed = s.account && after && betterRank(before?.id ?? null, after.id) !== (before?.id ?? null) ? after : null;
+
+  // A gain is felt when its number stands, a higher league with its rim. A loss is only seen.
+  const counted = frame.phase === 'bar' || frame.phase === 'reveal';
+  const moment = effective <= 0 || !counted ? null : climbed && frame.revealNext ? 'win' : 'place';
+  useEffect(() => {
+    if (moment) feel(moment);
+  }, [moment]);
 
   // Keyboard: the screen itself holds the focus (no ring around the button on arrival). Enter / Space / Escape first
   // fast-forward a running reveal, then continue.
@@ -141,11 +149,10 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
           Session-Abrechnung
         </h2>
         <p className="lc-result-context">
-          {tier.name}{' '}
+          {contextLabel(s)}, {tier.name}{' '}
           <span className="lc-num">
             {fmtInt(tier.smallBlind)}/{fmtInt(tier.bigBlind)}
-          </span>{' '}
-          · {contextLabel(s)}
+          </span>
         </p>
 
         <div className="lc-result-hero">
@@ -168,22 +175,22 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
             <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
           </p>
           <div className="lc-result-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
-            <span className="lc-result-fill" style={{ width: `${percent}%`, background: rank.accentColor }} />
+            <span className="lc-result-fill" style={{ '--frac': percent / 100, background: rank.accentColor } as CSSProperties} />
           </div>
           <p className={`lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
             {frame.revealNext &&
               (frame.nextRank ? (
                 <span data-qa="summary-next">
-                  Noch <Qty value={fmtInt(missing)} unit="RP" /> bis {frame.nextRank.name}
+                  Noch <span className="lc-num">{fmtInt(missing)}</span> RP bis {frame.nextRank.name}
                 </span>
               ) : (
-                <span data-qa="summary-next">Höchste RP-Liga erreicht</span>
+                <span data-qa="summary-next">{rank.id === 'meister' ? 'Das ist die höchste Liga.' : `Meister wirst du unter den besten ${MEISTER_TOP_N}.`}</span>
               ))}
           </p>
           {climbed && (
             <p className={`lc-result-next lc-result-rim${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext} data-qa="summary-rim">
               <img src={RIM_SRC[rimOf(climbed.id)]} alt="" draggable={false} />
-              <span>Der {climbed.name}-Rand gehört dir, zu finden im Atelier.</span>
+              <span>Der {climbed.name}-Rand gehört dir. Er liegt im Atelier.</span>
             </p>
           )}
         </div>
@@ -209,15 +216,14 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
         {(forfeited || s.severity === 'ranking_warning') && (
           <p className="lc-result-note">
             {forfeited}
-            {forfeited && s.severity === 'ranking_warning' ? ' · ' : ''}
-            {s.severity === 'ranking_warning' && 'Wiederholte Abbrüche wirken sich direkt auf deinen Platz in der Rangliste aus.'}
+            {s.severity === 'ranking_warning' && 'Du bist in 24 Stunden schon öfter zu früh gegangen, deshalb ist die Strafe höher.'}
           </p>
         )}
         {lockLeft > 0 && (
           <p className="lc-result-note is-lock">
             <LineIcon name="lock" size={13} />
             <span>
-              Competitive pausiert · noch <span className="lc-num">{fmtClock(lockLeft)}</span> · Casual bleibt frei spielbar
+              Du bist noch <span className="lc-num tabular-nums">{fmtClock(lockLeft)}</span> für Competitive gesperrt. Casual geht weiter.
             </span>
           </p>
         )}

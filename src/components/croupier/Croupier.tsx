@@ -25,6 +25,8 @@ export interface CroupierProps {
   ranked: boolean;
   /** Something else lies where he stands: he steps out until it is gone. */
   away: boolean;
+  /** The button to share the hand stands beside the own stool: he moves on by its width. */
+  sharing: boolean;
   /** Upright phone: the table has made room for him (MobilePortraitTable). */
   lifted: boolean;
   onLift: (lifted: boolean) => void;
@@ -109,7 +111,7 @@ function sceneForQuestion(topic: Topic | null, screen: Screen): Scene {
  * Otherwise he stands small beside the own seat: a tap, and he asks what the player wants to know. While he is
  * asked, a tap on the table only explains and never plays; the clock runs on.
  */
-export default function Croupier({ state, me, fmt, layout, intro, ranked, away, lifted, onLift, onNextTable, lostCall, onAsk }: CroupierProps) {
+export default function Croupier({ state, me, fmt, layout, intro, ranked, away, sharing, lifted, onLift, onNextTable, lostCall, onAsk }: CroupierProps) {
   const calm = useReducedMotion();
   const figure = useRef<HTMLCanvasElement>(null);
   const shadeA = useRef<HTMLCanvasElement>(null);
@@ -191,7 +193,7 @@ export default function Croupier({ state, me, fmt, layout, intro, ranked, away, 
   });
   useLayoutEffect(() => {
     arrange();
-  }, [subject, state, me, layout, away, on, ready, lifted, resized, speaking]);
+  }, [subject, state, me, layout, away, sharing, on, ready, lifted, resized, speaking]);
 
   // ---- asking ----
   const ask = () => {

@@ -3,15 +3,18 @@ import { motion } from 'framer-motion';
 import type { PlayerActionType, PublicSeatState, PublicTableState } from '../../../shared/types/protocol';
 import { useBetDraft } from '../../hooks/useBetDraft';
 import { getCoarseSliderStep, stepBetAmount } from '../../utils/betRounding';
+import { feel } from '../../utils/feel';
 import { isTypingTarget, takesEnter } from '../../utils/typingTarget';
 import { isModalOpen } from '../../utils/modalOpen';
 import { fmtAmount } from '../../../shared/utils/format';
 import { buildPresets, clamp, computeActionOptions, isHandLive } from '../common/game';
+import GlideMark from '../ui/GlideMark';
 import AmountField from './AmountField';
 import KyotoPrecisionSlider from './KyotoPrecisionSlider';
 import MoreTime from './MoreTime';
 import QuickSizes from './QuickSizes';
 import PreActions from './PreActions';
+import { DUR } from '../../config/motion';
 
 interface Props {
   state: PublicTableState;
@@ -116,20 +119,27 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
   const raiseShort = view?.short ?? false;
   const raiseSub = raiseShort ? `min ${fmt(opts.minTo)}` : fmt(view?.total ?? sliderValue);
   const raiseAction: PlayerActionType = view?.action ?? opts.aggressiveKind;
-  const tap = (fn: (() => unknown) | undefined, kind: 'action' | 'confirm' = 'action') => () => {
+  // The drop in the quick sizes moves when the set amount or the sizes themselves change.
+  const markAt = `${sliderValue} ${presets.map((p) => p.amount).join()}`;
+  const tap= (fn: (() => unknown) | undefined, kind: 'action' | 'confirm' = 'action') => () => {
     if (draft && !draft.tapAllowed(kind)) return;
     fn?.();
   };
 
   if (column) {
     const step = getCoarseSliderStep(bb);
-    const nudge = (dir: 1 | -1) => setTotal(stepBetAmount(sliderValue, dir, opts.minTo, maxTo, step, false));
+    const nudge = (dir: 1 | -1) => {
+      feel('step');
+      setTotal(stepBetAmount(sliderValue, dir, opts.minTo, maxTo, step, false));
+    };
     return (
       <div className={`kyoto-col ${quickOpen ? 'is-quick' : ''} ${opts.canRaise ? '' : 'is-plain'}`} role="group" aria-label="Aktionen" data-qa="action-column">
         {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
         {opts.canRaise && (
           <div className="kyoto-col-size">
-            <div className={`kyoto-col-presets is-${presets.length}`} role="group" aria-label="Schnellwahl" data-qa="col-presets">
+            <div className={`rail kyoto-col-presets is-${presets.length}`} role="group" aria-label="Schnellwahl" data-qa="col-presets">
+              {/* Folded away it has no width to measure, so opening it places the drop anew. */}
+              <GlideMark at={`${markAt} ${quickOpen}`} />
               <QuickSizes
                 presets={presets}
                 value={sliderValue}
@@ -166,7 +176,7 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
                   <path d="M6 12h12" />
                 </svg>
               </button>
-              <span className={`kyoto-col-value tabular-nums ${fmt(sliderValue).length >= 9 ? 'is-long' : ''}`} data-qa="col-amount">{fmt(sliderValue)}</span>
+              <span className={`kyoto-col-value ${fmt(sliderValue).length >= 9 ? 'is-long' : ''}`} data-qa="col-amount">{fmt(sliderValue)}</span>
               <button type="button" className="kyoto-col-step" aria-label="Mehr" data-qa="col-plus" disabled={sliderValue >= maxTo} onClick={() => nudge(1)}>
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
                   <path d="M6 12h12M12 6v12" />
@@ -205,12 +215,13 @@ export default function ActionConsole({ state, me, showBB, onMoreTime, column = 
       aria-label="Aktionen"
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: 'easeOut' }}
+      transition={{ duration: DUR.slow, ease: 'easeOut' }}
     >
       {onMoreTime && <MoreTime onMoreTime={onMoreTime} />}
       {opts.canRaise && (
         <>
-          <div className="kyoto-presets" role="group" aria-label="Schnellwahl">
+          <div className="rail kyoto-presets" role="group" aria-label="Schnellwahl">
+            <GlideMark at={markAt} />
             <QuickSizes presets={presets} value={sliderValue} fmt={fmt} buttonClass="kyoto-preset-btn" onPick={setTotal} />
           </div>
           <div className="kyoto-slider-row">

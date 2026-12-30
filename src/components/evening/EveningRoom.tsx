@@ -113,7 +113,7 @@ export default function EveningRoom({ evening: e, onChange, navigate }: Props) {
         {asksName && !account && status !== 'loading' && (
           <label className="evening-field">
             <span>Dein Name</span>
-            <input type="text" autoComplete="nickname" maxLength={MAX_PLAYER_NAME} value={name} data-qa="evening-name" onChange={(event) => setName(event.target.value)} />
+            <input type="text" autoComplete="nickname" autoCapitalize="words" enterKeyHint="done" maxLength={MAX_PLAYER_NAME} value={name} data-qa="evening-name" onChange={(event) => setName(event.target.value)} />
           </label>
         )}
         <div className="replay-choices">

@@ -1,5 +1,5 @@
 /* Competitive: season table, exit and summary dialogs, orbit readout, "abwesend" tag, kick popover and the
-   "Noch da?" card. Words in DM Sans, only numbers in IBM Plex Mono. */
+   "Noch da?" card. */
 
 /* ---------------------------------------------------------------- line icons (currentColor mask) */
 .kc-line-icon {
@@ -16,191 +16,201 @@
 .kc-line-icon--crown-minimal { --kc-icon: url('/assets/ui/icons/crown-minimal.svg'); }
 .kc-emblem { display: block; flex: none; }
 
-.kc-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
+.kc-num { letter-spacing: 0; }
 .kc-num.is-pos, .is-pos > .kc-num { color: var(--signal-win); }
 .kc-num.is-neg, .is-neg > .kc-num { color: var(--signal-loss); }
 
-/* ---------------------------------------------------------------- lobby: mode switch */
-
-/* ---------------------------------------------------------------- lobby: competitive */
-
-/* Buy-in for the chosen tier, straight under the list. */
-
-.kc-primary {
-  width: 100%;
-  height: 44px;
-  background: var(--ink-bright);
-  border: none;
-  border-radius: var(--radius-sheet);
-  color: var(--surface-sheet);
-  font-family: var(--font-ui);
-  font-size: var(--text-15);
-  font-weight: 600;
-  letter-spacing: 0;
-  cursor: pointer;
-  transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
-}
-.kc-primary:hover { background: var(--white); }
-.kc-primary:active { transform: translateY(1px); }
-.kc-primary:disabled { background: var(--surface-1); color: var(--ink-muted); cursor: default; transform: none; }
-.kc-primary:focus-visible, .kc-secondary:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: 2px; }
+/* ---------------------------------------------------------------- the two buttons of these windows */
+.kc-primary,
 .kc-secondary {
+  flex: none;
   width: 100%;
-  height: 46px;
-  background: var(--surface-1);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-panel);
-  color: var(--ink-soft);
+  min-height: var(--size-row);
+  border: 0;
+  border-radius: var(--radius-round);
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
+  font-size: var(--text-field);
+  letter-spacing: var(--track-title);
   cursor: pointer;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.kc-secondary:hover { background: var(--surface-1); }
-.kc-secondary.is-alarm { color: var(--signal-loss); border-color: color-mix(in srgb, var(--signal-loss) 30%, transparent); background: color-mix(in srgb, var(--signal-loss) 5%, transparent); }
-.kc-secondary.is-alarm:hover { background: color-mix(in srgb, var(--signal-loss) 10%, transparent); }
+.kc-primary { background: var(--action-next); color: var(--action-next-ink); font-weight: var(--weight-title); }
+.kc-secondary { background: var(--glass-key); box-shadow: var(--shadow-glass-key); color: var(--washi-bright); font-weight: var(--weight-strong); }
+.kc-secondary.is-alarm { color: var(--signal-loss-soft); }
+@media (hover: hover) {
+  .kc-primary:hover { background: var(--washi-bright); }
+  .kc-secondary:hover { background: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
+}
+.kc-primary:active { background: var(--action-next-press); transform: scale(0.98); }
+.kc-secondary:active { background: var(--glass-key-press); transform: scale(0.98); }
 
-.kc-primary .kc-num { font-size: var(--text-14); }
-
-/* ---------------------------------------------------------------- modals (exit, summary) */
+/* ---------------------------------------------------------------- the window that asks before leaving */
 .kc-modal-scrim {
   position: fixed;
   inset: 0;
   z-index: var(--layer-dialog);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: max(var(--space-8), env(safe-area-inset-top, 0px)) var(--space-8) max(var(--space-8), env(safe-area-inset-bottom, 0px));
   background: color-mix(in srgb, var(--shade) 70%, transparent);
 }
 .kc-modal {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--space-8);
   width: min(440px, 100%);
   max-height: calc(var(--app-h) - 32px);
   overflow-y: auto;
-  padding: 24px;
-  background: var(--surface-0);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sheet);
-  box-shadow: var(--shadow-dialog);
-  color: var(--ink-bright);
+  padding: var(--space-10);
+  background: var(--glass-window);
+  border-radius: var(--radius-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
 }
-.kc-modal-title { margin: 0; font-size: var(--text-20); font-weight: 700; letter-spacing: 0; }
-.kc-modal-text { margin: 0; font-size: var(--text-14); line-height: 1.55; color: var(--ink-soft); }
-.kc-modal-note { margin: 0; font-size: var(--text-13); line-height: 1.5; color: var(--ink-dim); }
+.kc-modal:focus { outline: none; }
+.kc-modal-title { margin: 0; font-size: var(--text-headline); font-weight: var(--weight-title); letter-spacing: var(--track-display); }
+.kc-modal-text { margin: 0; font-size: var(--text-body); line-height: 1.55; color: var(--washi-soft); }
+.kc-modal-note { margin: 0; font-size: var(--text-note); line-height: 1.5; color: var(--washi-quiet); }
 .kc-modal-note.is-warn { color: var(--signal-loss-soft); }
-.kc-modal-actions { display: flex; flex-direction: column; gap: 10px; }
+.kc-modal-actions { display: flex; flex-direction: column; gap: var(--space-4); }
+/* What leaving free of charge brings: two lines sunk into the window. */
+.kc-summary-grid { margin: 0; padding: 0 var(--space-7); border-radius: var(--radius-panel); background: var(--glass-well); }
+.kc-summary-grid > div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-6); padding: var(--space-6) 0; }
+.kc-summary-grid > div + div { border-top: 1px solid var(--line); }
+.kc-summary-grid dt { font-size: var(--text-body); color: var(--washi-soft); }
+.kc-summary-grid dd { margin: 0; font-size: var(--text-field); font-weight: var(--weight-strong); }
 
 /* ---------------------------------------------------------------- table: orbit readout */
+/* A key of the corner capsule like the others. */
 .kc-orbit {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 0;
+  gap: var(--space-3);
+  height: 44px;
+  padding: 0 var(--space-5) 0 var(--space-4);
   background: none;
   border: none;
-  color: var(--ink-dim);
+  border-radius: var(--radius-round);
+  color: var(--washi-soft);
   font-family: var(--font-ui);
-  font-size: var(--text-12);
-  font-weight: 500;
+  font-size: var(--text-small);
+  font-weight: var(--weight-text);
   white-space: nowrap;
   cursor: help;
+  transition: background-color var(--dur-press) var(--ease-glide);
 }
-.kc-orbit .kc-num { font-size: var(--text-12); }
+.kc-orbit .kc-num { font-size: var(--text-small); }
 .kc-orbit.is-free { color: var(--signal-win); }
-.kc-orbit-rp { color: var(--signal-win); opacity: 0.85; }
-.kc-orbit.is-compact { margin-left: 6px; font-size: var(--text-11); }
-.kc-orbit.is-compact .kc-num { font-size: var(--text-11); }
+@media (hover: hover) {
+  .kc-orbit:hover { background: var(--glass-key); }
+}
+.kc-orbit:active { background: var(--glass-key-press); }
+.kc-orbit:focus-visible { outline-offset: -2px; }
+.kc-orbit-rp { color: var(--signal-win); }
+.kc-orbit.is-compact { font-size: var(--text-mini); }
+.kc-orbit.is-compact .kc-num { font-size: var(--text-mini); }
 .kc-orbit.is-compact .kc-orbit-word { display: none; }
+/* It hangs below the whole capsule, from its left end: there it lies on the wall and not on the stools. */
 .kc-orbit-tip {
   position: absolute;
   top: calc(100% + 8px);
   left: 0;
   z-index: var(--layer-popover);
   width: max-content;
-  max-width: 260px;
-  padding: 8px 10px;
-  background: var(--surface-0);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-panel);
-  color: var(--ink-soft);
-  font-size: var(--text-12);
-  font-weight: 400;
+  /* On the narrowest phone it ends before the edge of the screen. */
+  max-width: min(260px, 100vw - 108px);
+  padding: var(--space-5) var(--space-8);
+  /* It hangs in a capsule of glass, and glass in glass blurs nothing: its ground is solid. */
+  background: var(--glass-window), var(--surface-0);
+  border-radius: var(--radius-sheet);
+  color: var(--washi-soft);
+  font-size: var(--text-small);
+  font-weight: var(--weight-soft);
   line-height: 1.45;
   white-space: normal;
   text-align: left;
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-glass);
 }
 
 /* ---------------------------------------------------------------- table: AFK */
 
+/* Centred on its seat with `translate`, so the way it comes and goes owns `transform`. */
 .kc-popover {
   position: fixed;
   z-index: var(--layer-popover);
-  width: 174px;
-  transform: translateX(-50%);
+  width: 200px;
+  translate: -50% 0;
+  transform-origin: 50% 0;
   display: flex;
   flex-direction: column;
-  gap: 7px;
-  padding: 10px 12px;
-  background: var(--surface-0);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sheet);
-  box-shadow: var(--shadow-float);
-  color: var(--ink-bright);
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--glass-window);
+  border-radius: var(--radius-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
 }
-.kc-popover-title { display: flex; align-items: center; gap: 6px; margin: 0; min-width: 0; font-size: var(--text-12); font-weight: 600; color: var(--ink-soft); }
+.kc-popover:focus { outline: none; }
+.kc-popover-title { display: flex; align-items: center; justify-content: center; gap: var(--space-3); margin: 0; min-width: 0; font-size: var(--text-note); font-weight: var(--weight-strong); }
 .kc-popover-title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A small deed: painted 36px, the finger gets 44. */
 .kc-popover-btn {
-  height: 32px;
-  background: var(--surface-2);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-ui);
-  color: var(--ink-bright);
+  position: relative;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass-key);
+  box-shadow: var(--shadow-glass-key);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-12);
-  font-weight: 600;
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.kc-popover-btn .kc-num { font-size: var(--text-12); }
-.kc-popover-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-alarm) 19%, transparent); border-color: color-mix(in srgb, var(--signal-alarm) 31%, transparent); color: var(--signal-loss-soft); }
-.kc-popover-btn:focus-visible { outline: 2px solid var(--wood-hinoki); outline-offset: 1px; }
-.kc-popover-btn:disabled { background: var(--surface-1); color: var(--ink-muted); cursor: default; }
-.kc-popover-hint { margin: 0; font-size: var(--text-11); line-height: 1.35; color: var(--ink-muted); }
+.kc-popover-btn::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0; }
+.kc-popover-btn .kc-num { font-size: var(--text-note); }
+@media (hover: hover) {
+  .kc-popover-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-alarm) 40%, transparent); }
+}
+.kc-popover-btn:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.96); }
+.kc-popover-btn:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-quiet); cursor: default; }
+.kc-popover-hint { margin: 0; font-size: var(--text-mini); line-height: 1.35; text-align: center; color: var(--washi-quiet); }
 
 .kc-presence {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: max(24px, env(safe-area-inset-bottom, 0px));
   z-index: var(--layer-alarm);
-  transform: translateX(-50%);
+  margin-inline: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--space-5);
   width: min(340px, calc(100vw - 32px));
-  padding: 16px;
-  background: var(--surface-0);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sheet);
-  box-shadow: var(--shadow-dialog);
-  color: var(--ink-bright);
+  padding: var(--space-9);
+  background: var(--glass-window);
+  border-radius: var(--radius-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
 }
-.kc-presence-title { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--text-16); font-weight: 700; }
-.kc-presence-text { margin: 0; font-size: var(--text-13); line-height: 1.45; color: var(--ink-dim); }
+.kc-presence-title { display: flex; align-items: center; gap: var(--space-4); margin: 0; font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-display); }
+.kc-presence-text { margin: 0; font-size: var(--text-body); line-height: 1.45; color: var(--washi-soft); }
 
 /* ---------------------------------------------------------------- tablet / phone */
 @media (prefers-reduced-motion: reduce) {
-  .kc-primary { transition: none; }
+  .kc-primary,
+  .kc-secondary,
+  .kc-popover-btn { transition: none; }
 }
 
 /* AFK seats of other players open the kick popover */
@@ -211,30 +221,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: var(--space-odd-3);
   color: var(--ink-muted);
   font-family: var(--font-ui);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   white-space: nowrap;
 }
 
 .kyoto-stage .kc-afk-line svg { width: 1.1em; height: 1.1em; flex: none; }
-
-/* Competitive desktop: the hand line crosses the bright hinoki rim, so it sits on a quiet basalt plate. */
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate {
-  padding: 3px 10px;
-  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ui);
-  text-shadow: none;
-}
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate:hover,
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate.is-active,
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-plate[aria-pressed='true'] {
-  background: var(--plate);
-  border: 1px solid var(--line-strong);
-}
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-label { color: var(--ink-bright); }
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-sep { color: var(--ink-faint); }
-.hud-room.is-competitive .kyoto-stage .kyoto-hand-detail { color: var(--ink-mid); }

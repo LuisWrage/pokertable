@@ -122,7 +122,7 @@ for (const [w, h] of sizes) {
   const page = await openPage(browser, { w, h });
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], .kyoto-stage'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !!document.querySelector('.kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   await room.table.handleMessage('npc-1', { type: 'noop' }).catch(() => {});
   room.npc.set('npc-1', { seatIndex: 1, state: null });
   await room.table.connect('npc-1', {});

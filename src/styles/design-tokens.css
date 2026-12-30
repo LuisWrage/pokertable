@@ -1,15 +1,37 @@
-/* Kyoto Indigo: the one list of colours, corners, shadows, type and motion. Every other stylesheet reads from here.
-   No gold, no brass, no glass, no pills. */
+/* Kyoto Indigo, "Klare Ebenen": the one list of colours, corners, shadows, type and motion. Every other stylesheet
+   reads from here. Three brightnesses carry the interface: the room (--well), the one large tray (--tray) and what a
+   finger can take hold of (--key). Brightness separates them, not lines. What floats over the room or the
+   table is soft, dense glass with round ends (luis, 2026-12-30: "Liquid Glass", "aber zarter"). No gold, no brass. */
 :root {
-  /* Surfaces, dark to light. Plates and sheets step in tone, their edges stay near-invisible. */
+  /* Surfaces, dark to light */
   --bg-stone: #121316;
   --surface-deep: #0D0F13;
-  --surface-sheet: #111318;
+  --surface-sheet: #101318;
   --surface-0: #161920;
   --surface-1: #1D212B;
-  --surface-2: #242935;
+  --surface-2: #242832;
   --surface-3: #2E3440;
-  --indigo: #24344C;
+  /* The three levels: what is sunk in (rails, slider track, fields), the tray with its wooden edge on top, and keys
+     at rest, under the finger and switched off. */
+  --well: var(--surface-sheet);
+  --tray: var(--surface-2);
+  --key: #414754;
+  --key-press: #353A46;
+  --key-off: #2A2E39;
+  /* Glass, dense enough that every text on it reads without the blur: the tray, windows and sheets
+     over type and cards (denser), capsules over the room, what is sunk into them, and what a finger can take hold of on them. The blur is only for the few things that float. */
+  --glass-tray: linear-gradient(180deg, rgba(50, 57, 72, 0.76), rgba(36, 41, 53, 0.8));
+  --glass-window: linear-gradient(180deg, rgba(48, 55, 69, 0.9), rgba(35, 40, 52, 0.93));
+  --glass: rgba(46, 53, 67, 0.66);
+  --glass-well: rgba(8, 11, 17, 0.36);
+  --glass-key: rgba(255, 255, 255, 0.145);
+  --glass-key-press: rgba(255, 255, 255, 0.08);
+  --glass-key-off: rgba(255, 255, 255, 0.06);
+  /* The one line of a list that is worn, chosen or the player's own */
+  --glass-chosen: rgba(255, 255, 255, 0.085);
+  --glass-blur: blur(20px) saturate(140%);
+  /* Light from above on a coloured or light button */
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0));
   /* The dark behind things: shadow of cards and chips, and the room that sinks away around the table. */
   --shade: #04080E;
   --vignette: #090B0F;
@@ -21,16 +43,19 @@
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.12);
 
-  /* Warm ink: washi and hinoki */
+  /* Warm ink: washi and hinoki. On tray and rail: bright for the main text, soft for the second, quiet for what stands
+     beside it, off for what is switched off. */
   --white: #FFFFFF;
   --washi-bright: #F4EEE5;
+  --washi-soft: #CFC8BA;
+  --washi-quiet: #B4AFA6;
+  --washi-off: #858278;
   --washi-ivory: #EDE6D8;
   --washi-dim: #DAD2C5;
   --hinoki-pale: #E4D6BF;
   --wood-hinoki: #D2C2AC;
   --gleam: #FFFAF0;
   --hinoki-72: color-mix(in srgb, var(--wood-hinoki) 72%, transparent);
-  --hinoki-35: color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
   --ivory-36: color-mix(in srgb, var(--washi-ivory) 36%, transparent);
   --ivory-22: color-mix(in srgb, var(--washi-ivory) 22%, transparent);
   --ivory-16: color-mix(in srgb, var(--washi-ivory) 16%, transparent);
@@ -38,8 +63,9 @@
   --ivory-07: color-mix(in srgb, var(--washi-ivory) 7%, transparent);
   --ivory-04: color-mix(in srgb, var(--washi-ivory) 4%, transparent);
 
-  /* Cool ink, bright to faint. --ink-muted is the darkest one for text that must be read (4.5:1 on every plate);
-     --ink-faint is for separators, placeholders and switched-off things. */
+  /* Cool ink, bright to faint, for the table and for figures in long lists; words on a pane and side remarks take the
+     washi inks. --ink-secondary is the state line of a stool. --ink-muted is the darkest one for text that must be read
+     (4.5:1 up to --surface-1); --ink-faint is for separators, placeholders and switched-off things. */
   --ink-bright: #EFF2F6;
   --ink-soft: #DBDFE7;
   --ink-mid: #C4CAD4;
@@ -63,7 +89,6 @@
   --glow-raise: #E67E2B;
   --glow-lamp: #DEB27A;
   --timer-mid: #E2B77E;
-  --terracotta: #A0583E;
   --switch-on: #3D946B;
   --switch-on-hover: #45A175;
   --bb-unit: #93B3DB;
@@ -79,68 +104,182 @@
   --paper-shade: #3B2A18;
   --paper-ink: #1C2A3E;
   --paper-ink-soft: #3A4454;
-  --paper-ink-faint: #525B69;
   --paper-seal: #9A3325;
 
-  /* Action buttons (desktop console, docked column, phone dock) */
-  --action-fold: #A8433A;
-  --action-fold-edge: rgba(255, 214, 208, 0.2);
-  --action-fold-hover: #B34C42;
-  --action-fold-press: #8E362E;
-  --action-call: #3875AB;
-  --action-call-edge: rgba(214, 234, 252, 0.22);
-  --action-call-hover: #3F7FB8;
-  --action-call-press: #2F6392;
-  --action-raise: #B5561C;
-  --action-raise-edge: rgba(255, 226, 200, 0.22);
-  --action-raise-hover: #C05E22;
-  --action-raise-press: #984616;
+  /* The one light button of a view: here it goes on */
+  --action-next: var(--washi-ivory);
+  --action-next-press: #D5CCBB;
+  --action-next-ink: #15181E;
+  /* Action buttons (desktop console, docked column, phone dock): matte faces, their edge is clear */
+  --action-fold: #9E3F37;
+  --action-fold-hover: #A8463D;
+  --action-fold-press: #83332C;
+  --action-call: #2F6699;
+  --action-call-hover: #3670A5;
+  --action-call-press: #265480;
+  --action-raise: #AF521C;
+  --action-raise-hover: #B95A23;
+  --action-raise-press: #924416;
   /* Friends and invitations (luis, 2026-12-24: "grüne Schaltfläche") */
   --action-friend: #2C7554;
-  --action-friend-edge: rgba(208, 240, 224, 0.2);
   --action-friend-hover: #32805D;
   --action-friend-press: #246246;
-  --action-shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 4px 10px rgba(0, 0, 0, 0.32);
-  --action-shadow-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.38);
 
-  /* Corners */
+  /* Corners: small drawn pieces, then tags and low plates, groups of lines, the cell of a tall rail, windows and the panes
+     that float. One inside another is the outer one minus the distance between them. */
   --radius-fine: 3px;
   --radius-tag: 4px;
   --radius-card: 5px;
-  --radius-ui: 6px;
-  --radius-panel: 8px;
-  --radius-sheet: 10px;
+  --radius-ui: 10px;
+  --radius-panel: 14px;
+  --radius-sheet: 24px;
+  /* Glass: the floating tray and sheets, windows, and round ends for everything on it and every capsule */
+  --radius-float: 34px;
+  --radius-window: 26px;
+  --radius-round: 999px;
+  /* A phone with a home bar has round screen corners. What stands at its foot follows them: the lower
+     corners of a pane, the distance of the last row of buttons to the sides, and the light at the edge. All zero on a
+     screen with corners. */
+  --screen-corner: calc(env(safe-area-inset-bottom, 0px) * 1.6);
+  --foot-side: min(16px, env(safe-area-inset-bottom, 0px) * 0.53);
+
+  /* Heights: a rail, a line of a list, the light main button, an action button */
+  --size-rail: 40px;
+  --size-row: 48px;
+  --size-main: 56px;
+  --size-action: 60px;
+
+  /* The tray with its wooden edge on top, and whatever lies raised on it */
+  /* Glass: a thin light on the upper edge and a breath of it all around; then the same on a tray, a capsule, a key, a
+     coloured or light button, and the hollow of a rail */
+  --shadow-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.2), inset 0 0 0 0.5px rgba(255, 255, 255, 0.09);
+  --shadow-glass-tray: var(--shadow-rim), 0 12px 32px rgba(0, 0, 0, 0.36);
+  --shadow-glass: var(--shadow-rim), 0 5px 16px rgba(0, 0, 0, 0.32);
+  --shadow-glass-key: var(--shadow-rim), 0 3px 9px rgba(0, 0, 0, 0.24);
+  --shadow-glass-well: inset 0 1px 3px rgba(0, 0, 0, 0.4), inset 0 -0.5px 0 rgba(255, 255, 255, 0.16);
 
   /* Shadows: small knobs, chips of text, things that float above the table, dialogs; and the halo of text on stone */
   --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);
   --shadow-mid: 0 6px 14px rgba(0, 0, 0, 0.45);
-  --shadow-float: 0 10px 26px rgba(0, 0, 0, 0.5);
-  --shadow-dialog: 0 18px 44px rgba(0, 0, 0, 0.55);
+  /* A hollow that something slides in */
+  --shadow-well: inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
+  --shadow-well-on: inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
+  --shadow-thumb: 0 2px 5px rgba(0, 0, 0, 0.35), 0 0.5px 1.5px rgba(0, 0, 0, 0.23), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  /* Small pictures of cards on a sheet */
+  --shadow-print-small: 0 1px 3px rgba(0, 0, 0, 0.42);
+  --shadow-print: 0 3px 8px rgba(0, 0, 0, 0.4);
+  --shadow-print-won: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45);
+  /* The own row in a list */
   --text-shadow-soft: 0 1px 6px rgba(0, 0, 0, 0.7);
   --text-shadow-strong: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0.65);
 
-  /* Type: DM Sans for words, IBM Plex Mono with tabular figures for numbers and codes */
+  /* Type: DM Sans for words and numbers. Clocks and columns of numbers take figures of equal width (fonts.css).
+     IBM Plex Mono only for room codes. */
   --font-ui: 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-figure: 'DM Sans Figures', 'DM Sans Variable', -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
-  --text-10: 10px;
-  --text-11: 11px;
-  --text-12: 12px;
-  --text-13: 13px;
-  --text-14: 14px;
-  --text-15: 15px;
-  --text-16: 16px;
-  --text-20: 20px;
-  --text-22: 22px;
+  /* Steps of size. A name says the step, not the pixels, so a value can change without a wrong name. */
+  --text-fine: 9px;
+  --text-micro: 10px;
+  --text-mini: 11px;
+  --text-small: 12px;
+  --text-note: 13px;
+  --text-body: 14px;
+  --text-lead: 15px;
+  /* Fields never go below 16px: iOS zooms into smaller ones. */
+  --text-field: 16px;
+  --text-name: 17px;
+  --text-title: 20px;
+  --text-headline: 24px;
+  --text-display-s: 26px;
+  --text-display: 28px;
+  --text-display-l: 32px;
+  --text-figure: 34px;
+  --text-figure-l: 56px;
+  /* The line above the table, growing with the window */
+  --text-turn: clamp(17px, 1.45vw, 21px);
+  --text-turn-quiet: clamp(16px, 1.35vw, 19px);
+  --text-turn-phase: clamp(15px, 1.2vw, 17px);
+  --text-turn-result: clamp(15px, 1.25vw, 18px);
+  --text-swipe: clamp(16px, 1.35vw, 20px);
+  --text-watch: clamp(11px, 2.9vw, 13px);
+  --text-watch-button: clamp(12px, 3.2vw, 15px);
+  /* The croupier's note is a piece of paper and has its own hand */
+  --text-paper: 14.5px;
+  --text-paper-l: 15.5px;
+  --text-paper-title-s: 16.5px;
+  --text-paper-title: 17.5px;
+  --text-paper-title-l: 19px;
+
+  --weight-soft: 400;
+  --weight-text: 500;
+  --weight-strong: 600;
+  --weight-title: 700;
+  --weight-paper: 430;
+
+  --track-figure: -0.04em;
+  --track-dense: -0.03em;
+  --track-display: -0.02em;
+  --track-step: -0.015em;
+  --track-title: -0.01em;
+  --track-wide: 0.01em;
+  --track-code: 0.02em;
+  --track-spell: 0.04em;
+
+  /* Distances: gap, padding and margin of the interface. Shares of the stool (--s, cqw) stay beside their piece. */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 14px;
+  --space-8: 16px;
+  --space-9: 20px;
+  --space-10: 24px;
+  --space-11: 32px;
+  --space-12: 40px;
+  --space-13: 48px;
+  /* Between the steps. The new look moves each of them onto a step; then this list is gone. */
+  --space-odd-1: 1px;
+  --space-odd-3: 3px;
+  --space-odd-5: 5px;
+  --space-odd-7: 7px;
+  --space-odd-9: 9px;
+  --space-odd-11: 11px;
+  --space-odd-18: 18px;
+  --space-odd-22: 22px;
+  --space-odd-28: 28px;
+  --space-odd-30: 30px;
+  --space-odd-36: 36px;
+  --space-odd-72: 72px;
 
   /* Motion of the interface: one curve, quick start and a long calm end, no overshoot. What falls, pops or is thrown
      on the table keeps its own curve beside its keyframes. */
   --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  /* The sticker menu fans out and settles */
+  --ease-fan: cubic-bezier(0.22, 1.08, 0.36, 1);
   --dur-press: 90ms;
   --dur-fast: 140ms;
+  /* Something goes: shorter than it came. */
+  --dur-leave: 160ms;
   --dur-base: 180ms;
-  --dur-slow: 240ms;
+  /* A face glides to its place in a rail, and the tray comes. */
+  --dur-slow: 220ms;
+  --dur-sheet: 280ms;
   --dur-card: 300ms;
+  --dur-room: 460ms;
+  --dur-beat: 560ms;
+  /* The word "Du bist am Zug" breathes */
+  --dur-breath: 2100ms;
+  /* Rows that come one after the other, and the same rows leaving */
+  --stagger-row: 30ms;
+  --stagger-leave: 20ms;
+  /* Waits: a hint under the pointer, a word when the next table takes its time, the word "loading" */
+  --delay-tip: 160ms;
+  --delay-swipe-word: 600ms;
+  --delay-loading: 900ms;
   /* The whole phone table making room (useStageLift) and what goes along with it: something this large sets off
      softly and arrives softly, up and down alike. */
   --ease-lift: cubic-bezier(0.4, 0, 0.2, 1);
@@ -156,7 +295,7 @@
   --layer-dock: 30;
   --layer-dock-tool: 35;
   --layer-dock-row: 40;
-  --layer-glow: 35;
+  --layer-glow: 25;
   --layer-hud: 40;
   --layer-console: 45;
   --layer-croupier: 55;
@@ -179,4 +318,31 @@
 }
 @media (max-height: 520px) {
   :root { --hud-edge-x: 14px; --hud-edge-top: 10px; --hud-edge-bottom: 12px; }
+}
+/* Whoever asks the system for more contrast: quiet ink comes forward, lines and the edge of the tray can be seen. */
+@media (prefers-contrast: more) {
+  :root {
+    --washi-soft: #E6DFD2;
+    --washi-quiet: #D8D1C4;
+    --ink-dim: #D3D8E0;
+    --ink-secondary: #C6CCD6;
+    --ink-muted: #B8BFCA;
+    --line: rgba(255, 255, 255, 0.28);
+    --line-strong: rgba(255, 255, 255, 0.42);
+    --shadow-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
+  }
+}
+/* Whoever asks for more contrast or less glass gets the same shapes in solid colour. */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-tray: linear-gradient(var(--tray), var(--tray));
+    --glass-window: linear-gradient(var(--tray), var(--tray));
+    --glass: var(--tray);
+    --glass-well: var(--well);
+    --glass-key: var(--key);
+    --glass-key-press: var(--key-press);
+    --glass-key-off: var(--key-off);
+    --glass-chosen: var(--surface-3);
+    --glass-blur: none;
+  }
 }

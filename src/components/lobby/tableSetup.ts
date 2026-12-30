@@ -97,7 +97,7 @@ export const tableSkinFor = (setup: TableSetup, equipped: TableSkinId | undefine
 
 /** What the folded options are set to, so nobody has to open them to know. */
 export function foldedSummary(setup: TableSetup): string {
-  const timer = `Timer ${setup.timer} s`;
-  if (setup.isPublic) return timer;
-  return `${timer}, ${setup.fast ? 'schneller, ' : ''}${activePassword(setup) ? 'mit' : 'ohne'} Passwort`;
+  const time = `${setup.timer} s`;
+  if (setup.isPublic) return `${time} Bedenkzeit`;
+  return `${time}${setup.fast ? ', kurze Pausen' : ' Bedenkzeit'}, ${activePassword(setup) ? 'mit' : 'ohne'} Passwort`;
 }

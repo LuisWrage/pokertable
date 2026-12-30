@@ -1,9 +1,10 @@
 import { site } from '#platform/server';
 import { signInWith, type ProviderId } from '../../account/accountStore';
+import { listNames } from '../../social/socialWords';
 import ProviderMark from './ProviderMark';
 
 export const PROVIDER_NAME: Record<ProviderId, string> = { apple: 'Apple', google: 'Google', discord: 'Discord' };
-export const joinNames = (ps: ProviderId[]) => ps.map((p) => PROVIDER_NAME[p]).join(' und ');
+export const providerNames = (ps: ProviderId[]) => listNames(ps.map((p) => PROVIDER_NAME[p]));
 
 export const PrivacyLink = () => <a className="lc-account-privacy" href={`${site()}/datenschutz`} data-qa="privacy">Datenschutz</a>;
 
@@ -21,7 +22,7 @@ export default function SignIn({ providers }: { providers: ProviderId[] }) {
         {providers.length === 0 && <p className="lc-sheet-sub">Gerade ist keine Anmeldung eingerichtet.</p>}
       </div>
       <p className="lc-account-fine">
-        Wir bekommen von {joinNames(providers.length ? providers : ['google', 'discord'])} nur eine Kennung und deinen
+        Wir bekommen von {providerNames(providers.length ? providers : ['google', 'discord'])} nur eine Kennung und deinen
         Anzeigenamen, keine E-Mail und keine Kontakte. <PrivacyLink />
       </p>
     </>

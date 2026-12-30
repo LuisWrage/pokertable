@@ -16,7 +16,7 @@ const inView = (b, w, h) => !!b && b.x >= 0 && b.y >= 0 && b.x + b.width <= w + 
 // Halt after the river: full board on the felt, so the notice is measured against real cards.
 const halted = (reason) => (s) => ({ ...s, isPaused: true, settlementError: reason, activeSeatIndex: null, turnDeadlineTs: null, nextHandAt: null,
   board: ['AS', 'KD', '9C', '4H', '2S'] });
-const TEXT = { storage_error: 'die Abrechnung muss geprüft werden', outbox_full: 'Speicher voll' };
+const TEXT = { storage_error: 'Die Abrechnung hängt gerade', outbox_full: 'Gerade startet keine neue Hand' };
 
 /** Alert visible, in view, readable (topmost at its centre) and covering no board card. */
 async function inspect(page, id, w, h, reason, label) {

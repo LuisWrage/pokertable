@@ -1,9 +1,11 @@
 import { useRef } from 'react';
+import { motion, useIsPresent } from 'framer-motion';
+import { WINDOW } from '../../config/motion';
 import { useDialog } from '../../hooks/useDialog';
 import { social, useSocial } from '../../social/socialStore';
 import type { Friend } from '../../../shared/social/types';
 import type { Box } from '../../social/placeWindow';
-import { PRESENCE, sortFriends } from '../../social/socialWords';
+import { presenceLight, sortFriends, stateWord } from '../../social/socialWords';
 import HudIcon from '../hud/HudIcon';
 import { useAsk } from './FriendActions';
 import { useWindowPlace, type KeepClear } from './useWindowPlace';
@@ -28,15 +30,15 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
       <span className="friend-who">
         <span className="friend-name">{f.name}</span>
         <span className={`friend-sub${problem ? ' is-problem' : ''}`}>
-          {!problem && <span className={`presence is-${f.presence}`} aria-hidden />}
-          {problem ?? (f.busy ? 'Hat gerade keine Zeit' : PRESENCE[f.presence])}
+          {!problem && <span className={presenceLight(f)} aria-hidden />}
+          {problem ?? stateWord(f)}
         </span>
       </span>
       {f.inParty ? (
         <span className="friend-state">{asked ? 'Eingeladen' : 'Kommt mit'}</span>
       ) : (
         f.presence !== 'table' && !f.busy && (
-          <button type="button" className="friend-btn" data-qa="table-invite" disabled={busy} onClick={() => void run(() => social.invite(f.id, { table }))}>
+          <button type="button" className="friend-btn is-tint" data-qa="table-invite" disabled={busy} onClick={() => void run(() => social.invite(f.id, { table }))}>
             Einladen
           </button>
         )
@@ -48,11 +50,13 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
 /** At a running table: friends who are around come over, everybody else gets the link. */
 export default function InviteFriends({ table, anchor, keepClear, copied, onCopy, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
-  const around = sortFriends(useSocial().friends);
-  useDialog(panel, true, onClose);
-  const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-invite]', onClose);
+  const { friends, ready } = useSocial();
+  const around = sortFriends(friends);
+  const present = useIsPresent();
+  useDialog(panel, present, onClose);
+  const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-invite]', onClose, present);
   return (
-    <div ref={panel} className={`invite-window${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label="Freunde einladen" tabIndex={-1} data-qa="invite-friends">
+    <motion.div {...WINDOW} ref={panel} className={`invite-window${at ? ' is-placed' : ''}${present ? '' : ' is-leaving'}`} style={at ?? undefined} role="dialog" aria-label="Freunde einladen" tabIndex={-1} data-qa={present ? 'invite-friends' : undefined}>
       <header className="pw-head">
         <h2 className="pw-name">Freunde einladen</h2>
         <button type="button" className="pw-close" aria-label="Schließen" onClick={onClose}>
@@ -63,12 +67,24 @@ export default function InviteFriends({ table, anchor, keepClear, copied, onCopy
         <ul className="invite-list">
           {around.map((f) => <FriendLine key={f.id} friend={f} table={table} />)}
         </ul>
-      ) : (
+      ) : ready ? (
         <p className="pw-text">Du hast noch keine Freunde auf deiner Liste. Schick ihnen den Link.</p>
+      ) : (
+        <ul className="invite-list" aria-busy="true" aria-label="Freunde werden geladen">
+          {[0, 1].map((i) => (
+            <li key={i} className="friend-wait" aria-hidden="true">
+              <span className="friend-who">
+                <span className="friend-bar" />
+                <span className="friend-bar is-short" />
+              </span>
+              <span className="friend-bar is-key" />
+            </li>
+          ))}
+        </ul>
       )}
       <button type="button" className="friend-btn is-quiet" data-qa="invite-link" onClick={onCopy} aria-live="polite">
         {copied ? 'Link kopiert' : 'Link kopieren'}
       </button>
-    </div>
+    </motion.div>
   );
 }

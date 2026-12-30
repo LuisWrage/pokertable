@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
+import { useId, useRef, useState, type FormEvent } from 'react';
+import { motion, useIsPresent } from 'framer-motion';
 import type { PasswordPrompt } from '../../hooks/useRoomConnection';
+import { useDialog } from '../../hooks/useDialog';
+import { DIALOG } from '../../config/motion';
 
 interface Props {
-  roomCode: string;
   prompt: PasswordPrompt;
   onSubmit: (password: string) => void;
   onLobby: () => void;
@@ -16,11 +17,17 @@ const NOTES: Record<PasswordPrompt, string | null> = {
   locked: 'Zu viele falsche Versuche an diesem Tisch. Bitte warte kurz.',
 };
 
-/** Shown instead of the table while a password-protected room withholds its state. */
-export default function PasswordGate({ roomCode, prompt, onSubmit, onLobby }: Props) {
+/** In front of the bare table while a password-protected room withholds its state. */
+export default function PasswordGate({ prompt, onSubmit, onLobby }: Props) {
   const [password, setPassword] = useState('');
+  // While it goes, the table is there already and nothing on it answers any more.
+  const present = useIsPresent();
   const note = NOTES[prompt];
   const checking = prompt === 'checking';
+  // Escape does what "Zur Lobby" does. A click beside does nothing: it would leave the room by accident.
+  const formRef = useRef<HTMLFormElement>(null);
+  const titleId = useId();
+  useDialog(formRef, present, onLobby);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -29,30 +36,33 @@ export default function PasswordGate({ roomCode, prompt, onSubmit, onLobby }: Pr
   };
 
   return (
-    <motion.form
-      className="hud-modal hud-modal--gate"
-      onSubmit={submit}
-      initial={{ opacity: 0, y: 8, scale: 0.98 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <h2 className="hud-modal-title">Privater Tisch</h2>
-      <p className="hud-note">
-        <span className="tabular-nums">{roomCode}</span> ist mit einem Passwort geschützt.
-      </p>
-      <label className="hud-label">
-        <span>Tisch-Passwort</span>
-        <input className="hud-field" type="password" autoComplete="off" autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
-      </label>
-      {note && <p className="hud-error" role="alert">{note}</p>}
-      <div className="hud-btn-row">
-        <button type="submit" className="hud-btn hud-btn--call" disabled={checking || password.length === 0}>
-          {checking ? 'Wird geprüft …' : 'Tisch öffnen'}
-        </button>
-        <button type="button" className="hud-btn hud-btn--quiet" onClick={onLobby}>
-          Zur Lobby
-        </button>
-      </div>
-    </motion.form>
+    <div className="hud-center-note">
+      <motion.form
+        className="hud-modal hud-modal--gate"
+        ref={formRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onSubmit={submit}
+        inert={!present}
+        {...DIALOG}
+      >
+        <h2 className="hud-modal-title" id={titleId}>Privater Tisch</h2>
+        <label className="hud-label">
+          <span>Passwort</span>
+          <input className="hud-field" type="password" autoComplete="off" autoCapitalize="none" autoCorrect="off" enterKeyHint="go" aria-invalid={prompt === 'wrong'} autoFocus value={password} onChange={(e) => setPassword(e.target.value)} />
+        </label>
+        {note && <p className="hud-error" role="alert">{note}</p>}
+        <div className="hud-btn-row">
+          <button type="button" className="hud-btn hud-btn--quiet" onClick={onLobby}>
+            Zur Lobby
+          </button>
+          <button type="submit" className="hud-btn hud-btn--call" disabled={checking || password.length === 0} aria-busy={checking}>
+            {checking ? 'Wird geprüft …' : 'Beitreten'}
+          </button>
+        </div>
+      </motion.form>
+    </div>
   );
 }

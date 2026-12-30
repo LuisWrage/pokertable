@@ -1,4 +1,5 @@
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 import type { Preset } from '../common/game';
 
 interface Props {
@@ -23,6 +24,7 @@ export default function QuickSizes({ presets, value, fmt, buttonClass, onPick }:
         aria-pressed={p.amount === value}
         onClick={() => {
           soundEngine.play('uiSwitch');
+          if (p.amount !== value) feel('step');
           onPick(p.amount);
         }}
       >

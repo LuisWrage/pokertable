@@ -82,12 +82,12 @@ export default function PartyPanel({ party, navigate }: { party: Party | null; n
               </button>
             ) : (
               party.leads && !party.duel && (
-                <button type="button" className="lc-cta" data-qa="party-play" disabled={!together || opening} onClick={() => void play()}>
+                <button type="button" className="lc-cta" data-qa="party-play" disabled={!together || opening} aria-busy={opening} onClick={() => void play()}>
                   {opening ? 'Tisch wird geöffnet …' : 'Gemeinsam spielen'}
                 </button>
               )
             )}
-            <button type="button" className="lc-text-btn" data-qa="party-leave" disabled={busy} onClick={() => void run(() => social.leaveParty())}>
+            <button type="button" className="friend-btn is-quiet is-chip" data-qa="party-leave" disabled={busy} onClick={() => void run(() => social.leaveParty())}>
               {together ? 'Party verlassen' : 'Einladung zurückziehen'}
             </button>
           </div>

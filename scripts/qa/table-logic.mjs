@@ -35,7 +35,8 @@ async function run(browser, [w, h]) {
   await click('[data-qa="quick-seat"], .kyoto-empty');
   await page.locator('.hud-modal').waitFor();
   await page.keyboard.press('Escape');
-  await settle(page, 250);
+  // It leaves with a short movement.
+  await page.locator('.hud-modal').waitFor({ state: 'detached', timeout: 3000 }).catch(() => {});
   check((await page.locator('.hud-modal').count()) === 0, `${id} Escape closes the seat dialog`);
 
   await room.seatHero(0);

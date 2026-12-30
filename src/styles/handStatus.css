@@ -1,12 +1,11 @@
 /* What the page says about the hand: whose turn, own hand strength, "Zeigen", notices, waiting. */
 
-/* ---------- Turn banner above the table ---------- */
+/* ---------- Turn banner above the table, on the middle line of the corner capsules ---------- */
 .kyoto-turn-banner-slot {
   position: fixed;
-  /* Clear of the top stool also on a flat window. */
-  top: clamp(10px, 1.5vh, 20px);
+  top: var(--hud-mid);
   left: 50%;
-  transform: translateX(-50%);
+  transform: translate(-50%, -50%);
   z-index: var(--layer-hud);
   display: flex;
   align-items: center;
@@ -16,6 +15,8 @@
   padding: 0;
   pointer-events: none;
 }
+/* On a flat window the top stool starts higher (5.5% of the height down): the line gives way to it. */
+.hud-room:not(.is-column) .kyoto-turn-banner-slot { top: min(var(--hud-mid), var(--app-h) * 0.055 - 12px); }
 .kyoto-turn-text {
   background: transparent;
   border: none;
@@ -24,19 +25,19 @@
   pointer-events: none;
   white-space: pre;
   font-family: var(--font-ui);
-  letter-spacing: -0.01em;
+  letter-spacing: var(--track-title);
   line-height: 1.2;
   text-shadow: var(--text-shadow-strong);
 }
 /* "Du bist am Zug": white bold with the soft pulse on the inner span. */
-.kyoto-turn-text.is-hero { color: var(--white); font-size: clamp(17px, 1.45vw, 21px); font-weight: 700; }
+.kyoto-turn-text.is-hero { color: var(--white); font-size: var(--text-turn); font-weight: var(--weight-title); }
 /* "<Name> ist am Zug": same type, a step smaller and warm ink, static. */
-.kyoto-turn-text.is-quiet { color: color-mix(in srgb, var(--washi-bright) 82%, transparent); font-size: clamp(16px, 1.35vw, 19px); font-weight: 700; }
+.kyoto-turn-text.is-quiet { color: color-mix(in srgb, var(--washi-bright) 82%, transparent); font-size: var(--text-turn-quiet); font-weight: var(--weight-title); }
 /* "Showdown", "Warte auf Spieler": quietest, static. */
-.kyoto-turn-text.is-phase { color: color-mix(in srgb, var(--washi-ivory) 62%, transparent); font-size: clamp(15px, 1.2vw, 17px); font-weight: 600; }
+.kyoto-turn-text.is-phase { color: color-mix(in srgb, var(--washi-ivory) 62%, transparent); font-size: var(--text-turn-phase); font-weight: var(--weight-strong); }
 .kyoto-hero-turn-pulse {
   display: inline-block;
-  animation: kyotoHeroTurnPulse 2.1s ease-in-out infinite;
+  animation: kyotoHeroTurnPulse var(--dur-breath) ease-in-out infinite;
   will-change: transform, opacity;
 }
 @keyframes kyotoHeroTurnPulse {
@@ -44,31 +45,58 @@
   50% { transform: scale(1.055); opacity: 1; }
 }
 /* Winner line ("Sora gewinnt · Zwei Paare"): light and calm in the status area, one line, never over the table. */
-.kyoto-turn-text.is-result { color: var(--washi-bright); font-size: clamp(15px, 1.25vw, 18px); font-weight: 600; }
-/* What the won hand counted for, one quiet line under the result. */
+.kyoto-turn-text.is-result { color: var(--washi-bright); font-size: var(--text-turn-result); font-weight: var(--weight-strong); }
+/* What the won hand counted for: one quiet line under the result, bare like the line above it. */
 .kyoto-challenge-note {
   position: absolute;
-  top: calc(100% + 4px);
+  top: 100%;
   left: 50%;
   display: flex;
-  gap: 16px;
+  align-items: center;
   margin: 0;
   padding: 0;
   translate: -50% 0;
   list-style: none;
   white-space: nowrap;
-  font-size: var(--text-13);
-  font-weight: 500;
-  color: var(--washi-dim);
+  font-size: var(--text-note);
+  font-weight: var(--weight-text);
+  color: var(--washi-bright);
   text-shadow: var(--text-shadow-strong);
 }
-/* Low window, phone on its side: the top stool starts right under the line. One part stands beside the result. */
+.kyoto-challenge-note li + li { margin-left: var(--space-9); }
+/* Low or wide window: the top stool starts right under the line, so the note stands beside the result. */
+@media (max-height: 800px), (min-aspect-ratio: 5/3) {
+  .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: var(--space-10); translate: none; }
+}
+/* A low window has room for one part. */
 @media (max-height: 800px) {
-  .kyoto-hud-head .kyoto-challenge-note { position: static; margin-left: 14px; translate: none; }
   .kyoto-hud-head .kyoto-challenge-note li + li { display: none; }
 }
-.kyoto-challenge-count { font-family: var(--font-mono); font-size: var(--text-12); }
-.kyoto-challenge-rp { margin-left: 6px; font-weight: 600; color: color-mix(in srgb, var(--glow-win-bright) 70%, var(--white)); }
+/* Phone on its side: it lies in a capsule of glass. */
+.hud-room.is-mobile-landscape .kyoto-challenge-note {
+  margin-left: var(--space-7);
+  padding: var(--space-2) var(--space-6);
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  text-shadow: none;
+}
+/* Phone upright: the capsules of the top line end where the top stool begins, so nothing fits under them. The note is
+   the second line of the status zone, under the result, a long name ending in an ellipsis. Two parts take turns in that
+   line. */
+.m-hud .kyoto-challenge-note { position: static; display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; translate: none; font-size: var(--text-small); }
+.m-hud .kyoto-challenge-note li { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
+.m-hud .kyoto-challenge-note li { grid-area: 1 / 1; justify-content: center; }
+.m-hud .kyoto-challenge-note li + li { margin: 0; animation: kyoto-part-comes var(--dur-slow) var(--ease-glide) var(--dur-breath) backwards; }
+.m-hud .kyoto-challenge-note li:not(:last-child) { animation: kyoto-part-goes var(--dur-slow) var(--ease-glide) var(--dur-breath) forwards; }
+@keyframes kyoto-part-comes { from { opacity: 0; } }
+@keyframes kyoto-part-goes { to { opacity: 0; } }
+.m-hud .kyoto-challenge-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.m-hud .kyoto-challenge-rp { margin-left: var(--space-1); }
+.kyoto-challenge-count { font-size: var(--text-small); }
+.kyoto-challenge-rp { margin-left: var(--space-3); font-weight: var(--weight-strong); color: color-mix(in srgb, var(--glow-win-bright) 70%, var(--white)); }
 @media (prefers-reduced-motion: reduce) {
   .kyoto-hero-turn-pulse { animation: none; opacity: 1; transform: scale(1); }
 }
@@ -88,7 +116,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .kyoto-stage .kyoto-hand-plate {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   background: transparent;
@@ -104,10 +132,9 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.kyoto-hand-plate:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
-.kyoto-stage .kyoto-hand-label { font-weight: 600; color: var(--washi-ivory); }
-.kyoto-stage .kyoto-hand-sep { font-weight: 400; color: var(--ink-faint); }
-.kyoto-stage .kyoto-hand-detail { font-weight: 400; color: var(--ink-dim); }
+.kyoto-stage .kyoto-hand-label { font-weight: var(--weight-strong); color: var(--washi-ivory); }
+.kyoto-stage .kyoto-hand-sep { font-weight: var(--weight-soft); color: var(--ink-faint); }
+.kyoto-stage .kyoto-hand-detail { font-weight: var(--weight-soft); color: var(--ink-dim); }
 .kyoto-stage .kyoto-hand-plate.is-active .kyoto-hand-label,
 .kyoto-stage .kyoto-hand-plate[aria-pressed='true'] .kyoto-hand-label { color: var(--white); }
 .kyoto-stage .kyoto-hand-plate.is-active .kyoto-hand-detail,
@@ -126,24 +153,25 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--space-3);
   pointer-events: auto;
 }
 .kyoto-reveal-title {
-  padding-left: 2px;
+  padding-left: var(--space-1);
   font-family: var(--font-ui);
-  font-size: var(--text-12);
-  font-weight: 500;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
   line-height: 1;
   letter-spacing: 0;
-  color: var(--ink-muted);
+  /* It lies straight on the floor: 4.5:1 there needs the washi ink. */
+  color: var(--washi-soft);
   text-shadow: var(--text-shadow-soft);
   background: none;
 }
 .kyoto-reveal-row {
   display: flex;
   align-items: stretch;
-  gap: 10px;
+  gap: var(--space-5);
 }
 .kyoto-reveal-btn {
   position: relative;
@@ -152,22 +180,21 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   justify-content: center;
   height: 76px;
   margin: 0;
-  background: color-mix(in srgb, var(--surface-0) 87%, transparent);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  box-shadow: inset 0 1px 0 var(--wash-2), 0 2px 0 var(--surface-deep), 0 8px 18px rgba(0, 0, 0, 0.5);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
   color: inherit;
   cursor: pointer;
+  touch-action: manipulation;
   transition:
-    background-color var(--dur-base) var(--ease-glide),
-    border-color var(--dur-base) var(--ease-glide),
-    box-shadow var(--dur-base) var(--ease-glide),
-    transform var(--dur-base) var(--ease-glide),
+    background-color var(--dur-press) var(--ease-glide),
+    transform var(--dur-press) var(--ease-glide),
     opacity var(--dur-base) var(--ease-glide);
   -webkit-tap-highlight-color: transparent;
 }
-.kyoto-reveal-btn.is-both { min-width: 84px; padding: 8px 10px; }
-.kyoto-reveal-btn.is-single { width: 64px; padding: 8px; }
+.kyoto-reveal-btn.is-both { min-width: 84px; padding: var(--space-4) var(--space-5); }
+.kyoto-reveal-btn.is-single { width: 64px; padding: var(--space-4); }
 .kyoto-reveal-lift {
   display: flex;
   align-items: center;
@@ -184,28 +211,24 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
 .kyoto-reveal-btn.is-both .kyoto-reveal-card { position: relative; width: 36px; height: 50px; }
 /* Slight fan that keeps rank + suit of both top-left corners fully readable. */
 .kyoto-reveal-card.is-left { z-index: 1; transform: rotate(-7deg); }
-.kyoto-reveal-card.is-right { z-index: 2; margin-left: -12px; transform: rotate(7deg); }
-.kyoto-reveal-btn:focus-visible { outline: 1px solid color-mix(in srgb, var(--wood-hinoki) 72%, transparent); outline-offset: 2px; }
-.kyoto-reveal-btn:not(:disabled):active {
-  transform: translateY(1.5px);
-  box-shadow: inset 0 1px 0 var(--wash-2), 0 0.5px 0 var(--surface-deep), 0 3px 8px rgba(0, 0, 0, 0.4);
-}
+.kyoto-reveal-card.is-right { z-index: 2; margin-left: calc(-1 * var(--space-6)); transform: rotate(7deg); }
+.kyoto-reveal-btn:not(:disabled):active { background: var(--glass-key-press); transform: scale(0.97); }
 /* Already on the felt: calm, disabled, small check top right. */
 .kyoto-reveal-btn.is-shown {
   opacity: 0.42;
-  border-color: color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
   pointer-events: none;
   cursor: default;
 }
+/* It sits on the curve of the round end. */
 .kyoto-reveal-check {
   position: absolute;
-  top: -5px;
-  right: -5px;
+  top: 0;
+  right: 0;
   width: 17px;
   height: 17px;
   border-radius: 50%;
   background: var(--surface-0);
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
+  box-shadow: var(--shadow-rim);
 }
 /* check.svg strokes currentColor: tint it hinoki through a mask */
 .kyoto-reveal-check::after {
@@ -217,10 +240,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   mask: url('/assets/ui/icons/check.svg') center / contain no-repeat;
 }
 @media (hover: hover) {
-  .kyoto-reveal-btn:not(:disabled):hover {
-    background: color-mix(in srgb, var(--surface-2) 94%, transparent);
-    border-color: color-mix(in srgb, var(--wood-hinoki) 48%, transparent);
-  }
+  .kyoto-reveal-btn:not(:disabled):hover { background: color-mix(in srgb, var(--glass) 90%, var(--washi-bright)); }
   .kyoto-reveal-btn:not(:disabled):hover .kyoto-reveal-lift { transform: translateY(-4px) scale(1.04); }
 }
 @container (max-width: 1360px) {
@@ -250,57 +270,73 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
   pointer-events: none;
 }
+/* Beside the table there is room: under the right corner capsule, off every stool. */
+.hud-room:not(.is-mobile-landscape) .hud-top-center { top: calc(var(--hud-mid) + 22px + var(--space-4)); left: auto; right: var(--hud-edge-x); align-items: flex-end; translate: none; }
 .hud-top-center > * { pointer-events: auto; }
 .hud-conn, .hud-toast, .kyoto-toast {
   max-width: 100%;
-  padding: 7px 14px;
-  background: var(--surface-0);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-ui);
-  color: var(--wood-hinoki);
+  padding: var(--space-4) var(--space-8);
+  border: 0;
+  border-radius: var(--radius-window);
+  background: var(--glass-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-13);
-  font-weight: 500;
-  letter-spacing: 0.01em;
+  font-size: var(--text-note);
+  font-weight: var(--weight-text);
+  letter-spacing: var(--track-wide);
   text-align: left;
 }
-.hud-conn { color: var(--ink-secondary); }
-.hud-toast { display: block; color: var(--washi-ivory); border-left: 2px solid var(--accent-vermilion); cursor: pointer; }
+.hud-conn { color: var(--washi-soft); }
+/* A refusal: the red point, and a tap sends it away. The press is `scale`, `transform` belongs to its movement. */
+.hud-toast { display: flex; align-items: center; gap: var(--space-4); min-height: 44px; cursor: pointer; transition: scale var(--dur-press) var(--ease-glide); }
+.hud-toast::before { content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--signal-loss); }
+.hud-toast:active { scale: 0.97; }
+@media (prefers-reduced-motion: reduce) {
+  .hud-toast { transition: none; }
+  .hud-toast:active { scale: none; opacity: 0.8; }
+}
 @media (max-height: 520px) {
   .hud-top-center { max-width: min(300px, 40vw); }
 }
 
 /* ---------- Texts on the table and for spectators ---------- */
+/* It lies on the table, so it is a solid plate, not glass. */
 .hud-waiting {
   padding: clamp(6px, 0.55cqw, 14px) clamp(12px, 1.2cqw, 28px);
   background: var(--plate);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-window);
   text-align: center;
   pointer-events: auto;
 }
-.hud-waiting.is-bare { padding: 0; background: none; border: 0; }
-.hud-waiting p { margin: 0; color: var(--ink-secondary); font-size: clamp(12px, 1cqw, max(14px, 0.73cqw)); }
-.hud-spectator {
-  position: fixed;
+.hud-waiting.is-bare { padding: 0; background: none; }
+.hud-waiting p { margin: 0; color: var(--washi-soft); font-size: clamp(12px, 1cqw, max(14px, 0.73cqw)); }
+/* One sentence where the buttons of a turn stand: on a phone plain words, beside the table a low pane of the same glass. */
+.hud-line { width: min(94vw, 430px); margin: auto; font-size: var(--text-watch); line-height: 1.35; text-align: center; text-wrap: balance; color: var(--washi-dim); }
+.hud-room > .hud-line {
+  position: absolute;
   right: var(--hud-edge-x);
   bottom: var(--hud-edge-bottom);
-  z-index: var(--layer-hud);
+  z-index: var(--layer-console);
+  box-sizing: border-box;
+  width: max-content;
+  max-width: 376px;
   margin: 0;
-  padding: 7px 12px;
-  max-width: min(340px, 40vw);
-  text-align: left;
-  font-size: var(--text-11);
-  letter-spacing: 0.01em;
-  color: var(--ink-secondary);
-  background: var(--plate);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ui);
-  pointer-events: none;
+  font-size: var(--text-note);
+  color: var(--washi-soft);
 }
-@media (max-height: 520px) {
-  .hud-spectator { max-width: 300px; }
+.hud-room.is-column > .hud-line { right: calc(var(--safe-r) + var(--col-edge)); bottom: max(10px, var(--col-foot), var(--safe-b)); width: calc(var(--col-w) - 4px); }
+.hud-room.is-mobile-landscape > .hud-line { text-shadow: var(--text-shadow-soft); }
+.hud-room:not(.is-mobile-landscape) > .hud-line {
+  padding: var(--space-5) var(--space-8);
+  border-radius: var(--radius-window);
+  background: var(--glass-tray);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
 }

@@ -22,7 +22,7 @@ interface Props {
 /** Compact hairline amount readout hanging under a street-bet pile (rendered inside the bet anchor). */
 export default function BetTag({ text, side = false }: Props) {
   return (
-    <span className={`kyoto-bet-amount tabular-nums${side ? ' is-side' : ''}`}>
+    <span className={`kyoto-bet-amount${side ? ' is-side' : ''}`}>
       <AmountText text={text} />
     </span>
   );

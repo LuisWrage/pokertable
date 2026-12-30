@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { TomatoCharge } from '../../hooks/useRoomConnection';
 import type { ThrowId } from '../../../shared/cosmetics/loadout';
+import { DUR, EASE_GLIDE } from '../../config/motion';
 
 /** Short words: on the phone the button stands right beside the sticker smiley. */
 const NOUN: Record<ThrowId, string> = { tomato: 'Tomate', poop: 'Haufen', snowball: 'Schnee' };
@@ -44,7 +45,7 @@ export default function TomatoButton({ charge, motif, targeting, onToggle, onExp
       initial={reduce ? { opacity: 0 } : { opacity: 0, x: -10 }}
       animate={{ opacity: 1, x: 0 }}
       exit={reduce ? { opacity: 0 } : { opacity: 0, x: -8 }}
-      transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: DUR.enter, ease: EASE_GLIDE }}
     >
       <span className="kyoto-tomato-btn-icon" data-motif={motif} aria-hidden />
       <span className="kyoto-tomato-btn-label">

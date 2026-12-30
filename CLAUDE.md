@@ -26,12 +26,14 @@ one list of questions still open for luis, `AUDIT-2.md` the second round. `docs/
   way round. Random numbers with a seed come from `shared/utils/seededRandom.ts` only.
 - Engine and server first get a test that shows the bug, then the fix.
 - Look at pictures before and after a visual change, on a phone upright, a phone on its side and a desktop.
+- Distances, type, corners, glass, shadows and times have names in `src/styles/design-tokens.css`; how pieces come and go stands in
+  `src/config/motion.ts`, what is felt in `src/utils/feel.ts`. No value of its own beside them.
 - Fix the cause where it arises. No correction layers, no `!important`, no timer as a patch, no special case for one
   screen size. A rule for a thing belongs into the file of that thing.
 - Tests and files are named after what they contain. Comments explain what is, not what used to be broken.
 - Never edit generated files: `src/config/seat-layouts.json` (`scripts/compute-zone-anchors.ts`, then
   `scripts/compute-show-landing.mjs`), the phone table pictures (`scripts/build-portrait-table.py`),
-  the table skins (`scripts/build-table-skins.py`), the classic card faces (`scripts/build-classic-faces.mjs`), Floppy's pictures (`scripts/build-floppy.py`), the logo and its icons (`scripts/build-logo.py`), the pieces of the chat picture (`scripts/build-hand-preview.mjs`) and the league rims (`scripts/build-stool-rims.py`).
+  the table skins (`scripts/build-table-skins.py`), the classic card faces (`scripts/build-classic-faces.mjs`), Floppy's pictures (`scripts/build-floppy.py`), the logo and its icons (`scripts/build-logo.py`), the figures of equal width (`scripts/build-figure-font.py`), the pieces of the chat picture (`scripts/build-hand-preview.mjs`) and the league rims (`scripts/build-stool-rims.py`).
 - Migrations that ran are never changed; a change is a new file in `migrations/`.
 - Small commits, one topic each. Deploying (`npm run deploy`), migrations with `--remote` and merging need a clear yes
   from luis. A deploy ends the hands that are running at that moment.

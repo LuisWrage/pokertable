@@ -1,23 +1,26 @@
 import { useAccount } from '../../account/accountStore';
-import { LineIcon } from '../competitive/CompIcon';
 import SignIn from './SignIn';
 
 interface Props {
   title: string;
   text: string;
   qa: string;
+  /** What came of the last sign-in. */
+  line?: string | null;
 }
 
-/** A place that needs an account: the room stays visible in the dark, in front of it stands what is missing. */
-export default function AccountGate({ title, text, qa }: Props) {
+/** The way in for a guest: "Konto" itself and every page that needs an account look the same. */
+export default function AccountGate({ title, text, qa, line }: Props) {
   const { providers } = useAccount();
   return (
-    <section className="lc-gate" data-qa={qa} aria-labelledby="lc-gate-title">
-      <LineIcon name="lock" size={28} className="lc-gate-lock" />
-      <h2 className="lc-gate-title" id="lc-gate-title">
-        {title}
-      </h2>
-      <p className="lc-gate-text">{text}</p>
+    <section className="lc-sheet lc-account" data-qa={qa} data-status="guest" aria-label={title}>
+      <header className="lc-sheet-head">
+        <div className="lc-sheet-heading">
+          <h2 className="lc-sheet-title">{title}</h2>
+          <p className="lc-sheet-sub">{text}</p>
+        </div>
+      </header>
+      {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
       <SignIn providers={providers} />
     </section>
   );

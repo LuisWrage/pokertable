@@ -47,11 +47,14 @@ export function handName(cards: readonly CardCode[]): string {
   return germanHandLabel(getHeroHandHighlight(cards.slice(0, 2), cards.slice(2))?.label ?? '');
 }
 
-export const PRESENCE: Record<Presence, string> = { online: 'Online', table: 'Spielt gerade', offline: 'Offline' };
+const PRESENCE: Record<Presence, string> = { online: 'Online', table: 'Spielt gerade', offline: 'Offline' };
 
 /** One word for what a friend is up to. A Competitive table is named, because nobody can look on there. */
 export const stateWord = ({ presence, plays, busy }: Friend): string =>
   presence !== 'table' ? (busy ? 'Hat gerade keine Zeit' : PRESENCE[presence]) : plays === 'ranked' ? 'Spielt Competitive' : PRESENCE.table;
+
+/** The light beside it. Whoever has no time has none, online or not. */
+export const presenceLight = ({ presence, busy }: Friend): string => `presence is-${busy && presence !== 'table' ? 'busy' : presence}`;
 
 /** "Mina", "Mina und Jo", "Mina, Jo und Li". */
 export function listNames(names: readonly string[]): string {
@@ -69,32 +72,32 @@ export const companionsOf = (party: Party | null): string[] => party?.members.fi
 
 export function noteText({ kind, name }: SocialNote): string {
   switch (kind) {
-    case 'friend-yes': return `${name} und du seid jetzt befreundet`;
-    case 'friend-no': return `${name} hat deine Anfrage abgelehnt`;
-    case 'party-yes': return `${name} ist dabei`;
-    case 'party-no': return `${name} hat gerade keine Zeit`;
-    case 'party-left': return `${name} hat die Party verlassen`;
-    case 'party-table': return `${name} hat einen Tisch für euch`;
+    case 'friend-yes': return `${name} und du seid jetzt befreundet.`;
+    case 'friend-no': return `${name} hat deine Anfrage abgelehnt.`;
+    case 'party-yes': return `${name} ist dabei.`;
+    case 'party-no': return `${name} hat gerade keine Zeit.`;
+    case 'party-left': return `${name} hat die Party verlassen.`;
+    case 'party-table': return `${name} hat einen Tisch für euch.`;
   }
 }
 
 export function inviteText({ from, names, table, duel }: PartyInvite): string {
-  if (duel) return `${from} fordert dich heraus, eins gegen eins`;
+  if (duel) return `${from} fordert dich heraus, eins gegen eins.`;
   const others = names.filter((n) => n !== from);
-  const party = others.length ? `${from} lädt dich ein, ${listNames(others)} ${others.length === 1 ? 'ist' : 'sind'} auch dabei` : `${from} lädt dich ein`;
-  return table && !others.length ? `${from} lädt dich an den Tisch ein` : party;
+  const party = others.length ? `${from} lädt dich ein, ${listNames(others)} ${others.length === 1 ? 'ist' : 'sind'} auch dabei.` : `${from} lädt dich ein.`;
+  return table && !others.length ? `${from} lädt dich an den Tisch ein.` : party;
 }
 
 export function problemText(problem: SocialProblem, name: string): string {
   switch (problem) {
-    case 'AWAY': return `${name} ist gerade nicht frei`;
-    case 'BUSY': return `${name} hat gerade keine Zeit`;
-    case 'FULL': return 'Mehr passen gerade nicht';
-    case 'REFUSED': return `${name} hat deine Anfrage abgelehnt`;
-    case 'NOBODY': return `${name} hat kein Konto`;
-    case 'NOT_PLAYING': return `${name} sitzt gerade an keinem Tisch`;
-    case 'NOT_THERE': return 'Setz dich zuerst an den Tisch';
-    case 'GONE': return 'Das gilt nicht mehr';
+    case 'AWAY': return `${name} ist gerade nicht frei.`;
+    case 'BUSY': return `${name} hat gerade keine Zeit.`;
+    case 'FULL': return 'Mehr passen gerade nicht.';
+    case 'REFUSED': return `${name} hat deine Anfrage abgelehnt.`;
+    case 'NOBODY': return `${name} hat kein Konto.`;
+    case 'NOT_PLAYING': return `${name} sitzt gerade an keinem Tisch.`;
+    case 'NOT_THERE': return 'Setz dich zuerst an den Tisch.';
+    case 'GONE': return 'Das gilt nicht mehr.';
     case 'RATE_LIMITED': return 'Das waren gerade viele Anfragen. Versuch es später noch einmal.';
     default: return 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.';
   }

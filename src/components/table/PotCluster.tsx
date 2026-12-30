@@ -46,7 +46,7 @@ export default function PotCluster({ center, potTotal, pile, skin, pulseKey, wor
             >
               {pulseKey > 0 && <span key={pulseKey} className="kyoto-pot-glint" aria-hidden />}
               <span className="kyoto-pot-label">{word}</span>
-              <span className="kyoto-pot-value tabular-nums">
+              <span className="kyoto-pot-value">
                 <AmountText text={text} />
               </span>
             </motion.div>

@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useIsPresent } from 'framer-motion';
 import { useAccount } from '../../account/accountStore';
+import { WINDOW } from '../../config/motion';
 import { useDialog } from '../../hooks/useDialog';
 import { getRank } from '../../../shared/competitive/tiers';
 import { developmentOf, markWeekSeen } from '../../social/development';
@@ -124,18 +126,21 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
   const social = useSocial();
   const { status } = useAccount();
   const own = relationTo(name, social);
-  const answer = useProfile(who, own?.relation);
+  /** False while the window is on its way out: then it takes no tap and no key. */
+  const present = useIsPresent();
+  const [tries, setTries] = useState(0);
+  const answer = useProfile(who, `${own?.relation ?? ''} ${tries}`);
   const profile = answer.kind === 'here' ? answer.profile : null;
   const rivals = lobby && profile?.rivalry ? rivalryOf(profile.rivalry) : [];
   const development = lobby && profile?.weeks ? developmentOf(profile.weeks) : null;
   useEffect(() => {
     if (development) markWeekSeen(Date.now());
   }, [development]);
-  const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-player]', onClose);
-  useDialog(panel, true, onClose);
+  const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-player]', onClose, present);
+  useDialog(panel, present, onClose);
 
   return (
-    <div ref={panel} className={`pw${at ? ' is-placed' : ''}`} style={at ?? undefined} role="dialog" aria-label={`Spieler ${name}`} tabIndex={-1} data-qa="player-window">
+    <motion.div {...WINDOW} ref={panel} className={`pw${at ? ' is-placed' : ''}${present ? '' : ' is-leaving'}`} style={at ?? undefined} role="dialog" aria-label={`Spieler ${name}`} tabIndex={-1} data-qa={present ? 'player-window' : undefined}>
       <header className="pw-head">
         <h2 className="pw-name">{profile?.name ?? name}</h2>
         <League profile={profile} />
@@ -146,7 +151,12 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
       {answer.kind === 'gone' ? (
         <p className="pw-text">Sitzt nicht mehr an diesem Tisch.</p>
       ) : answer.kind === 'unreachable' ? (
-        <p className="pw-text">Die Zahlen lassen sich gerade nicht laden.</p>
+        <>
+          <p className="pw-text" role="alert">Die Zahlen lassen sich gerade nicht laden.</p>
+          <button type="button" className="friend-btn is-quiet pw-retry" data-qa="player-retry" onClick={() => setTries((n) => n + 1)}>
+            Erneut versuchen
+          </button>
+        </>
       ) : (
         <Figures profile={profile} inLobby={!!lobby} />
       )}
@@ -161,7 +171,7 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
       {(profile?.kind === 'player' || answer.kind === 'loading') && (
         <FriendActions who={who} name={profile?.name ?? name} known={!!profile} refused={!own && profile?.relation === 'refused'} own={own} guest={status === 'guest'} lobby={lobby} onDone={onClose} />
       )}
-    </div>
+    </motion.div>
   );
 }
 

@@ -4,7 +4,7 @@
 //   node scripts/qa/accept-turn.mjs [sizes] [seats] [tag]
 import fs from 'node:fs';
 import path from 'node:path';
-import { launch, heroTurnScene, shot, settle, measure, OUT } from './harness.mjs';
+import { launch, heroTurnScene, shot, settle, atRest, measure, OUT } from './harness.mjs';
 
 export const PHONES = ['393x852', '402x874', '430x932', '440x956', '375x667', '390x844', '360x740', '360x800', '412x915'];
 export const ALL_SIZES = [
@@ -34,6 +34,7 @@ for (const seats of seatCounts) {
     if (await el.isVisible().catch(() => false)) {
       await el.click();
       await settle(page, 450);
+      await atRest(page);
       open = await measure(page, mopts);
       await shot(page, `${tag}/${seats}max-${w}x${h}-amount`);
     }

@@ -1,268 +1,419 @@
-/* The game menu on the lower part of the lobby: Casual and Competitive. */
+/* The game menu at the foot of the lobby: Casual and Competitive. It is one pane of glass; only on a phone low on its
+   side it lies on the bare room. Three areas: a phone held upright, that low side view (lobbyPhone.css), and wide, which
+   is everything else (tablet and computer). */
 
 /* ============================================================================ lower stage (game menu) */
-/* No bar and no line: the menu floats on the lower vignette of the room. */
 .lc-dock-wrap {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
   z-index: var(--layer-menu);
-  padding: 0 max(var(--lobby-edge), env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(var(--lobby-edge), env(safe-area-inset-left, 0px));
   pointer-events: none;
 }
 .lc-dock { pointer-events: auto; }
 
-/* --- competitive: stake list bottom left, the chosen stake with buy-in and action bottom right --- */
-.lc-dock--competitive { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; }
-.lc-tiers { flex: none; display: flex; flex-direction: column; width: 272px; }
+/* --- competitive: the four stakes, and the chosen one with buy-in and action --- */
+.lc-dock--competitive { display: flex; }
+.lc-tiers { flex: none; display: flex; flex-direction: column; }
 .lc-tier {
   position: relative;
   display: grid;
-  grid-template: 'mark name blinds' auto / 20px minmax(0, 1fr) auto;
+  grid-template: 'mark name lock blinds' auto / 20px auto 1fr auto;
   align-content: center;
   align-items: center;
-  gap: 1px 12px;
-  height: 40px;
-  padding: 0 0 0 16px;
+  gap: var(--space-odd-1) var(--space-6);
+  padding: 0 var(--space-4);
   background: none;
   border: 0;
-  border-radius: 0;
-  color: color-mix(in srgb, var(--washi-bright) 60%, transparent);
+  border-radius: var(--radius-panel);
+  color: var(--washi-quiet);
   text-align: left;
   cursor: pointer;
-  transition: color var(--dur-base) ease;
+  transition: color var(--dur-base) var(--ease-glide), background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-tier.is-locked { grid-template-areas: 'mark name blinds' 'mark need blinds'; }
+/* A stake that is not open yet: its emblem steps back and carries a lock. It stays legible and can be chosen (live
+   table preview); what opens it is said beside it then. */
 .lc-tier .kc-emblem { grid-area: mark; width: 20px; height: 20px; }
-/* Active: bright type and a fine 2px mark in the tier colour. Nothing else. */
-.lc-tier::before {
+.lc-tier.is-locked .kc-emblem { opacity: 0.45; }
+.lc-tier-lock { grid-area: lock; margin-left: calc(-1 * var(--space-2)); }
+/* On a phone low on its side the stakes are one list with hairlines; the chosen line lies on a plate. */
+.lc-tiers:not(.rail) > .lc-tier::before {
   content: '';
   position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 2px;
-  background: var(--tier-accent);
-  transform: scaleY(0);
-  transition: transform var(--dur-slow) var(--lc-ease);
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: 0;
+  height: 1px;
+  background: var(--lc-hair);
 }
-.lc-tier.is-active::before { transform: scaleY(1); }
-.lc-tier:hover { color: color-mix(in srgb, var(--washi-bright) 88%, transparent); }
+.lc-tiers:not(.rail) > .lc-tier.is-active { background: var(--glass-chosen); }
+.lc-tiers:not(.rail) > .lc-tier.is-active::before { opacity: 0; }
+@media (hover: hover) {
+  .lc-tier:hover { color: var(--washi-bright); }
+}
+.lc-tier:active { color: var(--washi-bright); transform: scale(0.985); }
 .lc-tier.is-active { color: var(--washi-bright); }
-.lc-tier-name { grid-area: name; font-size: var(--text-15); font-weight: 600; letter-spacing: -0.01em; }
-.lc-tier-blinds { grid-area: blinds; font-size: var(--text-13); font-weight: 500; }
-/* Locked stakes stay fully legible and clickable (live table preview); a small lock and what opens it. */
-.lc-tier-need { grid-area: need; display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-11); line-height: 14px; color: var(--ink-secondary); white-space: nowrap; }
+.lc-tier-name { grid-area: name; font-size: var(--text-lead); font-weight: var(--weight-strong); letter-spacing: var(--track-title); }
+.lc-tier-blinds { grid-area: blinds; font-size: var(--text-note); font-weight: var(--weight-text); }
 .lc-lobby .lc-tier:focus-visible { outline-offset: -2px; }
 
-.lc-hero { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.lc-hero-head { display: flex; align-items: flex-end; gap: 18px; }
+/* Everywhere else (CompetitiveLobby.tsx) the four stakes are one tall rail (rail.css), four equal cells and the plate
+   that glides to the chosen one. */
+.lc-tiers.rail {
+  flex-direction: row;
+  height: auto;
+  border-radius: var(--radius-window);
+}
+/* The emblem over the name, four times the same. */
+.lc-tiers.rail > .lc-tier {
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5) 0 var(--space-4);
+  border-radius: var(--radius-sheet);
+}
+.lc-tiers.rail > .rail-mark { border-radius: var(--radius-sheet); }
+.lc-tiers.rail .kc-emblem { width: 28px; height: 28px; }
+.lc-tiers.rail .lc-tier-name { font-size: var(--text-body); }
+/* At the upper right of the emblem, so all four names stay in the middle of their cell. */
+.lc-tiers.rail .lc-tier-lock { position: absolute; top: var(--space-4); left: calc(50% + var(--space-6)); margin: 0; }
+
+.lc-hero { display: flex; flex-direction: column; min-width: 0; }
+.lc-hero-head { display: flex; align-items: baseline; gap: var(--space-odd-18); }
 .lc-hero-blinds {
   display: inline-flex;
   align-items: baseline;
   margin: 0;
-  font-size: 38px;
-  font-weight: 700;
+  font-size: var(--text-figure);
+  font-weight: var(--weight-title);
   line-height: 0.92;
   color: var(--washi-bright);
   white-space: nowrap;
 }
-.lc-hero-blinds .lc-num { letter-spacing: -0.04em; }
+.lc-hero-blinds .lc-num { letter-spacing: var(--track-figure); }
 .lc-hero-slash { margin: 0 0.2em; font-family: var(--font-ui); font-weight: 300; color: var(--tier-accent); }
-.lc-hero-id { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-bottom: 1px; }
-.lc-hero-name { margin: 0; font-size: var(--text-16); font-weight: 700; letter-spacing: -0.01em; color: var(--washi-bright); }
-.lc-hero-meta { margin: 0; font-size: var(--text-13); color: var(--ink-secondary); white-space: nowrap; }
-.lc-hero-meta .lc-num { font-size: var(--text-12); }
-.lc-hero-play { display: flex; align-items: center; gap: 28px; }
-/* Public tables: two plain text choices and one honest status line. No pills, no boxes. */
-.lc-match { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 22px; row-gap: 4px; min-width: 0; }
-.lc-match-options { display: flex; gap: 18px; }
-.lc-match-option {
-  padding: 0 0 3px;
-  background: none;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  color: var(--ink-secondary);
-  font-family: var(--font-ui);
-  font-size: var(--text-13);
-  font-weight: 600;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--dur-fast) ease, border-color var(--dur-fast) ease;
+.lc-hero-meta { margin: 0; font-size: var(--text-note); color: var(--washi-quiet); white-space: nowrap; }
+.lc-hero-meta .lc-num { font-size: var(--text-small); }
+.lc-hero-play { display: flex; }
+/* Public tables: sit down at one that runs, or look for a fresh one, in a rail; one honest status line beside it. */
+.lc-match { display: flex; align-items: center; flex-wrap: wrap; column-gap: var(--space-8); row-gap: var(--space-4); min-width: 0; }
+.lc-match-options { flex: 0 1 420px; }
+/* The words are of unequal length: each cell gets the same air, not the same width. */
+.lc-match-options > button { flex: 1 1 auto; padding-inline: var(--space-4); font-size: var(--text-note); }
+@media (max-width: 389px) {
+  .lc-match-options > button { padding-inline: var(--space-2); font-size: var(--text-small); letter-spacing: 0; }
 }
-.lc-match-option:hover { color: var(--ink-soft); }
-.lc-match-option.is-active { color: var(--washi-bright); border-bottom-color: var(--tier-accent, var(--lc-line)); }
-.lc-match-status { margin: 0; font-size: var(--text-12); line-height: 16px; color: var(--ink-secondary); white-space: nowrap; }
+/* The narrowest phones: each choice in two short lines. */
+@media (max-width: 359px) {
+  .lc-match-options > button { flex-basis: 0; line-height: 1.15; white-space: normal; text-wrap: balance; }
+}
+.lc-match-status { margin: 0; font-size: var(--text-small); line-height: 16px; color: var(--washi-quiet); white-space: nowrap; }
 .lc-match-status.is-open { color: var(--ink-soft); white-space: normal; }
-.lc-hero-buyin { display: flex; align-items: center; gap: 22px; }
+.lc-hero-buyin { display: flex; align-items: center; }
 .lc-buyin-value { min-width: 96px; }
-.lc-buyin-number { font-size: var(--text-20); font-weight: 700; letter-spacing: -0.02em; color: var(--washi-bright); }
-.lc-buyin-value .lc-qty-unit { font-size: var(--text-11); color: var(--ink-muted); }
+.lc-buyin-value .lc-num { font-size: var(--text-title); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--washi-bright); }
+.lc-buyin-value .lc-qty-unit { font-size: var(--text-mini); color: var(--washi-quiet); }
 /* One quiet line beside the stake (reload, floor after a winning exit, why a stake is locked): the block never jumps. */
-.lc-hero-note { flex: 1 1 auto; display: flex; justify-content: flex-end; min-width: 0; margin: 0; padding-bottom: 1px; font-size: var(--text-12); line-height: 16px; }
-.lc-context-note { display: inline-flex; align-items: baseline; gap: 5px; color: var(--ink-secondary); white-space: nowrap; }
+.lc-hero-note { min-width: 0; margin: 0; font-size: var(--text-note); line-height: 18px; text-wrap: balance; }
+/* Where chips are bought the price and the question about it take this place in turn: room for two lines, so the tray
+   does not jump between them. */
+.lc-hero-note.is-refill { min-height: 36px; }
+.lc-context-note { color: var(--washi-quiet); }
 .lc-context-note.is-alert { color: var(--signal-loss-soft); }
+.lc-context-note.is-asked { color: var(--washi-bright); }
+/* What goes with it, in lines of its own below. */
+.lc-context-note + .lc-context-note { display: block; }
 
-/* Tactile scale: a 2px line, three stops, one 10 x 18 marker. Not a browser range input. */
-.lc-scale { width: clamp(220px, 26vw, 360px); padding: 0 5px; }
-.lc-scale-track { position: relative; height: 26px; cursor: pointer; touch-action: none; outline: none; }
-.lc-scale-line,
-.lc-scale-fill { position: absolute; left: 0; top: 12px; height: 2px; }
-.lc-scale-line { right: 0; background: var(--ivory-16); }
-.lc-scale-fill { background: var(--wood-hinoki); }
-.lc-scale-tick { position: absolute; top: 9px; width: 1px; height: 8px; margin-left: -0.5px; background: color-mix(in srgb, var(--washi-ivory) 42%, transparent); }
+/* Tactile scale: a round hollow, a light drop on it, three stops. Not a browser range input. The track is the way of the
+   drop's centre, the hollow reaches --scale-end further; fill and drop only move (--frac). */
+.lc-scale { --scale-end: var(--space-8); }
+.lc-scale-track { position: relative; height: var(--scale-h); margin: 0 var(--scale-end); border-radius: var(--radius-round); cursor: pointer; touch-action: none; }
+.lc-scale-line {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--scale-end));
+  right: calc(-1 * var(--scale-end));
+  height: 12px;
+  translate: 0 -50%;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: var(--radius-round);
+  background: var(--glass-well);
+  box-shadow: var(--shadow-glass-well);
+}
+.lc-scale-fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--wood-hinoki);
+  transform: translateX(calc((var(--frac) - 1) * (100% - 2 * var(--scale-end)) - var(--scale-end)));
+}
+.lc-scale-tick { position: absolute; top: 50%; width: 4px; height: 4px; translate: -50% -50%; border-radius: 50%; background: var(--ivory-36); }
+.lc-scale-way { position: absolute; inset: 0; transform: translateX(calc(var(--frac) * 100%)); pointer-events: none; }
+.lc-scale-fill,
+.lc-scale-way { transition: transform var(--dur-slow) var(--ease-glide); }
+.lc-scale.is-dragging :is(.lc-scale-fill, .lc-scale-way) { transition: none; }
 .lc-scale-marker {
   position: absolute;
-  top: 4px;
-  width: 10px;
-  height: 18px;
-  margin-left: -5px;
-  background: var(--lc-washi);
-  border-radius: 1px;
-  box-shadow: var(--shadow-low);
-  transition: transform var(--dur-fast) ease;
+  left: 0;
+  top: 50%;
+  width: 32px;
+  height: 24px;
+  translate: -50% -50%;
+  border-radius: var(--radius-round);
+  background: var(--washi-ivory);
+  box-shadow: var(--shadow-thumb);
+  transition: transform var(--dur-press) var(--ease-glide);
 }
-.lc-scale-track:active .lc-scale-marker { transform: scaleY(1.12); }
-.lc-scale.is-off { opacity: 0.5; }
-.lc-scale.is-off .lc-scale-track { cursor: default; }
-/* Three real columns under the line (Min left, Mitte centred, Max right): no stop can run into its neighbour. */
-.lc-scale-stops { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: 10px; margin: 1px -5px 0; }
+.lc-scale-track:active .lc-scale-marker,
+.lc-scale.is-dragging .lc-scale-marker { transform: scale(1.14); }
+.lc-scale.is-off .lc-scale-track { opacity: 0.5; cursor: default; }
+.lc-scale.is-off .lc-scale-marker { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lc-scale-fill,
+  .lc-scale-way { transition: none; }
+}
+/* Three real columns under the hollow (Min left, Mitte centred, Max right): no stop can run into its neighbour. */
+.lc-scale-stops { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); column-gap: var(--space-5); margin-top: var(--space-1); }
 .lc-scale-stop {
   display: inline-flex;
   align-items: baseline;
-  gap: 4px;
+  gap: var(--space-2);
   padding: 0;
   background: none;
   border: 0;
-  border-radius: 0;
-  color: var(--lc-dim);
-  font-size: var(--text-11);
-  font-weight: 500;
+  border-radius: var(--radius-ui);
+  color: var(--washi-soft);
+  font-size: var(--text-mini);
+  font-weight: var(--weight-text);
   line-height: 16px;
   white-space: nowrap;
   cursor: pointer;
-  transition: color var(--dur-fast) ease;
+  transition: color var(--dur-fast) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-scale-stop .lc-num { font-size: var(--text-11); }
+.lc-scale-stop:active:not(:disabled) { transform: scale(0.94); }
+.lc-scale-stop .lc-num { font-size: var(--text-mini); }
 .lc-scale-stop.is-min { justify-self: start; }
 .lc-scale-stop.is-half { justify-self: center; }
 .lc-scale-stop.is-max { justify-self: end; }
-.lc-scale-stop:hover:not(:disabled),
 .lc-scale-stop.is-active { color: var(--lc-text); }
-.lc-scale-stop:disabled { cursor: default; }
+@media (hover: hover) {
+  .lc-scale-stop:hover:not(:disabled) { color: var(--lc-text); }
+}
+.lc-scale-stop:disabled { color: var(--washi-quiet); cursor: default; }
 
-/* Primary action: matte washi ivory, sharp 3px corners, compact and sure of itself. No white, no gradient,
-   never stretched across the screen on desktop. */
+/* The one light button with a way back beside it: the question before chips are bought. */
+.lc-hero-actions { display: flex; align-items: center; gap: var(--space-4); }
+.lc-hero-actions .lc-ghost { min-width: 0; height: var(--size-main); }
+
+/* The one light button: where it goes on. Matte, never stretched across the screen on desktop. */
 .lc-cta {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-4);
   min-width: 180px;
-  height: 46px;
-  padding: 0 32px;
-  background: var(--washi-ivory);
+  height: var(--size-main);
+  padding: 0 var(--space-11);
+  background: var(--action-next);
   border: 1px solid transparent;
-  border-radius: var(--radius-fine);
-  color: var(--surface-sheet);
+  border-radius: var(--radius-round);
+  color: var(--action-next-ink);
   font-family: var(--font-ui);
-  font-size: var(--text-15);
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: var(--text-name);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--track-title);
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-cta:hover:not(:disabled) { background: var(--washi-bright); }
-.lc-cta:active:not(:disabled) { transform: translateY(1px); }
-.lc-cta:disabled { background: var(--surface-2); color: var(--ink-secondary); cursor: default; }
-/* Calmly switched off (locked stake, running pause): a hairline outline and readable type instead of a dead slab. */
-.lc-cta.is-quiet:disabled { background: transparent; border-color: var(--ivory-16); color: var(--ink-dim); font-weight: 600; font-size: var(--text-14); }
+@media (hover: hover) {
+  .lc-cta:hover:not(:disabled) { background: var(--washi-bright); }
+}
+.lc-cta:active:not(:disabled) { background: var(--action-next-press); transform: scale(0.985); }
+/* Switched off or busy: often a word that has to be read ("Tisch wird gesucht …"), so the ink stays readable. */
+.lc-cta:disabled { background: var(--glass-key-off); color: var(--washi-quiet); cursor: default; }
+/* Asking the server is not switched off: the button keeps its light. */
+.lc-cta[aria-busy='true'] { background: var(--action-next); color: var(--action-next-ink); cursor: progress; }
+/* A whole sentence in the button (locked stake, too few chips, running pause) steps its type down. */
+.lc-cta.is-quiet:disabled { font-size: var(--text-body); font-weight: var(--weight-strong); }
 .lc-cta.is-quiet .kc-line-icon { color: var(--signal-loss); }
+/* The second choice: a key of glass. */
 .lc-ghost {
   flex: none;
   min-width: 150px;
-  height: 46px;
-  padding: 0 28px;
-  background: transparent;
-  border: 1px solid color-mix(in srgb, var(--washi-ivory) 26%, transparent);
-  border-radius: var(--radius-fine);
-  color: var(--washi-ivory);
+  height: 52px;
+  padding: 0 var(--space-10);
+  background: var(--glass-key);
+  border: 0;
+  border-radius: var(--radius-round);
+  box-shadow: var(--shadow-glass-key);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-15);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: var(--text-field);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-title);
   cursor: pointer;
-  transition: border-color var(--dur-fast) ease, transform var(--dur-press) ease;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-ghost:hover { border-color: color-mix(in srgb, var(--washi-ivory) 52%, transparent); }
-.lc-ghost:active { transform: translateY(1px); }
+@media (hover: hover) {
+  .lc-ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
+}
+.lc-ghost:active:not(:disabled) { background: var(--glass-key-press); transform: scale(0.975); }
+.lc-ghost:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
 .lc-text-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-3);
   padding: 0;
   background: none;
   border: 0;
   border-radius: 0;
-  color: var(--ink-secondary);
-  font-size: var(--text-13);
-  font-weight: 600;
+  color: var(--washi-quiet);
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
   text-decoration: underline;
   text-decoration-color: var(--ivory-22);
   text-underline-offset: 4px;
   cursor: pointer;
   transition: color var(--dur-fast) ease;
 }
-.lc-text-btn:hover:not(:disabled) { color: var(--lc-text); }
+@media (hover: hover) {
+  .lc-text-btn:hover:not(:disabled) { color: var(--lc-text); }
+}
 .lc-text-btn:disabled { color: var(--lc-dim); text-decoration: none; cursor: default; }
 
-@media (max-width: 767px) {
-  .lc-dock-wrap { padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+/* A narrow phone, upright or low on its side: the chosen stake stands in lines. */
+@media (max-width: 767px) and (orientation: portrait), (max-width: 767px) and (max-height: 520px) {
+  .lc-dock--competitive { flex-direction: column; align-items: stretch; gap: var(--space-8); }
 
-  .lc-dock--competitive { flex-direction: column; align-items: stretch; gap: 14px; }
-  .lc-tiers { flex-direction: row; gap: 10px; width: auto; }
-  .lc-tier {
-    flex: 1 1 0;
-    grid-template: 'mark name' auto 'blinds blinds' auto / 16px minmax(0, 1fr);
-    align-content: start;
-    gap: 3px 5px;
-    height: auto;
-    padding: 9px 0 0;
-  }
-  .lc-tier.is-locked { grid-template-areas: 'mark name' 'blinds blinds' 'need need'; }
-  .lc-tier .kc-emblem { width: 16px; height: 16px; }
-  .lc-tier::before { left: 0; right: 0; top: 0; bottom: auto; width: auto; height: 2px; transform: scaleX(0); transform-origin: left center; }
-  .lc-tier.is-active::before { transform: scaleX(1); }
-  .lc-tier-name { font-size: var(--text-13); }
-  .lc-tier-blinds { font-size: var(--text-12); }
-  .lc-tier-need { gap: 3px; font-size: var(--text-11); }
-  .lc-tier-need .lc-qty { gap: 2px; }
-
-  .lc-hero { gap: 12px; }
-  .lc-hero-head { gap: 12px; flex-wrap: wrap; row-gap: 6px; }
-  .lc-hero-blinds { font-size: 28px; }
-  .lc-hero-name { font-size: var(--text-15); }
-  .lc-hero-meta { font-size: var(--text-12); }
-  .lc-hero-meta .lc-num { font-size: var(--text-11); }
-  .lc-hero-play { flex-direction: column; align-items: stretch; gap: 12px; }
-  .lc-hero-buyin { gap: 16px; }
+  .lc-hero { gap: var(--space-6); }
+  .lc-hero-head { gap: var(--space-6); flex-wrap: wrap; row-gap: var(--space-3); }
+  .lc-hero-blinds { font-size: var(--text-display); }
+  .lc-hero-play { flex-direction: column; align-items: stretch; gap: var(--space-6); }
+  .lc-hero-actions .lc-cta { flex: 1 1 auto; min-width: 0; padding: 0 var(--space-8); }
+  .lc-hero-buyin { gap: var(--space-8); }
   .lc-buyin-value { min-width: 84px; }
-  .lc-scale { flex: 1 1 auto; width: auto; }
-  .lc-hero-play .lc-cta { height: 48px; font-size: var(--text-15); }
-  .lc-hero-note { flex: 1 1 100%; justify-content: flex-start; min-height: 16px; padding: 0; }
+  .lc-scale { flex: 1 1 auto; }
+  .lc-hero-note { flex: 1 1 100%; min-height: 18px; }
 }
 
-/* Tablet: beside the stake list there is no room for figure, scale and action on one line. */
-@media (min-width: 768px) and (max-width: 1000px) and (orientation: portrait) {
-  .lc-hero { flex: 1 1 0; }
-  .lc-hero-head { flex-wrap: wrap; row-gap: 8px; }
-  .lc-hero-note { flex: 1 1 100%; justify-content: flex-start; padding: 0; }
-  .lc-hero-note:empty { display: none; }
-  .lc-hero-play { flex-wrap: wrap; justify-content: flex-end; gap: 16px; }
-  .lc-hero-buyin { flex: 1 1 100%; }
-  .lc-scale { flex: 1 1 auto; width: auto; }
+/* A phone low on its side has no pane: the menu lies on the bare room. There its hollows (rails, stepper, fields, scale)
+   are a shade brighter than the room, not darker: brightness sets them off, no line. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-dock-wrap { --glass-well: var(--glass-chosen); }
+}
+
+/* ============================================================================ the pane of glass */
+/* It floats above the foot of the screen and holds the task, Casual and Competitive alike. */
+@media (min-height: 521px), (orientation: portrait) {
+  .lc-dock-wrap {
+    border-radius: var(--radius-float);
+    background: var(--glass-tray);
+    box-shadow: var(--shadow-glass-tray);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    pointer-events: auto;
+  }
+}
+
+/* --- a phone held upright --- */
+@media (max-width: 767px) and (orientation: portrait) {
+  .lc-dock-wrap {
+    --sheet-top: var(--space-9);
+    /* From the pane to the edge of the screen, and from its edge to what lies on it. */
+    --float: var(--space-4);
+    --pane-side: var(--space-6);
+    --sheet-foot: max(var(--space-8), env(safe-area-inset-bottom, 0px) - var(--float));
+    left: var(--float);
+    right: var(--float);
+    bottom: var(--float);
+    padding-left: var(--pane-side);
+    padding-right: var(--pane-side);
+    padding-top: var(--sheet-top);
+    padding-bottom: var(--sheet-foot);
+    /* Parallel to the round corners of the screen, where it has them. */
+    border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+    border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+  }
+  /* A long step scrolls its own lines and never reaches the top, also not above an open keyboard (--keys,
+     tableSetup.css). */
+  .lc-dock-wrap .lc-dock--casual { max-height: calc(var(--app-h) - var(--lobby-top, 90px) - var(--sheet-top) - var(--sheet-foot) - var(--space-8) - var(--keys, 0px)); }
+}
+@media (max-width: 767px) and (max-height: 759px) and (orientation: portrait) {
+  .lc-dock-wrap { --sheet-top: var(--space-8); }
+  .lc-tiers.rail > .lc-tier { gap: var(--space-2); padding-block: var(--space-4) var(--space-3); }
+  .lc-tiers.rail .kc-emblem { width: 24px; height: 24px; }
+  .lc-tiers.rail .lc-tier-lock { top: var(--space-3); left: calc(50% + var(--space-5)); }
+}
+@media (max-width: 374px) and (orientation: portrait) {
+  .lc-dock-wrap { --pane-side: var(--space-4); }
+}
+
+/* --- wide: the pane stands in the middle and is never wider than 1180px --- */
+@media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
+  .lc-lobby {
+    /* Read by the stage too (lobbyCraft.css): the table stands above the pane and the air under it. */
+    --float: var(--space-8);
+    --pane-bottom: max(var(--float), env(safe-area-inset-bottom, 0px));
+    /* The column of the main button, as wide in Casual as in Competitive: it stands in the same place in both. */
+    --pane-way: clamp(290px, 28vw, 320px);
+  }
+  .lc-dock-wrap {
+    left: max(var(--float), env(safe-area-inset-left, 0px), (100vw - 1180px) / 2);
+    right: max(var(--float), env(safe-area-inset-right, 0px), (100vw - 1180px) / 2);
+    bottom: var(--pane-bottom);
+    padding: var(--space-9) var(--space-10);
+  }
+  .lc-dock-wrap .lc-dock--casual { max-height: calc(var(--app-h) - var(--lobby-top, 64px) - 2 * var(--space-9) - var(--pane-bottom) - var(--space-8)); }
+
+  /* Competitive is one grid: the wrappers step aside, their pieces take their places in its columns. */
+  .lc-dock--competitive { display: grid; column-gap: var(--space-6); }
+  .lc-dock--competitive :is(.lc-hero, .lc-hero-head, .lc-hero-play) { display: contents; }
+  /* What is being said (a left table, a refusal) and the choice of the table each take a whole row
+     above the columns. An empty row has no height. */
+  .lc-hero > .lc-match-status,
+  .lc-hero > .lc-match { grid-column: 1 / -1; margin-bottom: var(--space-8); }
+  .lc-hero > .lc-match-status { grid-row: 1; }
+  .lc-hero > .lc-match { grid-row: 3; }
+  /* The blinds with what belongs to the stake beside them in two short lines, the quiet note over the button. */
+  .lc-hero-blinds,
+  .lc-hero-meta { grid-row: 5; align-self: center; }
+  .lc-hero-blinds { font-size: var(--text-display); }
+  .lc-hero-meta { max-width: 26ch; margin-right: var(--space-8); white-space: normal; text-wrap: balance; }
+  .lc-hero-note { grid-row: 5; align-self: start; }
+  /* The number stands on the line of the scale. */
+  .lc-hero-buyin { grid-row: 6; align-items: flex-start; align-self: end; flex-wrap: wrap; gap: var(--space-6); margin: var(--space-4) var(--space-8) 0 0; }
+  .lc-buyin-value { min-width: 84px; line-height: var(--scale-h); }
+  .lc-hero-buyin .lc-scale { flex: 1 1 148px; }
+  .lc-hero-actions { grid-row: 6; align-self: end; margin-top: var(--space-4); }
+  .lc-hero-actions .lc-cta { flex: 1 1 auto; min-width: 0; padding-inline: var(--space-8); line-height: 1.2; white-space: normal; text-wrap: balance; }
+  .lc-hero-actions .lc-ghost { padding-inline: var(--space-8); }
+  /* The cells of a tall rail: the lock stays at its emblem, which stands in the middle. */
+  .lc-tiers.rail .lc-tier-lock { top: calc(50% - var(--space-10)); }
+}
+@media (min-width: 1200px) and (min-height: 521px) {
+  .lc-lobby { --float: var(--space-10); }
+  .lc-hero-blinds { font-size: var(--text-figure); }
+}
+/* One row: the rail, the chosen stake with its buy-in, note and button. */
+@media (min-width: 1000px) and (min-height: 521px), (min-width: 1000px) and (orientation: portrait) {
+  .lc-dock--competitive { grid-template-columns: clamp(300px, 30vw, 390px) auto minmax(0, 1fr) var(--pane-way); }
+  .lc-tiers { grid-column: 1; grid-row: 5 / span 2; margin-right: var(--space-9); }
+  .lc-hero-blinds { grid-column: 2; }
+  .lc-hero-meta { grid-column: 3; }
+  .lc-hero-note { grid-column: 4; }
+  .lc-hero-buyin { grid-column: 2 / 4; }
+  .lc-hero-actions { grid-column: 4; }
+}
+/* Narrower: the rail across the whole width, the rest below it. */
+@media (max-width: 999px) and (min-width: 768px) and (min-height: 521px), (max-width: 999px) and (min-height: 521px) and (orientation: landscape) {
+  .lc-dock--competitive { grid-template-columns: auto minmax(0, 1fr) var(--pane-way); }
+  .lc-tiers { grid-column: 1 / -1; grid-row: 4; margin-bottom: var(--space-8); }
+  .lc-hero-blinds { grid-column: 1; }
+  .lc-hero-meta { grid-column: 2; }
+  .lc-hero-note { grid-column: 3; }
+  .lc-hero-buyin { grid-column: 1 / 3; }
+  .lc-hero-actions { grid-column: 3; }
 }

@@ -135,6 +135,7 @@ describe('table skins in the catalog', () => {
       for (const key of ['full', 'top', 'mid', 'bottom'] as const) {
         expect(existsSync(resolve('public', art[key].slice(1)))).toBe(true);
         expect(size(art[key])).toEqual(size(house[key]));
+        if (key !== 'full') expect(size(art[key].replace('.webp', '-3x.webp'))).toEqual(size(house[key]).map((n) => n * 1.4));
       }
     }
   });

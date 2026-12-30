@@ -1,154 +1,176 @@
 /* Sharing a hand at the table, and the page that plays a shared hand. */
 
+/* What a finger takes hold of under the table: a capsule of its own over the room, a key in the column. */
+.replay-dock { --capsule: var(--glass-key); }
+.is-replay:not(.is-column) .replay-dock { --capsule: var(--glass); }
+.is-replay:not(.is-column) .replay-dock .kd-btn.is-secondary:not(:disabled) { background-color: var(--capsule); }
+@media (hover: hover) {
+  .is-replay:not(.is-column) .replay-dock .kd-btn.is-secondary:hover:not(:disabled) { background-color: color-mix(in srgb, var(--capsule) 90%, var(--washi-bright)); }
+}
+.is-replay:not(.is-column) .replay-dock .kd-btn.is-secondary:active:not(:disabled) { background-color: var(--glass-key-press); }
+
 /* ---------- After the hand: the quiet button, alone or together with the "Zeigen" menu ---------- */
-.after-hand { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.after-hand { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
 .share-hand-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-ui);
-  background: var(--plate);
-  color: var(--washi-ivory);
+  gap: var(--space-4);
+  min-height: 40px;
+  padding: 0 var(--space-8);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   white-space: nowrap;
   pointer-events: auto;
   cursor: pointer;
-  transition: border-color var(--dur-fast) ease, color var(--dur-fast) ease;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.share-hand-btn:hover { border-color: var(--ivory-36); color: var(--white); }
-.share-hand-btn:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 2px; }
+@media (hover: hover) {
+  .share-hand-btn:hover { background: color-mix(in srgb, var(--glass) 90%, var(--washi-bright)); }
+}
+.share-hand-btn:active { background: var(--glass-key-press); transform: scale(0.97); }
 .kyoto-stage .share-hand-btn { zoom: var(--hud-zoom, 1); }
-.m-reveal .after-hand { flex-direction: row; align-items: center; justify-content: center; gap: 8px; }
+.m-reveal .after-hand { flex-direction: row; align-items: center; justify-content: center; gap: var(--space-4); }
 .m-reveal .share-hand-btn { min-height: 48px; }
 /* Upright phone, beside three card buttons: the word goes under the sign and the cards move closer. */
-.m-reveal .share-hand-btn.is-below { flex-direction: column; gap: 3px; width: 56px; min-height: 60px; padding: 0; white-space: normal; font-size: var(--text-11); line-height: 1.1; }
-.m-reveal .after-hand:has(.is-below) :is(.kyoto-reveal, .kyoto-reveal-row) { gap: 6px; }
+.m-reveal .share-hand-btn.is-below { flex-direction: column; gap: var(--space-2); width: 56px; min-height: 60px; padding: 0; white-space: normal; font-size: var(--text-mini); line-height: 1.1; }
+.m-reveal .after-hand:has(.is-below) :is(.kyoto-reveal, .kyoto-reveal-row) { gap: var(--space-3); }
 .m-reveal .after-hand:has(.is-below) .kyoto-reveal-btn.is-single { width: 56px; }
 .m-reveal .after-hand:has(.is-below) .kyoto-reveal-title { display: none; }
 .kyoto-col-reveal .after-hand { align-items: stretch; }
 .kyoto-col-reveal .share-hand-btn { min-height: 44px; }
 
 /* ---------- One hand and its link: in the window at the table and in "Deine letzten Hände" ---------- */
-.share-hand-form { display: flex; flex-direction: column; gap: 12px; }
-.share-hand-window .share-hand-form { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
-.share-hand-sentence { margin: 0; font-size: var(--text-15); font-weight: 600; line-height: 1.35; color: var(--washi-bright); text-wrap: pretty; }
+.share-hand-form { display: flex; flex-direction: column; gap: var(--space-6); }
+.share-hand-window .share-hand-form { margin-top: var(--space-6); padding-top: var(--space-6); border-top: 1px solid var(--line); }
+.share-hand-sentence { margin: 0; font-size: var(--text-lead); font-weight: var(--weight-strong); line-height: 1.35; color: var(--washi-bright); text-wrap: pretty; }
 .share-hand-form .kyoto-switch-row { min-height: 44px; padding: 0; border: 0; background: none; }
-.share-hand-form .kyoto-switch-row:not(.is-disabled):hover { background: none; }
-.share-hand-buttons { display: flex; gap: 8px; }
-.share-hand-buttons .kd-btn { flex: 1 1 0; text-decoration: none; }
-.share-hand-help { margin: 0; font-size: var(--text-12); line-height: 1.4; color: var(--ink-secondary); }
+@media (hover: hover) {
+  .share-hand-form .kyoto-switch-row:not(.is-disabled):hover { background: none; }
+}
+/* The link to take by hand, a field sunk into the glass. */
+.share-hand-form .hud-field { min-height: var(--size-row); padding: 0 var(--space-8); border: 0; border-radius: var(--radius-round); background: var(--glass-well); box-shadow: var(--shadow-glass-well); color: var(--washi-bright); font-size: var(--text-field); text-overflow: ellipsis; }
+.share-hand-buttons { display: flex; gap: var(--space-4); }
+.share-hand-buttons .kd-btn { flex: 1 1 0; height: var(--size-row); text-decoration: none; }
+/* Asking the server is not switched off: the button keeps its light. */
+.share-hand-buttons .kd-btn[aria-busy='true'] { background-color: var(--action-next); color: var(--action-next-ink); cursor: progress; }
+.share-hand-help { margin: 0; font-size: var(--text-small); line-height: 1.4; color: var(--washi-quiet); }
 
 .kd-card.played-hands { margin: 0; }
-.played-hands li + li { border-top: 1px solid var(--wash-2); }
+.played-hands li + li { border-top: 1px solid var(--line); }
 .played-hand {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: baseline;
-  gap: 12px;
+  gap: var(--space-6);
   width: 100%;
   min-height: 44px;
-  padding: 12px 14px;
+  padding: var(--space-6) var(--space-7);
   border: 0;
+  border-radius: var(--radius-panel);
   background: none;
-  color: var(--ink-bright);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-13);
+  font-size: var(--text-note);
   line-height: 1.4;
   text-align: left;
   cursor: pointer;
+  transition: background-color var(--dur-press) var(--ease-glide);
 }
-.played-hand:hover { background: var(--wash-1); }
-.played-hand:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -3px; }
-.played-hand-at { color: var(--ink-muted); }
+.played-hand[aria-expanded='true'] { background: var(--glass-chosen); }
+@media (hover: hover) {
+  .played-hand:hover { background: var(--wash-1); }
+}
+.played-hand:active { background: var(--glass-key-press); }
+.played-hand:focus-visible { outline-offset: -2px; }
+.played-hand-at { color: var(--washi-quiet); }
 .played-hand .is-pos { color: var(--signal-win-soft); }
 .played-hand .is-neg { color: var(--signal-loss-soft); }
-.played-hand .is-zero { color: var(--ink-muted); }
-.played-hand-more { display: flex; flex-direction: column; gap: 12px; padding: 2px 14px 14px; }
-.call-tip { display: flex; align-items: center; gap: 4px; }
-.call-tip .croupier-portrait { flex: none; margin-left: -8px; }
-.call-tip p { margin: 0; font-size: var(--text-14); line-height: 1.4; color: var(--ink-bright); text-wrap: pretty; }
-.call-tip .call-tip-title { font-size: var(--text-15); font-weight: 600; color: var(--washi-bright); }
+.played-hand .is-zero { color: var(--washi-quiet); }
+.played-hand-more { display: flex; flex-direction: column; gap: var(--space-6); padding: var(--space-4) var(--space-7) var(--space-7); }
+/* On the way: a line in the shape of a hand. Without one: a sentence of the same height. */
+.played-hand-wait { display: flex; align-items: center; gap: var(--space-6); min-height: 44px; padding: 0 var(--space-7); }
+.played-hand-wait span { height: var(--space-6); border-radius: var(--radius-tag); background: var(--key); animation: lc-breathe var(--dur-breath) ease-in-out infinite alternate; }
+.played-hand-wait span:first-child { width: 36px; }
+.played-hand-wait span:nth-child(2) { width: 52%; }
+.played-hand-wait span:last-child { width: 32px; margin-left: auto; }
+.kd-card.played-hands-none { display: flex; align-items: center; min-height: 44px; font-size: var(--text-note); color: var(--washi-quiet); }
+.call-tip { display: flex; align-items: center; gap: var(--space-2); }
+.call-tip .croupier-portrait { flex: none; margin-left: calc(-1 * var(--space-4)); }
+.call-tip p { margin: 0; font-size: var(--text-body); line-height: 1.4; color: var(--washi-soft); text-wrap: pretty; }
+.call-tip .call-tip-title { font-size: var(--text-lead); font-weight: var(--weight-strong); color: var(--washi-bright); }
 .played-hands .share-hand-sentence { display: none; }
-.played-hands-more { margin-top: 8px; }
+.played-hands-more { margin-top: var(--space-4); }
 
 /* ---------- The page of a shared hand ---------- */
 .m-room.is-replay { --m-dock-h: 152px; }
 .replay-corner { display: flex; }
-.replay-dock { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 520px; }
-.replay-sentence { margin: 0; font-size: var(--text-15); font-weight: 600; line-height: 1.35; color: var(--washi-bright); text-align: center; text-wrap: balance; }
-.replay-marks { display: grid; grid-auto-flow: column; grid-auto-columns: auto; border-bottom: 1px solid var(--line-strong); }
-.replay-marks button {
-  position: relative;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--ink-secondary);
-  font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
-  cursor: pointer;
-  transition: color var(--dur-fast) ease;
-}
-.replay-marks button::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  background: var(--wood-hinoki);
-  transform: scaleX(0);
-  transition: transform var(--dur-slow) var(--ease-glide);
-}
-.replay-marks button:hover { color: var(--ink-soft); }
-.replay-marks .is-active { color: var(--washi-bright); }
-.replay-marks .is-active::after { transform: none; }
+.replay-dock { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; max-width: 520px; }
+.replay-sentence { margin: 0; font-size: var(--text-lead); font-weight: var(--weight-strong); line-height: 1.35; color: var(--washi-bright); text-align: center; text-wrap: balance; }
+/* The streets are a rail (rail.css); the buttons reach its full height, which is their target. */
+.replay-marks { --size-rail: 44px; flex: none; }
+.replay-marks > button { margin-block: calc(-1 * var(--space-2)); font-size: var(--text-note); }
+.replay-marks > button::after { content: none; }
+.is-replay:not(.is-column) .replay-marks { background: var(--glass); box-shadow: var(--shadow-glass); }
 .replay-picks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
-.replay-picks button { display: grid; place-items: center; height: 45px; padding: 0; border: 0; border-radius: var(--radius-ui); background: none; cursor: pointer; }
-.replay-picks button:hover, .replay-picks [aria-pressed='true'] { background: var(--wash-3); }
+.replay-picks button { display: grid; place-items: center; height: 45px; padding: 0; border: 0; border-radius: var(--radius-round); background: none; cursor: pointer; transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide); }
+@media (hover: hover) {
+  .replay-picks button:hover { background: var(--glass-key-off); }
+}
+.replay-picks [aria-pressed='true'] { background: var(--capsule); }
+.replay-picks button:active { background: var(--glass-key-press); transform: scale(0.9); }
 .replay-picks img { width: 36px; height: 36px; object-fit: contain; }
-.replay-row { display: flex; align-items: center; gap: 4px; }
-.replay-row .kd-btn { flex: 1 1 auto; height: 46px; margin-left: 8px; font-size: var(--text-15); }
-.replay-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-.replay-choices .kd-btn { gap: 6px; height: 52px; font-size: var(--text-16); }
-.replay-stickers {
+.replay-row { display: flex; align-items: center; gap: var(--space-4); }
+.replay-row .kd-btn { flex: 1 1 auto; height: var(--size-row); font-size: var(--text-lead); }
+.replay-choices { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-4); }
+.replay-choices .kd-btn { gap: var(--space-3); height: 52px; font-size: var(--text-field); }
+.replay-stickers,
+.replay-row .m-icon {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  height: 44px;
-  padding: 0 6px;
+  min-width: var(--size-row);
+  height: var(--size-row);
   border: 0;
-  border-radius: var(--radius-ui);
-  background: none;
-  color: var(--washi-dim);
-  font-size: var(--text-13);
+  border-radius: var(--radius-round);
+  background: var(--capsule);
+  box-shadow: var(--shadow-glass-key);
+  color: var(--washi-bright);
   cursor: pointer;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
+.replay-row .m-icon { width: var(--size-row); }
+.replay-stickers { padding: 0 var(--space-5); font-size: var(--text-note); }
+.replay-stickers:active,
+.replay-row .m-icon:active { background: var(--glass-key-press); transform: scale(0.94); }
 .replay-stickers img { width: 28px; height: 28px; object-fit: contain; }
-.replay-stickers img + img { margin-left: -8px; }
-.replay-stickers span { margin-left: 5px; }
-.replay-stickers.is-on { background: var(--wash-3); }
-.replay-dock button:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: -2px; }
-.m-room.is-replay .m-dock-zone { padding: 0 max(4px, env(safe-area-inset-right, 0px)) 0 max(4px, env(safe-area-inset-left, 0px)); }
-.m-room.is-replay :is(.replay-sentence, .replay-row, .replay-choices, .kd-grid2) { padding: 0 8px; }
+.replay-stickers img + img { margin-left: calc(-1 * var(--space-4)); }
+.replay-stickers span { margin-left: var(--space-2); }
+.replay-stickers.is-on { background: var(--glass-chosen); }
+.replay-stickers:focus-visible,
+.replay-picks button:focus-visible { outline-offset: -2px; }
+.m-room.is-replay .m-dock-zone { padding: 0 max(var(--space-2), env(safe-area-inset-right, 0px)) 0 max(var(--space-2), env(safe-area-inset-left, 0px)); }
+.m-room.is-replay :is(.replay-sentence, .replay-row, .replay-choices, .kd-grid2) { padding: 0 var(--space-4); }
+.m-room.is-replay .replay-marks { margin-inline: var(--space-4); }
 
-/* In the column beside the table: narrow and tall. */
-.kyoto-col .replay-sentence { font-size: var(--text-14); }
-.kyoto-col .replay-marks { grid-auto-flow: row; grid-template-columns: repeat(6, 1fr); border-bottom: 0; }
-.kyoto-col .replay-marks button { grid-column: span 2; font-size: var(--text-13); }
-.kyoto-col .replay-marks button:nth-child(n + 4) { grid-column: span 3; }
+/* In the column beside the table: narrow and tall. Five streets do not fit one rail there. */
+.kyoto-col .replay-sentence { font-size: var(--text-body); }
+.kyoto-col .replay-marks { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); height: auto; padding: 0; background: none; box-shadow: none; }
+.kyoto-col .replay-marks .rail-mark { display: none; }
+.kyoto-col .replay-marks > button { grid-column: span 2; min-height: 44px; margin: 0; }
+.kyoto-col .replay-marks > button:nth-of-type(n + 4) { grid-column: span 3; }
+.kyoto-col .replay-marks > .is-active { background: var(--glass-key); }
 .kyoto-col .replay-picks { grid-template-columns: repeat(4, 1fr); }
 .kyoto-col .replay-row { flex-wrap: wrap; justify-content: space-between; }
-.kyoto-col .replay-row .kd-btn { flex: 1 1 100%; margin-left: 0; }
+.kyoto-col .replay-row .kd-btn { flex: 1 1 100%; }
 .kyoto-col .replay-choices { grid-auto-flow: row; }
 .kyoto-col .replay-dock .kd-grid2 { grid-template-columns: 1fr; }
 @media (prefers-reduced-motion: reduce) {
-  .replay-marks button::after { transition: none; }
+  .played-hand-wait span { animation: none; }
 }

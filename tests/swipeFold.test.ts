@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SWIPE_FOLD_PX, acceptsPointer, isArmed, swipeFolds, type SwipeEndKind, type SwipeGesture } from '../src/utils/swipeFold';
+import { SWIPE_FOLD_PX, acceptsPointer, feelsArmed, isArmed, swipeFolds, type SwipeEndKind, type SwipeGesture } from '../src/utils/swipeFold';
 
 const g: SwipeGesture = { pointerId: 7, startY: 600, turnKey: 'h1:4' };
 const now = { turnKey: 'h1:4', canFold: true, visible: true };
@@ -33,6 +33,15 @@ describe('swipe up to fold', () => {
     expect(acceptsPointer(g, 8)).toBe(false);
     expect(acceptsPointer(g, 7)).toBe(true);
     expect(acceptsPointer(null, 8)).toBe(true);
+  });
+
+  it('is felt as armed until the finger has clearly gone back, while the fold keeps its threshold', () => {
+    expect(feelsArmed(false, g, 600 - 47)).toBe(false);
+    expect(feelsArmed(false, g, 600 - 48)).toBe(true);
+    expect(feelsArmed(true, g, 600 - 41)).toBe(true);
+    expect(isArmed(g, 600 - 41)).toBe(false);
+    expect(feelsArmed(true, g, 600 - 39)).toBe(false);
+    expect(feelsArmed(true, null, 600 - 65)).toBe(false);
   });
 
   it('arms exactly at the threshold', () => {

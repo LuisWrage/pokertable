@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence } from 'framer-motion';
 import { strikesInWindow } from '../../../shared/competitive/competitiveEngine';
 import { exitTerms } from '../../competitive/exitTerms';
 import type { CompetitiveTier } from '../../../shared/competitive/tiers';
@@ -42,30 +43,38 @@ export default function CompetitiveLayer({ tier, state, me, conn, exitOpen, onEx
 
   return (
     <>
-      {myComp && terms && (
-        <CompetitiveExitModal
-          tier={tier}
-          comp={myComp}
-          terms={terms}
-          strikesInLast24h={strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length}
-          leaving={leaving}
-          onStay={onExitClose}
-          onLeave={() => {
-            setLeaving(true);
-            conn.leaveSeat();
-          }}
-        />
-      )}
-      {afkTarget && afkSeat && me && (
-        <AfkKickPopover
-          seat={afkSeat}
-          rect={afkTarget.rect}
-          myPlayerId={conn.playerId}
-          onVote={() => send({ type: 'table:voteKickAfk', targetSeatIndex: afkSeat.seatIndex })}
-          onClose={onAfkClose}
-        />
-      )}
-      {myComp?.isAfk && <PresenceOverlay comp={myComp} onConfirm={() => send({ type: 'table:confirmPresence' })} />}
+      <AnimatePresence>
+        {myComp && terms && (
+          <CompetitiveExitModal
+            key="exit"
+            tier={tier}
+            comp={myComp}
+            terms={terms}
+            strikesInLast24h={strikesInWindow(profile.earlyLeaveTimestamps, Date.now()).length}
+            leaving={leaving}
+            onStay={onExitClose}
+            onLeave={() => {
+              setLeaving(true);
+              conn.leaveSeat();
+            }}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {afkTarget && afkSeat && me && (
+          <AfkKickPopover
+            key={afkSeat.seatIndex}
+            seat={afkSeat}
+            rect={afkTarget.rect}
+            myPlayerId={conn.playerId}
+            onVote={() => send({ type: 'table:voteKickAfk', targetSeatIndex: afkSeat.seatIndex })}
+            onClose={onAfkClose}
+          />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {myComp?.isAfk && <PresenceOverlay key="presence" comp={myComp} onConfirm={() => send({ type: 'table:confirmPresence' })} />}
+      </AnimatePresence>
     </>
   );
 }

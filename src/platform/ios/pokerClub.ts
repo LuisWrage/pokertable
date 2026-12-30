@@ -8,6 +8,7 @@ interface PokerClubPlugin {
   /** `nonce` is hashed already. */
   appleSignIn(options: { nonce: string }): Promise<{ identityToken: string; authorizationCode: string; name: string | null }>;
   keepAwake(options: { on: boolean }): Promise<void>;
+  uncover(): Promise<void>;
   pictureFile(options: { base64: string; name: string }): Promise<{ uri: string }>;
   features(): Promise<{ apple: boolean; push: boolean; links: boolean; sandbox: boolean }>;
 }

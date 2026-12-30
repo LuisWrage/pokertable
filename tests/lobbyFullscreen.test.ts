@@ -161,12 +161,9 @@ describe('inline player name', () => {
 });
 
 describe('the table reacts to tier and buy-in', () => {
-  it('every tier weaves its own name and blinds into the felt', () => {
-    const signets = COMPETITIVE_TIERS.map((t) => {
-      const s = stageSceneFor('competitive', { tierId: t.id, buyIn: t.minBuyIn, locked: false }, DEFAULT_CASUAL_PREVIEW);
-      return `${s.signetName} · ${s.signetBlinds}`;
-    });
-    expect(signets).toEqual(['Basalt · 10/20', 'Aizome · 25/50', 'Hinoki · 100/200', 'Shogun · 250/500']);
+  it('every tier writes its own blinds on the felt', () => {
+    const blinds = COMPETITIVE_TIERS.map((t) => stageSceneFor('competitive', { tierId: t.id, buyIn: t.minBuyIn, locked: false }, DEFAULT_CASUAL_PREVIEW).blinds);
+    expect(blinds).toEqual(['10 / 20', '25 / 50', '100 / 200', '250 / 500']);
   });
 
   it('every tier lays different chips and its own light tint on the table', () => {
@@ -200,7 +197,7 @@ describe('the table reacts to tier and buy-in', () => {
     const locked = stageSceneFor('competitive', { tierId: 'shogun', buyIn: 37_500, locked: true }, DEFAULT_CASUAL_PREVIEW);
     expect(open.cards).toBe('open');
     expect(locked.cards).toBe('hidden');
-    expect(locked.signetName).toBe('Shogun');
+    expect(locked.blinds).toBe('250 / 500');
   });
 
   it('Casual shows open cards and follows blinds and seats', () => {
@@ -209,8 +206,8 @@ describe('the table reacts to tier and buy-in', () => {
     expect(a.mode).toBe('casual');
     expect(a.cards).toBe('open');
     expect(a.tint).toBeNull();
-    expect(a.signetBlinds).toBe('5/10');
-    expect(b.signetBlinds).toBe('50/100');
+    expect(a.blinds).toBe('5 / 10');
+    expect(b.blinds).toBe('50 / 100');
     expect(b.seats).toBe(9);
     expect(chipSignature(a.chips)).not.toBe(chipSignature(b.chips));
   });
@@ -223,8 +220,8 @@ describe('the table reacts to tier and buy-in', () => {
     const low = render('basalt', 1_000);
     const high = render('basalt', 2_000);
     const shogun = render('shogun', 37_500, true);
-    expect(low.html).toContain('data-stage-signet="Basalt · 10/20"');
-    expect(shogun.html).toContain('data-stage-signet="Shogun · 250/500"');
+    expect(low.html).toContain('data-stage-blinds="10 / 20"');
+    expect(shogun.html).toContain('data-stage-blinds="250 / 500"');
     expect(shogun.html).toContain('data-stage-cards="hidden"');
     expect(shogun.html).toContain('is-locked');
     // Real ChipStack sprites, one clay disc per chip.
@@ -313,7 +310,8 @@ describe('Atelier (equip phase, luis 2026-12-21)', () => {
     }
     expect(html).not.toContain('<s>');
     expect(html).toContain('role="radiogroup"');
-    expect(html).not.toContain('<svg');
+    // Exhibits are pictures; the only drawn sign is the check beside "Getragen".
+    expect(html.replace(/<span class="lc-fach-status is-worn"><svg/g, '<span')).not.toContain('<svg');
   });
 
   it('stages decks only from real card backs that exist in public/assets', () => {
@@ -395,7 +393,7 @@ describe('competitive as an asymmetric game menu', () => {
   it('shows the chosen stake monumentally, with one calm meta line and the washi action', () => {
     expect(html).toMatch(/data-qa="hero-blinds"[^>]*><span class="lc-num">10<\/span><span class="lc-hero-slash"[^>]*>\/<\/span><span class="lc-num">20<\/span>/);
     expect(html).toContain('Pflicht-Hände');
-    expect(html).toMatch(/>2,0×<\/span><span class="lc-qty-unit">RP</);
+    expect(html).toMatch(/>2,0×<\/span> RP</);
     expect(html).toMatch(/data-qa="buyin-value">1\.500<\/span><span class="lc-qty-unit">Chips</);
     expect(html).toMatch(/data-qa="competitive-start"[^>]*>Platz nehmen</);
     expect(html).not.toContain('type="range"');
@@ -424,7 +422,7 @@ describe('competitive as an asymmetric game menu', () => {
   it('says at a stake below the own league that wins count half', () => {
     const silver = competitiveDock({ ...createDefaultProfile(), rp: 340 });
     expect(silver).toContain('data-qa="below-league"');
-    expect(silver).toMatch(/>1,0×<\/span><span class="lc-qty-unit">RP</);
+    expect(silver).toMatch(/>1,0×<\/span> RP</);
     expect(html).not.toContain('data-qa="below-league"');
   });
 

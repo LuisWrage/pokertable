@@ -1,4 +1,4 @@
-/* Below the table on a phone held upright: thumb dock and bottom sheets. */
+/* Below the table on a phone held upright: thumb dock, amount tray and bottom sheets. */
 
 /* ---------- Zone C bottom: thumb dock ----------
    66px in every state of a hand (turn, waiting, spectating, choosing an amount), so the table never jumps. */
@@ -8,7 +8,7 @@
   flex: 0 0 auto;
   min-height: var(--m-dock-h);
   box-sizing: border-box;
-  padding: 0 max(10px, env(safe-area-inset-right, 0px)) 0 max(10px, env(safe-area-inset-left, 0px));
+  padding: 0 max(var(--space-8), var(--foot-side));
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -17,193 +17,320 @@
 .m-dock-zone > * { pointer-events: auto; }
 
 /* Spectator: one quick-seat primary button and one quiet line */
-.m-quickseat { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.m-quickseat { width: 100%; max-width: 520px; display: flex; flex-direction: column; align-items: center; }
+/* An open window asks the same thing: one light button at a time. */
+.m-room:has(.hud-modal-scrim) .m-quickseat { visibility: hidden; }
 .m-quickseat-btn {
-  width: calc(100% - 32px);
-  max-width: 340px;
-  height: 48px;
+  width: 100%;
+  height: var(--size-main);
   border: 0;
-  border-radius: var(--radius-sheet);
-  background: var(--ink-bright);
-  color: var(--surface-sheet);
+  border-radius: var(--radius-round);
+  background: var(--action-next);
+  color: var(--action-next-ink);
   font-family: var(--font-ui);
-  font-size: var(--text-15);
-  font-weight: 700;
+  font-size: var(--text-name);
+  font-weight: var(--weight-title);
   cursor: pointer;
-  box-shadow: var(--shadow-mid);
-  transition: transform var(--dur-fast) ease, background-color var(--dur-fast) ease;
+  touch-action: manipulation;
+  box-shadow: var(--shadow-glass-key);
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.m-quickseat-btn:active { transform: scale(0.98); background: var(--ink-soft); }
-.m-quickseat-btn:focus-visible { outline: 1.5px solid var(--ink-bright); outline-offset: 2px; }
-.m-quickseat-hint { margin: 0; font-size: var(--text-12); line-height: 14px; color: var(--ink-muted); text-align: center; }
-.m-dock { position: relative; width: 100%; max-width: 520px; }
-.m-dock-whisper { margin: 0 0 12px; font-size: var(--text-13); color: var(--ink-secondary); text-align: center; width: 100%; }
-.m-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.m-quickseat-btn:active { transform: scale(0.985); background: var(--action-next-press); }
+.m-quickseat-hint { margin: 0; font-size: var(--text-small); line-height: 14px; color: var(--washi-quiet); text-align: center; }
+/* Button and line are 70px: the line dips into the foot of the screen, so the dock keeps its 66px. */
+.m-quickseat-btn + .m-quickseat-hint { margin-bottom: calc(-1 * var(--space-2)); }
+
+.m-dock-slot { position: relative; width: 100%; max-width: 520px; }
+/* --m-raise-h: the part of the amount tray above the buttons. */
+.m-dock { --m-raise-h: 106px; position: relative; width: 100%; max-width: 520px; }
+/* A state that goes lies behind the one that comes and takes no tap. */
+.m-dock.is-leaving { position: absolute; left: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none; }
+.m-dock-whisper { margin: 0 0 var(--space-6); font-size: var(--text-note); color: var(--washi-soft); text-align: center; width: 100%; }
+
+/* ---------- The three action buttons ---------- */
+/* Above the face of the amount tray. */
+.m-actions { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--space-4); }
 .m-btn {
-  height: 52px;
+  height: var(--size-action);
   min-width: 0;
+  padding: 0 var(--space-2);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
-  font-family: var(--font-ui);
-  font-size: var(--text-15);
-  font-weight: 700;
-  line-height: 1.1;
-  cursor: pointer;
-  border-radius: var(--radius-panel);
-  box-shadow: var(--action-shadow);
+  border: 0;
+  border-radius: var(--radius-round);
+  background-image: var(--glass-sheen);
+  box-shadow: var(--shadow-glass);
   color: var(--white);
-  transition: background-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, transform var(--dur-press) ease, filter var(--dur-fast) ease;
+  font-family: var(--font-ui);
+  font-size: var(--text-name);
+  font-weight: var(--weight-title);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
   -webkit-tap-highlight-color: transparent;
 }
-.m-btn-amt { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: var(--text-13); font-weight: 600; }
-.m-btn--fold { background: var(--action-fold); border: 1px solid var(--action-fold-edge); }
-.m-btn--call { background: var(--action-call); border: 1px solid var(--action-call-edge); }
-.m-btn--raise { background: var(--action-raise); border: 1px solid var(--action-raise-edge); }
-.m-btn:active { transform: translateY(1px); box-shadow: var(--action-shadow-pressed); }
-.m-btn--fold:active { background: var(--action-fold-press); }
-.m-btn--call:active { background: var(--action-call-press); }
-.m-btn--raise:active { background: var(--action-raise-press); }
-.m-btn:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: 2px; }
+/* The two answers of the dealer share the 66px with the time line above them. */
+.m-dock.deal-choice .m-btn { height: var(--size-main); }
+.m-btn-amt { font-weight: var(--weight-strong); }
+.m-btn-amt.is-mid { font-size: var(--text-body); }
+.m-btn-amt.is-long { font-size: var(--text-note); }
+.m-btn--fold { background-color: var(--action-fold); }
+.m-btn--call { background-color: var(--action-call); }
+.m-btn--raise { background-color: var(--action-raise); }
+.m-btn:active:not(:disabled) { transform: scale(0.97); }
+.m-btn--fold:active:not(:disabled) { background-color: var(--action-fold-press); }
+.m-btn--call:active:not(:disabled) { background-color: var(--action-call-press); }
+.m-btn--raise:active:not(:disabled) { background-color: var(--action-raise-press); }
+.m-btn:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
 
-/* Amount row: opens above the three buttons, over the lower end of the table zone; the table steps back with one
-   transform (useStageLift), so nothing is covered and nothing is laid out again. Quick sizes, then "- slider +
-   amount". Very short screens (<= 600px): one row "- amount +", and "Schnellwahl" swaps the quick sizes into it.
+/* ---------- The amount tray ----------
+   Opens above the three buttons over the lower end of the table; the table steps back with one transform
+   (useStageLift, which measures .m-raise), so nothing is covered and nothing is laid out again. Its face is a
+   pane of glass that floats above the foot of the screen, behind the buttons too. Amount, quick sizes and close, below them "- slider +".
+   Very short screens (<= 600px): one row "- amount +", and "Schnellwahl" swaps the quick sizes into it.
    Every control is a 44px target. */
-.m-raise {
+.m-tray {
+  --float: var(--space-4);
   position: absolute;
+  z-index: 0;
   left: 0;
   right: 0;
-  bottom: calc(100% + 8px);
-  animation: m-raise-in var(--dur-lift) var(--ease-lift) both;
+  bottom: calc(-1 * var(--m-foot));
+  /* The gap to the buttons, the buttons and the foot of the screen. */
+  padding-bottom: calc(var(--space-4) + var(--size-action) + var(--m-foot));
+}
+.m-tray::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  /* At least 8px under the buttons, also where the foot of the screen is small. */
+  bottom: min(var(--float), var(--m-foot) - var(--space-4));
+  --pane: calc(min(520px + 2 * var(--space-8), 100vw - 2 * var(--float)) / 2);
+  left: calc(50% - var(--pane));
+  right: calc(50% - var(--pane));
+  border-radius: var(--radius-float);
+  border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+  border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+  background: var(--glass-tray);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+/* The dock goes while the tray is open (the clock ran out): the tray still leaves downwards. */
+.m-dock.is-leaving .m-tray { animation: m-tray-away var(--dur-leave) var(--ease-glide) forwards; }
+@keyframes m-tray-away { to { transform: translateY(100%); } }
+.m-raise {
+  height: var(--m-raise-h);
   box-sizing: border-box;
-  padding: 4px;
-  border-radius: var(--radius-panel);
-  background: var(--surface-0);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-float);
+  padding: var(--space-4) var(--space-5) 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--space-3);
 }
-@keyframes m-raise-in {
-  from { opacity: 0; transform: translateY(14px); }
-  to { opacity: 1; transform: translateY(0); }
+.m-raise-top { display: flex; align-items: center; height: 46px; }
+.m-raise-amount {
+  flex: none;
+  box-sizing: border-box;
+  min-width: clamp(60px, 100vw - 300px, 80px);
+  padding-right: var(--space-2);
+  color: var(--washi-bright);
+  font-size: var(--text-figure);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--track-display);
+  line-height: 46px;
+  white-space: nowrap;
 }
-.m-raise-presets { display: flex; gap: 4px; height: 44px; }
-.m-preset {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-ui);
-  background: var(--wash-2);
-  color: var(--ink-mid);
-  font-family: var(--font-ui);
-  font-variant-numeric: tabular-nums;
-  cursor: pointer;
+.m-raise-amount.is-mid { font-size: var(--text-display-s); }
+.m-raise-amount.is-long { font-size: var(--text-title); }
+.m-raise-amount.is-xlong { font-size: var(--text-field); }
+@media (max-height: 759px) {
+  .m-raise-amount { font-size: var(--text-display-s); }
+  .m-raise-amount.is-mid { font-size: var(--text-headline); }
+  .m-raise-amount:is(.is-long, .is-xlong) { font-size: var(--text-field); }
 }
-.m-preset.is-active { background: var(--indigo); color: var(--white); }
-.m-raise-less { display: none; flex: 0 0 44px; place-items: center; color: var(--ink-muted); }
-.m-raise-row { display: flex; align-items: center; gap: 4px; height: 44px; }
-.m-step,
+@media (max-width: 374px) {
+  .m-raise-amount.is-mid { font-size: var(--text-title); }
+}
+
+/* Quick sizes, a rail (rail.css). Equal cells; one with a long amount grows past its share, and none is narrower
+   than its amount line of 44px. The buttons reach the full 46px of the rail: that is their target. */
+.m-raise-presets { --size-rail: 46px; flex: 1 1 auto; }
+.m-raise .m-raise-presets > button { min-width: auto; margin: calc(-1 * var(--space-2)) 0; gap: 0; touch-action: manipulation; }
+.m-raise .m-raise-presets > button::after { content: none; }
+.m-preset .quick-size-share { color: var(--washi-soft); font-size: var(--text-small); line-height: 15px; letter-spacing: var(--track-display); }
+.m-raise-presets.is-5 .quick-size-share { font-size: var(--text-mini); }
+.m-preset .quick-size-amount { min-width: 44px; color: var(--washi-bright); font-size: var(--text-lead); font-weight: var(--weight-title); line-height: 18px; text-align: center; }
+.m-preset .quick-size-amount.is-mid { font-size: var(--text-note); }
+.m-preset .quick-size-amount.is-long { font-size: var(--text-mini); }
+.m-raise-presets > .m-raise-less { display: none; }
+
 .m-raise-close {
   flex: none;
   width: 44px;
-  height: 44px;
+  height: 46px;
+  margin-right: calc(-1 * var(--space-5));
   display: grid;
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-ui);
-  background: var(--wash-2);
-  color: var(--hinoki-pale);
+  border-radius: var(--radius-round);
+  background: transparent;
+  color: var(--washi-soft);
   cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.m-raise-close { background: transparent; color: var(--ink-muted); }
-.m-step:disabled { color: var(--ink-muted); }
-.m-step:active:not(:disabled), .m-preset:active, .m-raise-more:active { background: var(--line-strong); }
-.m-slider { flex: 1; min-width: 0; display: flex; align-items: center; }
-.m-slider .kyoto-pslider { height: 44px; }
-.m-slider .kyoto-pslider-track { height: 4px; margin: 0 13px; border-radius: var(--radius-fine); }
-.m-slider .kyoto-pslider-fill { border-radius: var(--radius-fine); background: var(--wood-hinoki); }
-.m-slider .kyoto-pslider-thumb { width: 26px; height: 26px; border-radius: 50%; background: var(--wood-hinoki); border: 2px solid var(--surface-sheet); box-shadow: var(--shadow-low); }
-.m-slider .kyoto-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.m-raise-amount {
-  flex: none;
-  min-width: 60px;
-  padding: 0 4px;
-  text-align: right;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-15);
-  font-weight: 700;
-  color: var(--white);
-  white-space: nowrap;
-}
+.m-raise-close:active { background: var(--glass-well); transform: scale(0.94); }
+
+.m-raise-row { display: flex; align-items: center; gap: var(--space-4); height: 44px; }
+.m-step,
 .m-raise-more {
-  display: none;
   flex: none;
   height: 44px;
-  padding: 0 12px;
   border: 0;
-  border-radius: var(--radius-ui);
-  background: var(--wash-2);
-  color: var(--ink-mid);
-  font-family: var(--font-ui);
-  font-size: var(--text-13);
-  font-weight: 500;
+  border-radius: var(--radius-round);
+  background: var(--glass-key);
+  box-shadow: var(--shadow-glass-key);
+  color: var(--washi-bright);
   cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.m-preset:focus-visible, .m-step:focus-visible, .m-raise-close:focus-visible, .m-raise-more:focus-visible { outline: 1.5px solid var(--washi-bright); outline-offset: -2px; }
+.m-step { width: 44px; display: grid; place-items: center; padding: 0; }
+.m-raise-more { display: none; padding: 0 var(--space-6); font-family: var(--font-ui); font-size: var(--text-lead); font-weight: var(--weight-strong); }
+.m-step:active:not(:disabled), .m-raise-more:active { background: var(--glass-key-press); transform: scale(0.96); }
+.m-step:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
+
+/* The slider: a round track, the thumb a light drop on it. */
+.m-slider { flex: 1; min-width: 0; display: flex; align-items: center; }
+.m-slider .kyoto-pslider { --pslider-over: var(--space-8); height: 44px; }
+.m-slider .kyoto-pslider-track { height: 12px; margin: 0 var(--space-8); }
+.m-slider .kyoto-pslider-bed { border-radius: var(--radius-round); background: var(--glass-well); box-shadow: var(--shadow-glass-well); }
+.m-slider .kyoto-pslider-fill { background: var(--action-raise); }
+.m-slider .kyoto-pslider-thumb {
+  width: 38px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--washi-ivory);
+  box-shadow: var(--shadow-thumb);
+  transition: transform var(--dur-press) var(--ease-glide);
+}
+.m-slider .kyoto-pslider.is-dragging .kyoto-pslider-thumb { transform: scale(1.14); }
+.m-slider .kyoto-pslider:focus-visible .kyoto-pslider-thumb { outline: 2px solid var(--washi-bright); outline-offset: 2px; }
+
 @media (max-height: 600px) {
-  .m-raise-presets { display: none; }
-  .m-slider { display: none; }
+  .m-dock { --m-raise-h: 50px; }
+  .m-raise { flex-direction: row; align-items: center; padding: var(--space-3) 0 0; gap: var(--space-2); }
+  .m-raise-top, .m-raise-row { display: contents; }
+  .m-raise-presets, .m-slider { display: none; }
   .m-raise-more { display: block; order: 4; }
-  .m-raise-less { display: grid; }
-  .m-raise-amount { order: 2; flex: 1; min-width: 0; text-align: center; font-size: var(--text-16); }
+  .m-raise-presets > .m-raise-less { display: flex; }
+  .m-step[aria-label='Weniger'] { order: 1; }
+  .m-raise-amount { order: 2; flex: 1; min-width: 0; padding: 0; line-height: 44px; text-align: center; }
   .m-step[aria-label='Mehr'] { order: 3; }
-  .m-raise-close { order: 5; }
-  .m-dock.has-presets .m-raise-presets { display: flex; }
-  .m-dock.has-presets .m-raise-row { display: none; }
+  .m-raise-close { order: 5; height: 44px; margin-right: 0; }
+  .m-dock.has-presets .m-raise-presets { --size-rail: 44px; display: flex; }
+  .m-dock.has-presets :is(.m-raise-amount, .m-raise-close, .m-step, .m-raise-more) { display: none; }
+}
+/* The narrowest of them: "Schnellwahl" gives way and the amount steps its type down, so it stands free between the two
+   steps also with seven figures. */
+@media (max-height: 600px) and (max-width: 359px) {
+  .m-raise-more { padding: 0 var(--space-3); font-size: var(--text-note); }
+  .m-raise-amount { font-size: var(--text-title); }
+  .m-raise-amount.is-mid { font-size: var(--text-field); }
+  .m-raise-amount.is-long { font-size: var(--text-note); }
+  .m-raise-amount.is-xlong { font-size: var(--text-mini); }
 }
 
-/* Not the hero's turn: one slim pre-action row */
-.m-dock--pre { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
-.m-dock--pre .m-dock-whisper { grid-column: 1 / -1; margin: 0 0 10px; }
+/* The last seconds of the own turn: half a minute more, in the free corner beside the own stool. With the amount
+   tray open it goes up with the table. */
+.m-dock .hud-btn.more-time {
+  z-index: 1;
+  right: 0;
+  bottom: calc(100% + var(--space-4));
+  /* From the edge to the target of the sticker button, which ends 79px beside the middle. */
+  width: min(104px, 50% - 80px);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-bright);
+  font-size: var(--text-body);
+  transition: translate var(--dur-lift) var(--ease-lift), transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
+}
+.m-dock.is-raising .hud-btn.more-time { translate: 0 calc(-1 * (var(--m-raise-h) + var(--space-3))); }
+.m-dock .hud-btn.more-time:active { background: var(--glass-key-press); transform: scale(0.96); }
+
+/* Not the hero's turn: two keys for what is chosen in advance. */
+.m-dock--pre { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.m-dock--pre .m-dock-whisper { grid-column: 1 / -1; margin: 0 0 var(--space-5); }
 .m-pre {
-  height: 44px;
+  height: var(--size-row);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  border-radius: var(--radius-panel);
-  border: 1px solid var(--line);
-  background: var(--surface-0);
-  color: var(--washi-dim);
+  gap: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-soft);
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
+  font-size: var(--text-lead);
+  font-weight: var(--weight-strong);
   cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide), color var(--dur-press) var(--ease-glide);
 }
-.m-pre.is-on { background: var(--indigo); color: var(--white); }
-.m-pre-led { width: 7px; height: 7px; border: 1px solid var(--ink-muted); border-radius: 2px; }
-.m-pre.is-on .m-pre-led { background: var(--signal-call); border-color: var(--signal-call); }
+.m-pre.is-on { color: var(--washi-bright); }
+.m-pre:active { background: var(--glass-key-press); transform: scale(0.97); }
+/* A box that fills and gets its check. */
+.m-pre-led { position: relative; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--washi-quiet); border-radius: var(--radius-tag); }
+.m-pre.is-on .m-pre-led { border-color: var(--washi-bright); background: var(--washi-bright); }
+.m-pre.is-on .m-pre-led::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--key);
+  -webkit-mask: url('/assets/ui/icons/check.svg') center / contain no-repeat;
+  mask: url('/assets/ui/icons/check.svg') center / contain no-repeat;
+}
 
 /* Post-hand "Zeigen" menu in the dock zone, big and easy to tap */
 .m-reveal { display: flex; justify-content: center; width: 100%; }
-.m-reveal .kyoto-reveal { position: relative; flex-direction: row; align-items: center; gap: 10px; }
+.m-reveal .kyoto-reveal { position: relative; flex-direction: row; align-items: center; gap: var(--space-5); }
+.m-reveal .kyoto-reveal-title { color: var(--washi-quiet); }
+.m-reveal .kyoto-reveal-btn,
+.m-reveal .after-hand .share-hand-btn {
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  color: var(--washi-bright);
+  touch-action: manipulation;
+}
+.m-reveal .after-hand .share-hand-btn { transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide); }
+.m-reveal .kyoto-reveal-btn:not(:disabled):active,
+.m-reveal .after-hand .share-hand-btn:active { background: var(--glass-key-press); box-shadow: var(--shadow-glass); transform: scale(0.97); }
 /* 60px high: the menu fits the dock (66px), so the table keeps its size when a hand ends. */
-.m-reveal .kyoto-reveal-btn.is-both { min-width: 92px; height: 60px; padding: 0 10px; }
+.m-reveal .kyoto-reveal-btn.is-both { min-width: 92px; height: 60px; padding: 0 var(--space-5); }
 .m-reveal .kyoto-reveal-btn.is-single { width: 70px; height: 60px; padding: 0; }
 .m-reveal .kyoto-reveal-btn.is-single .kyoto-reveal-card { width: 35px; height: 48px; }
 .m-reveal .kyoto-reveal-btn.is-both .kyoto-reveal-card { width: 32px; height: 44px; }
 
 /* Tomato button right above the dock, bottom right (the hand strength owns the bottom left); it moves with the
-   dock. The amount row and the sticker line take its place while they are open. */
+   dock. The amount tray and the sticker line take its place while they are open. */
 .m-dock-zone:has(.m-raise, .m-sticker-row) .m-tomato-slot { visibility: hidden; }
 .kyoto-stage.m-scope.m-tomato-slot {
   z-index: var(--layer-dock-tool);
@@ -215,45 +342,33 @@
 
 /* ---------- Bottom sheets (menu / ledger, ranking, host) ---------- */
 .is-sheet .hud-drawer-body { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-.is-sheet .hud-drawer-head .hud-btn { min-height: 36px; }
 .is-sheet .hud-btn { min-height: 44px; }
-.m-menu-settings { display: flex; flex-direction: column; gap: 4px; }
-.m-menu-link {
-  height: 48px;
-  margin-top: 4px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-ui);
-  background: var(--surface-1);
-  color: var(--washi-bright);
-  font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 600;
-  cursor: pointer;
-}
-.m-ios-hint { margin: 18px 0 4px; font-size: var(--text-12); color: var(--ink-muted); text-align: center; }
-.m-ranking { list-style: none; margin: 0; padding: 0 0 6px; }
+.m-ios-hint { margin: var(--space-9) 0 var(--space-2); font-size: var(--text-small); color: var(--washi-quiet); text-align: center; }
+.m-ranking { list-style: none; margin: 0; padding: 0 0 var(--space-3); }
 .m-ranking li {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-5);
   /* A 44px target and its hairline. */
   min-height: 45px;
   border-bottom: 1px solid var(--wash-2);
-  font-size: var(--text-14);
+  font-size: var(--text-body);
 }
-.m-ranking li.is-me { color: var(--white); font-weight: 600; }
-.m-ranking-pos { width: 24px; font-family: var(--font-mono); color: var(--ink-secondary); }
+/* The plate reaches past the line of type, so the numbers stay under each other. */
+.m-ranking li.is-me { margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); border-bottom-color: transparent; border-radius: var(--radius-panel); background: var(--glass-chosen); color: var(--white); font-weight: var(--weight-strong); }
+.m-ranking-pos { width: 24px; font-family: var(--font-figure); color: var(--washi-quiet); }
 .m-ranking-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-ranking-stack { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-weight: 600; color: var(--hinoki-pale); }
-.m-ranking-empty { color: var(--ink-muted); }
+.m-ranking-stack { font-family: var(--font-figure); font-weight: var(--weight-strong); color: var(--hinoki-pale); }
+.m-ranking-empty { color: var(--washi-quiet); }
 
 @media (prefers-reduced-motion: reduce) {
   .kyoto-stage.is-portrait .m-opp-cards,
   .kyoto-stage.is-portrait .m-opp-card { transition: none; }
   .kyoto-stage.is-portrait .m-table-jade { animation: none; }
   .kyoto-stage.is-portrait { transition: none; }
-  .m-raise { animation: none; }
+  .m-dock.is-leaving .m-tray { animation: none; }
+  .m-dock .hud-btn.more-time, .m-reveal .after-hand .share-hand-btn { transition: none; }
+  .m-btn, .m-pre, .m-step, .m-raise-more, .m-raise-close, .m-quickseat-btn { transition: none; }
   .kyoto-stage.is-portrait .m-hero-card.is-tossed .kyoto-card { animation: none; }
 }
-.m-dock .more-time { padding: 0 10px; right: 0; bottom: calc(100% + 8px); }

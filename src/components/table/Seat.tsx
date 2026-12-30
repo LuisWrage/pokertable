@@ -208,7 +208,7 @@ export default function Seat({
           <div className="kyoto-player-name">{seat.name}</div>
           {/* Plain read-out: chips / BB is switched only in the top-left HUD. A click anywhere in the own name circle
               falls through to the seat and opens the sticker menu. */}
-          <div className={`kyoto-player-stack tabular-nums ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : stackText.length >= 7 ? 'is-wide' : ''}`}>
+          <div className={`kyoto-player-stack ${stackText.length >= 11 ? 'is-xlong' : stackText.length >= 9 ? 'is-long' : stackText.length >= 7 ? 'is-wide' : ''}`}>
             <AmountText text={stackText} />
           </div>
           {afk && !timed ? (

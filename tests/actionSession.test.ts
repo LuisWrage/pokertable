@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ActionOptions } from '../src/components/common/game';
 import type { DraggedBetResolution } from '../src/utils/betRounding';
-import { TAP_GUARD_MS, boundsNotice, raiseButtonView } from '../src/utils/actionSession';
+import { TAP_GUARD_MS, boundsNotice, raiseButtonView, tooFewNotice } from '../src/utils/actionSession';
 import { germanHandLabel } from '../shared/utils/handNames';
 
 // The reference decision: 7d 7s, pot 40, call 25, minimum raise to 40, 1.000 behind.
@@ -48,12 +48,17 @@ describe('limits that really changed while a draft was open', () => {
 
   it('a raised minimum is explained and asks for a new confirmation', () => {
     const n = boundsNotice(70, { ...OPTS, minTo: 120 }, fmt);
-    expect(n).toContain('Minimum jetzt 120');
-    expect(n).toContain('neu bestätigen');
+    expect(n).toContain('mindestens 120');
+    expect(n).toContain('noch einmal bestätigen');
   });
 
   it('a lowered maximum is explained as well', () => {
-    expect(boundsNotice(900, { ...OPTS, maxTo: 600 }, fmt)).toContain('Maximum jetzt 600');
+    expect(boundsNotice(900, { ...OPTS, maxTo: 600 }, fmt)).toContain('Mehr als 600');
+  });
+
+  it('too few chips: the sentence names the action and what it needs', () => {
+    expect(tooFewNotice('raise', '120')).toBe('Ein Raise geht ab 120. Zieh noch Chips dazu.');
+    expect(tooFewNotice('call', '6 BB')).toBe('Ein Call kostet 6 BB. Zieh noch Chips dazu.');
   });
 
   it('the notice uses the display format it is given (BB is display only)', () => {

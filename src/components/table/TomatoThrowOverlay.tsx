@@ -2,6 +2,7 @@ import { useEffectEvent, useLayoutEffect, useRef, type RefObject } from 'react';
 import { textHash } from '../../../shared/utils/seededRandom';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 import type { TomatoEvent } from '../../hooks/useRoomConnection';
 import type { Pt } from './layout';
 import { useDealLedger } from '../../utils/dealLedger';
@@ -59,9 +60,11 @@ interface Props {
   stoolSize?: number;
   /** Sound for throw + splat (the visual is hidden anyway when effects are muted). */
   sound: boolean;
+  /** The own seat: what lands there is felt. */
+  ownSeat: number | null;
 }
 
-export default function TomatoThrowOverlay({ events, stageRef, stoolOf, stoolSize = STOOL_CQW, sound }: Props) {
+export default function TomatoThrowOverlay({ events, stageRef, stoolOf, stoolSize = STOOL_CQW, sound, ownSeat }: Props) {
   // A throw that already ran is not repeated when the phone is turned and another table takes over.
   const isFreshThrow = useDealLedger();
   return (
@@ -71,14 +74,14 @@ export default function TomatoThrowOverlay({ events, stageRef, stoolOf, stoolSiz
         const from = stoolOf(ev.fromSeatIndex);
         const to = stoolOf(ev.targetSeatIndex);
         if (!from || !to) return null;
-        return <TomatoFlight key={ev.id} ev={ev} from={from} to={to} stageRef={stageRef} stoolSize={stoolSize} sound={sound} />;
+        return <TomatoFlight key={ev.id} ev={ev} from={from} to={to} stageRef={stageRef} stoolSize={stoolSize} sound={sound} own={ev.targetSeatIndex === ownSeat} />;
       })}
     </>
   );
 }
 
 function TomatoFlight({
-  ev, from, to, stageRef, stoolSize, sound,
+  ev, from, to, stageRef, stoolSize, sound, own,
 }: {
   ev: TomatoEvent;
   from: Pt;
@@ -86,6 +89,7 @@ function TomatoFlight({
   stageRef: RefObject<HTMLDivElement | null>;
   stoolSize: number;
   sound: boolean;
+  own: boolean;
 }) {
   const reduce = !!useReducedMotion();
   const motif = ev.motif ?? 'tomato';
@@ -96,6 +100,7 @@ function TomatoFlight({
   const dropsRef = useRef<HTMLDivElement>(null);
   const cue = useEffectEvent((name: 'tomatoThrow' | 'tomatoSplat') => {
     if (sound) soundEngine.play(name);
+    if (own && name === 'tomatoSplat') feel('hit');
   });
 
   /** One choreography per throw. The geometry is read once, at launch. */

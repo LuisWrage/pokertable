@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { FADE } from '../../config/motion';
 import type { ClientMessage, PublicTableState } from '../../../shared/types/protocol';
 import Drawer from '../common/Drawer';
 import { fmtInt } from '../../../shared/utils/format';
@@ -61,7 +63,9 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
           </button>
         </div>
         {!isPublicTable(state) && (
-          <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Schneller" note="Kürzere Pause nach jeder Hand" />
+          <div className="kd-card kd-rows">
+            <KyotoSwitchRow checked={!!state.config.fastPace} onChange={(fast) => send({ type: 'admin:setPace', fast })} label="Schneller" note="Kürzere Pause nach jeder Hand" />
+          </div>
         )}
       </section>
 
@@ -94,11 +98,9 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
         </p>
       </section>
 
-      <section className="hud-section">
-        <h3>Nachkauf-Anfragen</h3>
-        {state.pendingRebuys.length === 0 ? (
-          <div className="kd-card kd-empty">Keine offenen Anfragen</div>
-        ) : (
+      {state.pendingRebuys.length > 0 && (
+        <section className="hud-section">
+          <h3>Nachkauf-Anfragen</h3>
           <ul className="kd-card kd-rows">
             {state.pendingRebuys.map((r) => (
               <li key={r.playerId} className="kd-row">
@@ -125,8 +127,8 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
       </>}
 
       <section className="hud-section">
@@ -140,7 +142,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
               </span>
               <span className="kd-row-end">
                 {confirmKick === s.playerId ? (
-                  <span className="kd-row-actions" role="group" aria-label={`${s.name} vom Tisch entfernen?`}>
+                  <motion.span className="kd-row-actions" role="group" aria-label={`${s.name} vom Tisch entfernen?`} {...FADE}>
                     <button type="button" className="kd-btn is-ghost is-sm" autoFocus onClick={() => setConfirmKick(null)}>
                       Abbrechen
                     </button>
@@ -155,7 +157,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                     >
                       Entfernen
                     </button>
-                  </span>
+                  </motion.span>
                 ) : s.playerId !== myPlayerId && !s.isBot && (
                   <span className="kd-row-actions">
                     {s.status === 'sitting_out' ? <span className="kd-row-note">setzt aus</span> : (
@@ -165,7 +167,7 @@ export default function AdminDrawer({ open, onClose, state, myPlayerId, send, sh
                     )}
                     <button
                       type="button"
-                      className="kd-btn is-ghost is-danger is-sm"
+                      className="kd-btn is-ghost is-sm"
                       data-qa="kick"
                       onClick={() => setConfirmKick(s.playerId)}
                     >

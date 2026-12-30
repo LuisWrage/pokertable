@@ -19,6 +19,7 @@
 .kyoto-edge-light {
   position: absolute;
   inset: 0;
+  border-radius: var(--screen-corner);
   pointer-events: none;
 }
 
@@ -33,6 +34,7 @@
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
 }
 /* Still and faint: the edge only tints the room while it is the own turn. No breathing loop. */
 .kyoto-edge-light.is-blue::before { box-shadow: inset 0 0 var(--edge-near) 4px color-mix(in srgb, var(--signal-call) 13%, transparent), inset 0 0 var(--edge-far) 8px color-mix(in srgb, var(--signal-call) 6%, transparent); }

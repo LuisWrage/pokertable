@@ -11,11 +11,12 @@
   z-index: var(--layer-dialog);
   display: grid;
   place-items: center;
-  padding: 16px;
+  padding: var(--space-8);
   background: var(--scrim);
 }
 /* A question from outside the table comes over whatever window is open there. */
 .hud-modal-scrim.is-on-top { z-index: var(--layer-alarm); }
+/* A window of glass; its buttons and fields come from hud.css. */
 .hud-modal {
   max-height: 100%;
   overflow-y: auto;
@@ -23,15 +24,21 @@
   position: relative;
   width: min(380px, 100%);
   display: grid;
-  gap: 14px;
-  padding: 22px;
-  background: var(--surface-0);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-panel);
-  box-shadow: var(--shadow-float);
+  gap: var(--space-7);
+  padding: var(--space-9);
+  border-radius: var(--radius-window);
+  background: var(--glass-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--washi-bright);
 }
-.hud-modal-title { margin: 0; font-family: var(--font-ui); font-weight: 700; font-size: var(--text-20); line-height: 26px; letter-spacing: -0.01em; }
+.hud-modal:focus { outline: none; }
+.hud-modal-title { margin: 0; font-family: var(--font-ui); font-weight: var(--weight-title); font-size: var(--text-headline); line-height: 1.2; letter-spacing: var(--track-display); color: var(--washi-bright); }
+/* Two answers side by side, equally wide and tall. */
+.hud-modal .hud-btn-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-4); }
+.hud-modal .hud-btn { min-height: var(--size-row); padding: 0 var(--space-4); }
 .hud-modal--gate { width: min(420px, 92vw); }
 @media (max-height: 520px) {
-  .hud-modal { padding: 16px; gap: 10px; }
+  .hud-modal { padding: var(--space-8); gap: var(--space-5); }
 }

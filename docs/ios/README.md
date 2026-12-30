@@ -45,6 +45,18 @@ Ein grüner Lauf beweist nicht, dass alles auf deinem iPhone gut aussieht und si
 Steht ein Lauf nach 15 Minuten auf "cancelled", hatte GitHub keinen freien Mac. Dann unter **Actions**, **iOS** auf **Run
 workflow** gehen und als Mac `macos-26-intel` wählen, den zweiten kostenlosen.
 
+## Die App ohne Mitgliedschaft auf dem eigenen iPhone
+
+Der Ablauf **App-Datei** baut `PokerClub.ipa` für echte iPhones, ohne Signatur. Auf GitHub unter **Actions**, **App-Datei** den
+letzten grünen Lauf öffnen und ganz unten unter **Artifacts** `PokerClub-iPhone` laden. Ein Programm auf dem PC, das Apps mit
+einem kostenlosen Apple-Konto signiert, spielt sie per Kabel auf.
+
+- Apple lässt so eine App [7 Tage](https://developer.apple.com/support/compare-memberships/) laufen, höchstens drei Apps auf
+  einem iPhone. Danach neu aufspielen.
+- Mitteilungen, Anmelden mit Apple und Links, die die App öffnen, gibt es so nicht.
+- Die App trägt die Test-Kennung. Die endgültige Kennung dort **nicht** eintragen: Sie könnte dann an dem kostenlosen Konto hängen bleiben.
+- Das ersetzt TestFlight nicht. Für Freunde und auf Dauer braucht es die Mitgliedschaft.
+
 ## Befehle für Windows
 
 Im Ordner des Projekts, in der PowerShell. Nichts davon berührt die echte Seite oder Apple.
@@ -53,7 +65,7 @@ Im Ordner des Projekts, in der PowerShell. Nichts davon berührt die echte Seite
 | :--- | :--- |
 | `npm run build:ios` | Baut die Seiten der App nach `dist-ios/` |
 | `node scripts/qa/app-local.mjs` | Spielt mit den Seiten der App gegen den eigenen Server: Tisch mit einem Browser, Verbindungsabbruch, Links, Anmeldung. Braucht `npm run dev` in einem zweiten Fenster |
-| `npx vitest run tests/iosDelivery.test.ts` | Prüft beide Abläufe und die Programme dahinter |
+| `npx vitest run tests/iosDelivery.test.ts` | Prüft die Abläufe und die Programme dahinter |
 | `node scripts/ios/preflight.mjs` | Sagt, welche Einstellungen für TestFlight fehlen, wenn sie als Umgebungsvariablen gesetzt sind. Zeigt nie einen Wert |
 
 Die App selbst lässt sich unter Windows nicht bauen, das geht nur auf einem Mac. Den stellt GitHub.

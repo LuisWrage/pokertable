@@ -257,11 +257,31 @@ export async function launch() {
 }
 
 /**
+ * What an iPhone keeps for status bar, Dynamic Island and home bar while the app fills the screen, by its size:
+ * [top, right, bottom, left]. On its side both long ends keep the same room, whichever way it is turned. An iPhone SE
+ * has only the status bar, and none on its side.
+ */
+export const IPHONE_EDGES = {
+  '375x667': [20, 0, 0, 0], '667x375': [0, 0, 0, 0],
+  '390x844': [47, 0, 34, 0], '844x390': [0, 47, 21, 47],
+  '393x852': [59, 0, 34, 0], '852x393': [0, 59, 21, 59],
+  '402x874': [62, 0, 34, 0], '874x402': [0, 62, 21, 62],
+  '440x956': [62, 0, 34, 0], '956x440': [0, 62, 21, 62],
+};
+const edgesOf = (w, h) => {
+  const set = process.env.QA_SAFE;
+  if (!set || set === 'off') return null;
+  return set === 'iphone' ? IPHONE_EDGES[`${w}x${h}`] ?? null : set.split(',').map(Number);
+};
+
+/**
  * New page at a CSS-pixel size; `touch` emulates a phone (coarse pointer, touch events). `floppy`: he `waits` beside
  * the seat of somebody who knows the game, `explains` it to somebody who has never played, or is switched `off`.
- * `suits`: the card colours somebody has chosen before; null lets Floppy ask.
+ * `suits`: the card colours somebody has chosen before; null lets Floppy ask. `safe`: the edges a device keeps for
+ * itself, [top, right, bottom, left]. Without it QA_SAFE decides: "62,0,34,0" for every size, "iphone" for the
+ * iPhone of that size (IPHONE_EDGES), as in the app. A page in a browser has none of them.
  */
-export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ? true : false, dpr = 1, reducedMotion = 'no-preference', floppy = 'waits', suits = 'classic' } = {}) {
+export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ? true : false, dpr = 1, reducedMotion = 'no-preference', floppy = 'waits', suits = 'classic', safe = edgesOf(w, h) } = {}) {
   const context = await browser.newContext({
     viewport: { width: w, height: h }, deviceScaleFactor: dpr, hasTouch: touch, isMobile: touch, reducedMotion,
   });
@@ -274,6 +294,10 @@ export async function openPage(browser, { w, h, touch = w <= 1024 && h <= 1024 ?
     if (!localStorage.getItem('pokerclub:suit-colors')) localStorage.setItem('pokerclub:suit-colors', colors);
   }, suits);
   const page = await context.newPage();
+  if (safe) {
+    const [top, right, bottom, left] = safe;
+    await (await context.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top, right, bottom, left } });
+  }
   page.errors = [];
   page.on('pageerror', (e) => page.errors.push(String(e)));
   page.on('console', (m) => {
@@ -287,6 +311,10 @@ export async function settle(page, ms = 500) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(ms);
 }
+
+/** Every movement with an end has reached it, however slow the machine is. What breathes for ever is left alone. */
+export const atRest = (page) =>
+  page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));
 
 export function shot(page, name) {
   fs.mkdirSync(OUT, { recursive: true });
@@ -305,7 +333,7 @@ export async function heroTurnScene(browser, { w, h, seats = 6, touch, dpr, room
   if (init) await page.addInitScript(init);
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage'), null, { timeout: 15000 });
+  await page.waitForFunction(() => !!document.querySelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])'), null, { timeout: 15000 });
   await room.fill(0);
   await room.seatHero(0);
   await room.start();

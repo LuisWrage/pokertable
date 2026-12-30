@@ -19,13 +19,15 @@ html:has(.m-room) body {
 .m-room {
   --m-hud-h: 44px;
   --m-dock-h: 66px;
+  /* Free below the dock: the home bar, or a little air. The amount tray runs down through it. */
+  --m-foot: max(var(--space-5), env(safe-area-inset-bottom, 0px));
   position: fixed;
   inset: 0 0 auto 0;
   height: var(--app-h);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: max(6px, env(safe-area-inset-top, 0px)) 0 max(10px, env(safe-area-inset-bottom, 0px));
+  padding: max(var(--space-3), env(safe-area-inset-top, 0px)) 0 var(--m-foot);
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: manipulation;
@@ -35,6 +37,9 @@ html:has(.m-room) body {
   color: var(--washi-ivory);
   font-family: var(--font-ui);
   background: var(--surface-sheet);
+}
+@media (min-width: 768px) {
+  .m-room { --m-foot: max(var(--space-10), env(safe-area-inset-bottom, 0px)); }
 }
 /* The status bar fades into the floor instead of ending in a hard seam. */
 .m-room::before {
@@ -82,34 +87,53 @@ html:has(.m-room) body {
   z-index: var(--layer-hud);
   flex: 0 0 var(--m-hud-h);
   height: var(--m-hud-h);
-  padding: 0 max(4px, env(safe-area-inset-right, 0px)) 0 max(4px, env(safe-area-inset-left, 0px));
+  padding: 0 max(var(--space-3), env(safe-area-inset-right, 0px)) 0 max(var(--space-3), env(safe-area-inset-left, 0px));
   display: grid;
   /* The status is centred; long blinds push it aside instead of running under the invite button. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
-  gap: 4px;
+  gap: var(--space-2);
+  transition: opacity var(--dur-slow) var(--ease-glide);
 }
-.m-hud-left, .m-hud-right { display: flex; align-items: center; min-width: 0; }
-.m-hud-right { justify-content: flex-end; }
+/* Menü and Host-Steuerung reach up into this line: it steps back while they are open. */
+.m-room:has(.is-sheet .hud-section) .m-hud { opacity: 0; }
+/* Two capsules of glass, only as wide as what is in them. */
+.m-hud-left, .m-hud-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-round);
+  background: var(--glass);
+  box-shadow: var(--shadow-glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.m-hud-left { justify-self: start; }
+.m-hud-right { justify-self: end; }
 .m-hud-mid { display: flex; justify-content: center; min-width: 0; }
 .m-hud-blinds {
   height: 44px;
   min-width: 44px;
-  padding: 0 8px;
+  padding: 0 var(--space-4) 0 var(--space-5);
   border: 0;
+  border-radius: var(--radius-round);
   background: none;
   color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-15);
-  font-weight: 600;
+  font-size: var(--text-name);
+  font-weight: var(--weight-title);
+  /* The line of the status beside it: both stand on one baseline. */
+  line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
 .m-hud-blinds.is-bb { color: var(--white); }
-.m-hud-blinds.is-long { padding: 0 6px; font-size: var(--text-12); }
-.m-hud-unit { margin-left: 4px; font-family: var(--font-ui); font-size: var(--text-11); font-weight: 600; color: var(--bb-unit); }
-.m-hud-copied { font-size: var(--text-12); font-weight: 600; color: var(--signal-win-soft); white-space: nowrap; }
+.m-hud-blinds.is-long { padding: 0 var(--space-3); font-size: var(--text-small); }
+.m-hud-unit { margin-left: var(--space-2); font-family: var(--font-ui); font-size: var(--text-mini); font-weight: var(--weight-strong); color: var(--bb-unit); }
+.m-hud-copied { font-size: var(--text-small); font-weight: var(--weight-strong); color: var(--signal-win-soft); white-space: nowrap; }
 .m-icon {
   width: 44px;
   height: 44px;
@@ -118,25 +142,78 @@ html:has(.m-room) body {
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-round);
   background: transparent;
-  color: var(--washi-dim);
+  color: var(--washi-bright);
   cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
-.m-icon:active { background: var(--surface-1); }
+.m-icon:active, .m-hud-blinds:active { background: var(--glass-key-press); transform: scale(0.94); }
 .m-icon.is-done { color: var(--signal-win-soft); }
-.m-icon .kyoto-ui-icon { width: 20px; height: 20px; vertical-align: 0; }
-.m-icon:focus-visible, .m-hud-blinds:focus-visible { outline: 1px solid var(--wood-hinoki); outline-offset: 1px; }
+.m-icon .kyoto-ui-icon { width: 24px; height: 24px; vertical-align: 0; }
+.m-icon:focus-visible, .m-hud-blinds:focus-visible { outline-offset: -2px; }
+@media (prefers-reduced-motion: reduce) {
+  .m-icon, .m-hud-blinds { transition: none; }
+}
 /* The shared turn banner sits in the HUD line instead of floating. */
-.m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; min-width: 0; }
+.m-hud .kyoto-turn-banner-slot { position: static; transform: none; z-index: auto; flex-direction: column; min-width: 0; }
+.m-hud .kyoto-turn-banner-slot > .kyoto-turn-text { max-width: 100%; }
+/* With what the hand counted for under it, the result gives up its air above and below: both stand in the 44px. */
+.m-hud .kyoto-turn-banner-slot:has(.kyoto-challenge-note) > .kyoto-turn-text { height: calc(1.2em + 4px); padding-block: var(--space-1); }
 /* One line between the buttons, with air at its ends for the pulse of the own turn: a part without room falls to the next line, and that one is cut off. */
-.m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: 12px; min-width: 0; height: calc(1.2em + 12px); padding: 6px 8px; overflow: hidden; }
+.m-hud .kyoto-turn-text { display: flex; flex-wrap: wrap; justify-content: center; row-gap: var(--space-6); min-width: 0; height: calc(1.2em + 8px); padding: var(--space-2) var(--space-4); overflow: hidden; }
 .m-hud .kyoto-turn-text > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .m-hud .kyoto-turn-text > .kyoto-hero-turn-pulse { overflow: visible; }
 .m-hud .kyoto-turn-text.is-hero,
-.m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-14); font-weight: 700; }
+.m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-lead); font-weight: var(--weight-title); }
+/* The own turn is as large as the blinds beside it; a name in "... ist am Zug" needs the smaller step. */
+.m-hud .kyoto-turn-text.is-hero { font-size: var(--text-name); }
+/* The own turn is never cut. Its column is as wide as the whole sentence at full size (--m-mid), or what the two
+   capsules leave of that, so the line can ask how much room it has: first it steps its type down, then it says the same
+   in fewer words (data-short). */
+.m-hud:has(.kyoto-turn-text.is-hero) { --m-mid: 140px; grid-template-columns: minmax(max-content, 1fr) minmax(0, var(--m-mid)) minmax(max-content, 1fr); }
+.m-hud:has(.kyoto-turn-text.is-hero.is-wordy) { --m-mid: 172px; }
+.m-hud-mid:has(.kyoto-turn-text.is-hero) { container: hud-mid / inline-size; }
+@container hud-mid (max-width: 179.9px) {
+  /* A sentence as wide as its column stays in the middle of it, the pulse swells into the padding on both sides. */
+  .m-hud .kyoto-turn-text.is-hero { padding-inline: var(--space-2); }
+  .m-hud .kyoto-turn-text.is-hero > span { max-width: none; }
+}
+@container hud-mid (max-width: 131.9px) {
+  .m-hud .kyoto-turn-text.is-hero { font-size: var(--text-lead); }
+}
+@container hud-mid (max-width: 115.9px) {
+  .m-hud .kyoto-turn-text.is-hero { font-size: var(--text-small); }
+}
+@container hud-mid (max-width: 93.9px) {
+  .m-hud .kyoto-turn-text.is-hero { font-size: var(--text-lead); }
+  .m-hud .kyoto-turn-text.is-hero > span { font-size: 0; }
+  .m-hud .kyoto-turn-text.is-hero > span::after { content: attr(data-short); font-size: var(--text-lead); }
+}
+@container hud-mid (max-width: 69.9px) {
+  .m-hud .kyoto-turn-text.is-hero > span::after { font-size: var(--text-note); }
+}
+/* The longer sentences of the own turn give way earlier. */
+@container hud-mid (max-width: 163.9px) {
+  .m-hud .kyoto-turn-text.is-hero.is-wordy { font-size: var(--text-note); }
+}
+@container hud-mid (max-width: 127.9px) {
+  .m-hud .kyoto-turn-text.is-hero.is-wordy { font-size: var(--text-lead); }
+  .m-hud .kyoto-turn-text.is-hero.is-wordy > span { font-size: 0; }
+  .m-hud .kyoto-turn-text.is-hero.is-wordy > span::after { content: attr(data-short); font-size: var(--text-lead); }
+}
+@container hud-mid (max-width: 83.9px) {
+  .m-hud .kyoto-turn-text.is-hero.is-wordy > span::after { font-size: var(--text-note); }
+}
+/* Between the two capsules of a narrow phone "Benedikt ist am Zug" still stands in one line, and a capsule with long
+   blinds gives way to the line beside it. */
+@media (max-width: 389px) {
+  .m-hud .kyoto-turn-text.is-quiet { padding-inline: var(--space-2); font-size: var(--text-note); }
+  .m-hud-blinds.is-long { padding: 0 var(--space-2); font-size: var(--text-mini); }
+}
 .m-hud .kyoto-turn-text.is-phase,
-.m-hud .kyoto-turn-text.is-result { font-size: var(--text-13); }
+.m-hud .kyoto-turn-text.is-result { font-size: var(--text-note); }
 
 /* ---------- Zone B (+ the hero cards / tile / hand strength of zone C): the measured stage ---------- */
 .m-table-zone {

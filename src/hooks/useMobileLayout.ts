@@ -14,7 +14,7 @@ export interface MobileLayout {
   orientation: MobileOrientation;
   /** Installed PWA (display-mode standalone), iOS home-screen web app or an active Fullscreen API element. */
   isStandalone: boolean;
-  /** The Fullscreen API exists here (Android Chrome yes, iPhone Safari no). */
+  /** There is a browser around the page and it can step back (Android Chrome yes, iPhone Safari and the app no). */
   canRequestFullscreen: boolean;
   /** Fullscreen API element is active right now. */
   isFullscreen: boolean;
@@ -66,7 +66,7 @@ function readEnv(): ViewportEnv {
     standaloneDisplay: mq('(display-mode: standalone)') || mq('(display-mode: fullscreen)'),
     iosStandalone: ownsScreen || (navigator as Navigator & { standalone?: boolean }).standalone === true,
     fullscreen: !!(document.fullscreenElement || doc.webkitFullscreenElement),
-    fullscreenApi: Boolean(root.requestFullscreen || root.webkitRequestFullscreen) && document.fullscreenEnabled !== false,
+    fullscreenApi: !ownsScreen && Boolean(root.requestFullscreen || root.webkitRequestFullscreen) && document.fullscreenEnabled !== false,
   };
 }
 

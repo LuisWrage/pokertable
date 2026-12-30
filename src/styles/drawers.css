@@ -1,309 +1,351 @@
 /* ---------- Drawer frame ---------- */
 .hud-drawer-scrim { position: fixed; inset: 0; z-index: var(--layer-drawer); background: var(--scrim); }
+/* At the side: the box reaches the edge of the screen and keeps the gap to it inside itself, so a drawer that is moved
+   out by its own width is gone as a whole. */
 .hud-drawer {
+  --float: var(--space-4);
   position: fixed;
   top: 0;
   right: 0;
   bottom: 0;
   z-index: var(--layer-drawer);
-  width: min(calc(420px + env(safe-area-inset-right, 0px)), 100vw);
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) 0;
+  width: min(calc(420px + var(--float) + env(safe-area-inset-right, 0px)), 100vw);
+  padding: max(var(--float), env(safe-area-inset-top, 0px)) calc(var(--float) + env(safe-area-inset-right, 0px)) max(var(--float), env(safe-area-inset-bottom, 0px)) 0;
   display: flex;
   flex-direction: column;
 }
 
-/* Host-Steuerung, Menü und Abrechnung: one calm basalt sheet. Words in DM Sans, only numbers in IBM Plex Mono.
-   Sections breathe on a 20px rhythm and group content in quiet cards instead of hard rules. */
+/* Host-Steuerung, Menü und Abrechnung: a pane of glass that floats, beside the table or (below) above the foot of the
+   upright phone. Groups are sunk into it, keys lie raised on it. Words and numbers in DM Sans, in the washi inks. */
 .hud-drawer.kyoto-drawer-panel {
-  background: var(--surface-sheet);
-  border-left: 1px solid var(--line);
-  box-shadow: -16px 0 42px rgba(0, 0, 0, 0.55);
-  color: var(--ink-bright);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
+}
+/* The pane is drawn behind what lies on it. */
+.hud-drawer.kyoto-drawer-panel::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: var(--float) calc(var(--float) + env(safe-area-inset-right, 0px)) var(--float) 0;
+  border-radius: var(--radius-window);
+  background: var(--glass-window);
+  box-shadow: var(--shadow-glass-tray);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+.kyoto-drawer-panel .hud-drawer-body:last-child { border-radius: 0 0 var(--radius-window) var(--radius-window); }
+
+/* Wide: it stands on the lines of the corner capsules it covers, and is only as tall as what it holds. */
+@media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
+  .hud-drawer:not(.is-sheet) { --float: var(--hud-edge-x); bottom: auto; max-height: var(--app-h); padding-top: var(--space-5); padding-bottom: var(--hud-edge-bottom); }
+  .hud-drawer.kyoto-drawer-panel:not(.is-sheet)::before { top: var(--space-5); bottom: var(--hud-edge-bottom); }
 }
 
 /* ---------- Head: bold DM Sans title + quiet icon close ---------- */
 .kyoto-drawer-panel .hud-drawer-head {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-6);
   flex: none;
-  padding: 16px 14px 12px 20px;
+  padding: var(--space-6) var(--space-7) var(--space-4) var(--space-9);
   border-bottom: none;
 }
 .kyoto-drawer-panel .kd-title {
   margin: 0;
   font-family: var(--font-ui);
-  font-size: var(--text-20);
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: var(--text-headline);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--track-display);
   line-height: 1.2;
-  color: var(--ink-bright);
+  color: var(--washi-bright);
 }
 .kd-close {
   flex: none;
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: none;
-  border-radius: var(--radius-ui);
+  border-radius: var(--radius-round);
   background: transparent;
-  color: var(--ink-muted);
+  color: var(--washi-soft);
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+  transition: background-color var(--dur-press) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-glide);
 }
-.kd-close:hover { background: var(--wash-3); color: var(--ink-bright); }
-.kd-close:focus-visible { outline: 1.5px solid rgba(255, 255, 255, 0.45); outline-offset: 1px; }
+@media (hover: hover) {
+  .kd-close:hover { background: var(--glass-key-off); color: var(--washi-bright); }
+}
+.kd-close:active { background: var(--glass-key-press); color: var(--washi-bright); transform: scale(0.94); }
+.kd-close:focus-visible { outline-offset: -2px; }
 
 /* ---------- Body rhythm: 20px between sections, no hard rules ---------- */
 .kyoto-drawer-panel .hud-drawer-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 4px 20px 24px;
+  padding: var(--space-2) var(--space-9) var(--space-10);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: var(--space-9);
+  /* What goes on below fades out instead of being cut through. */
+  -webkit-mask-image: linear-gradient(to top, transparent, #000 22px);
+  mask-image: linear-gradient(to top, transparent, #000 22px);
 }
 .kyoto-drawer-panel .hud-section { padding: 0; }
 .kyoto-drawer-panel .hud-section + .hud-section { border-top: none; }
 .kyoto-drawer-panel .hud-section h3 {
-  margin: 0 0 8px;
+  margin: 0 0 var(--space-4);
   font-family: var(--font-ui);
-  font-size: var(--text-12);
-  font-weight: 600;
-  letter-spacing: 0;
-  color: var(--ink-muted);
+  font-size: var(--text-field);
+  font-weight: var(--weight-title);
+  letter-spacing: var(--track-title);
+  color: var(--washi-bright);
 }
 
 /* ---------- Surfaces ---------- */
 .kd-card {
   margin: 0;
-  padding: 12px 14px;
+  padding: var(--space-6) var(--space-7);
   list-style: none;
-  background: var(--surface-0);
-  border: 1px solid var(--wash-2);
-  border-radius: var(--radius-sheet);
+  background: var(--glass-well);
+  border-radius: var(--radius-panel);
 }
 .kd-card--flush { padding: 0; overflow: hidden; }
-.kd-card-title { margin: 0 0 4px; font-size: var(--text-14); font-weight: 600; color: var(--ink-bright); }
-.kd-empty { font-size: var(--text-13); color: var(--ink-muted); }
-.kd-row-note { padding: 0 10px; font-size: var(--text-13); color: var(--ink-muted); }
-.kd-hint { margin: 8px 0 0; font-size: var(--text-12); line-height: 1.4; color: var(--ink-muted); }
+.kd-card-title { margin: 0 0 var(--space-4); font-size: var(--text-body); font-weight: var(--weight-text); color: var(--washi-bright); }
+.kd-empty { font-size: var(--text-note); color: var(--washi-quiet); }
+.kd-row-note { padding: 0 var(--space-5); font-size: var(--text-note); color: var(--washi-quiet); }
+.kd-hint { margin: var(--space-4) 0 0; font-size: var(--text-small); line-height: 1.4; color: var(--washi-quiet); }
 .kd-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 500;
+  font-family: var(--font-figure);
+  font-weight: var(--weight-text);
   letter-spacing: 0;
 }
 .kd-tag {
   flex: none;
-  margin-left: 6px;
+  margin-left: var(--space-3);
   font-family: var(--font-ui);
-  font-size: var(--text-11);
-  font-weight: 500;
-  color: var(--ink-muted);
+  font-size: var(--text-mini);
+  font-weight: var(--weight-text);
+  color: var(--washi-quiet);
 }
 
-/* ---------- KyotoSwitch row as a card ---------- */
-.kyoto-drawer-panel .kyoto-switch-row {
-  min-height: 56px;
-  padding: 12px 14px;
-  background: var(--surface-0);
-  border: 1px solid var(--wash-2);
-  border-radius: var(--radius-sheet);
-}
-.kyoto-drawer-panel .kyoto-switch-row:not(.is-disabled):hover {
-  background: var(--surface-1);
-  border-color: var(--line);
-}
-.kyoto-drawer-panel .kyoto-switch-label { font-size: var(--text-14); font-weight: 600; color: var(--ink-bright); }
-.kyoto-drawer-panel .kyoto-switch-note { font-size: var(--text-12); color: var(--ink-muted); }
-
-/* ---------- Buttons: primary / secondary / disabled / exit ---------- */
+/* ---------- Buttons: keys of glass with round ends; one light one goes on ---------- */
 .kd-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 40px;
+  gap: var(--space-4);
+  height: var(--size-rail);
   min-width: 0;
-  padding: 0 14px;
-  border: 1px solid var(--wash-3);
-  border-radius: var(--radius-panel);
-  background: var(--surface-1);
-  color: var(--ink-bright);
+  padding: 0 var(--space-7);
+  border: none;
+  border-radius: var(--radius-round);
+  background-color: var(--glass-key);
+  box-shadow: var(--shadow-glass-key);
+  color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-14);
-  font-weight: 500;
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-press) ease;
+  touch-action: manipulation;
+  transition: background-color var(--dur-press) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-glide);
 }
-.kd-btn:hover:not(:disabled) { background: var(--surface-2); border-color: var(--line-strong); }
-.kd-btn:active:not(:disabled) { transform: scale(0.985); }
-.kd-btn:focus-visible { outline: 1.5px solid rgba(255, 255, 255, 0.55); outline-offset: 2px; }
-.kd-btn:disabled {
-  background: var(--wash-1);
-  border-color: var(--wash-2);
-  color: var(--ink-muted);
-  cursor: not-allowed;
+.kd-btn.is-primary { background-color: var(--action-next); color: var(--action-next-ink); font-weight: var(--weight-title); }
+/* Green and red are solid, with a breath of light from above. */
+.kd-btn.is-jade { background-color: var(--action-friend); background-image: var(--glass-sheen); color: var(--white); }
+.kd-btn.is-alarm { background-color: var(--accent-vermilion); background-image: var(--glass-sheen); color: var(--white); }
+/* Red ink on the raised key: mixed light enough to stay above 4.8:1. */
+.kd-btn.is-exit:not(:disabled) { color: color-mix(in srgb, var(--signal-loss-soft) 60%, var(--washi-bright)); }
+.kd-btn.is-ghost { background-color: transparent; box-shadow: none; color: var(--washi-soft); }
+/* A small deed in a line: a capsule painted 32px high, hit on 44px. */
+.kd-btn.is-sm { position: relative; height: 32px; min-width: 44px; padding: 0 var(--space-5); font-size: var(--text-note); }
+.kd-btn.is-sm::after { content: ''; position: absolute; inset: calc(-1 * var(--space-3)) 0; }
+.kd-btn.is-sm.is-ghost { background-color: var(--glass-key); box-shadow: var(--shadow-glass-key); color: var(--washi-bright); }
+@media (hover: hover) {
+  .kd-btn:hover:not(:disabled) { background-color: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
+  .kd-btn.is-primary:hover:not(:disabled) { background-color: var(--washi-bright); }
+  .kd-btn.is-jade:hover:not(:disabled) { background-color: var(--action-friend-hover); }
+  .kd-btn.is-alarm:hover:not(:disabled) { background-color: var(--accent-vermilion-hover); }
 }
-.kd-btn.is-primary { background: var(--ink-bright); border: none; color: var(--surface-sheet); font-weight: 600; }
-.kd-btn.is-primary:hover:not(:disabled) { background: var(--white); }
-.kd-btn.is-primary:disabled { background: var(--line-strong); color: var(--ink-secondary); }
-.kd-btn.is-jade { background: color-mix(in srgb, var(--signal-win) 14%, transparent); border-color: color-mix(in srgb, var(--signal-win) 32%, transparent); color: var(--signal-win-soft); }
-.kd-btn.is-jade:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-win) 22%, transparent); border-color: color-mix(in srgb, var(--signal-win) 45%, transparent); color: var(--signal-win-soft); }
-.kd-btn.is-exit { color: var(--signal-loss-soft); }
-.kd-btn.is-exit:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-alarm) 14%, transparent); border-color: color-mix(in srgb, var(--signal-alarm) 31%, transparent); color: var(--signal-loss-soft); }
-.kd-btn.is-alarm { background: var(--accent-vermilion); border-color: var(--action-fold-edge); color: var(--white); }
-.kd-btn.is-alarm:hover:not(:disabled) { background: var(--accent-vermilion-hover); border-color: var(--action-fold-edge); }
-.kd-btn.is-ghost { background: transparent; border-color: transparent; color: var(--ink-secondary); }
-.kd-btn.is-ghost:hover:not(:disabled) { background: var(--wash-2); border-color: transparent; color: var(--ink-bright); }
-.kd-btn.is-ghost.is-danger { color: var(--signal-loss-soft); }
-.kd-btn.is-ghost.is-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--signal-alarm) 14%, transparent); color: var(--signal-loss-soft); }
-.kd-btn.is-sm { height: 28px; padding: 0 9px; font-size: var(--text-12); border-radius: var(--radius-ui); }
+.kd-btn:active:not(:disabled) { background-color: var(--glass-key-press); transform: scale(0.975); }
+.kd-btn.is-primary:active:not(:disabled) { background-color: var(--action-next-press); }
+.kd-btn.is-jade:active:not(:disabled) { background-color: var(--action-friend-press); }
+.kd-btn.is-alarm:active:not(:disabled) { background-color: color-mix(in srgb, var(--accent-vermilion) 80%, var(--shade)); }
+.kd-btn.is-ghost:active:not(:disabled) { background-color: var(--glass-key-press); color: var(--washi-bright); }
+/* Switched off, every kind of button is the same key in the shade. Its words can still be read. */
+.kd-btn:disabled { background-color: var(--glass-key-off); background-image: none; box-shadow: none; color: var(--washi-quiet); cursor: default; }
 .kd-btn.is-wide { width: 100%; }
 .kd-btn .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }
 
-.kd-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.kd-grid2 + .kyoto-switch-row { margin-top: 10px; }
-.kd-grid2 > .kd-btn { height: 40px; }
-.kd-grid2.is-compact > .kd-btn { height: 38px; }
-.kd-stack { display: flex; flex-direction: column; gap: 8px; }
+.kd-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+/* Half a narrow sheet: a long pair of words takes a second line. */
+.kd-grid2 > .kd-btn { padding: 0 var(--space-4); line-height: 1.2; white-space: normal; text-align: center; text-wrap: balance; }
+.kd-grid2 + .kd-card { margin-top: var(--space-4); }
+.kd-stack { display: flex; flex-direction: column; gap: var(--space-4); }
 
-/* ---------- Blinds: two recessed mono fields + primary, one row ---------- */
-.kd-blinds { display: flex; align-items: flex-end; gap: 8px; }
+/* ---------- Blinds: two sunk fields + primary, one row ---------- */
+.kd-blinds { display: flex; align-items: flex-end; gap: var(--space-4); }
 .kd-blinds .kd-btn { flex: none; }
-.kd-field { flex: 1; min-width: 0; display: grid; gap: 5px; }
-.kd-field > span { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
+.kd-field { flex: 1; min-width: 0; display: grid; gap: var(--space-2); }
+.kd-field > span { padding-left: var(--space-6); font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--washi-quiet); }
 .kd-field input {
   width: 100%;
-  height: 40px;
-  padding: 0 12px;
-  background: var(--surface-sheet);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-panel);
-  color: var(--ink-bright);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: var(--text-14);
-  font-weight: 500;
-  outline: none;
-  transition: border-color var(--dur-fast) ease;
+  height: var(--size-rail);
+  padding: 0 var(--space-6);
+  border: 0;
+  border-radius: var(--radius-round);
+  background: var(--glass-well);
+  box-shadow: var(--shadow-glass-well);
+  color: var(--washi-bright);
+  font-family: var(--font-ui);
+  /* An iPhone zooms into any field below 16px and the page stays zoomed. */
+  font-size: var(--text-field);
+  font-weight: var(--weight-text);
+  outline: 2px solid transparent;
+  outline-offset: -2px;
   -moz-appearance: textfield;
   appearance: textfield;
 }
 .kd-field input::-webkit-outer-spin-button,
 .kd-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-.kd-field input:focus { border-color: rgba(255, 255, 255, 0.28); }
+.kd-field input:focus { outline-color: var(--washi-bright); }
 
-/* ---------- Row lists (players, rebuy requests) ---------- */
-.kd-rows { padding: 0; }
+/* ---------- Rows of one group in its well (settings, players, rebuy requests) ---------- */
+.kd-rows { padding: 0; overflow: hidden; }
+.kd-rows > * + * { border-top: 1px solid var(--line); }
+/* Names, small buttons and numbers stand on one line of type, which is as tall as the row. */
 .kd-row {
+  /* As high as the target of a small deed in it. */
+  --row-h: 44px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: 0 var(--space-7);
+  line-height: var(--row-h);
+}
+/* The way to another drawer, as a row between the switches. */
+.kd-row-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  min-height: 42px;
-  padding: 0 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: var(--space-5) var(--space-7);
+  border: 0 solid var(--line);
+  background: none;
+  color: var(--washi-bright);
+  font-family: var(--font-ui);
+  font-size: var(--text-body);
+  font-weight: var(--weight-text);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-press) ease;
 }
-.kd-row + .kd-row { border-top: 1px solid var(--wash-2); }
-.kd-row-name { display: flex; align-items: baseline; min-width: 0; font-size: var(--text-14); font-weight: 500; color: var(--ink-bright); }
+@media (hover: hover) {
+  .kd-row-link:hover { background: var(--wash-1); }
+}
+.kd-row-link:active { background: var(--glass-key-press); }
+.kd-row-link:focus-visible { outline-offset: -2px; }
+.kd-row-link .hud-icon { margin-right: calc(-1 * var(--space-2)); color: var(--washi-quiet); }
+.kd-colors { padding: var(--space-6) var(--space-5) var(--space-5); }
+.kd-colors .kd-card-title { padding-inline: var(--space-2); }
+.kd-row-name { display: flex; align-items: baseline; min-width: 0; font-size: var(--text-body); font-weight: var(--weight-text); color: var(--washi-bright); }
 .kd-row-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.kd-row-amount { margin-left: 8px; font-size: var(--text-13); color: var(--ink-dim); }
-.kd-row-end { display: flex; align-items: center; gap: 8px; flex: none; }
-.kd-row-actions { display: flex; align-items: center; gap: 4px; }
-.kd-row-stack { min-width: 56px; text-align: right; font-size: var(--text-13); color: var(--ink-dim); }
+.kd-row-amount { margin-left: var(--space-4); font-size: var(--text-note); color: var(--washi-soft); }
+.kd-row-end { display: flex; align-items: baseline; gap: var(--space-4); flex: none; }
+.kd-row-actions { display: flex; align-items: baseline; gap: var(--space-2); }
+.kd-row-stack { min-width: 56px; text-align: right; font-size: var(--text-note); color: var(--washi-soft); }
+/* The narrowest phones: the names keep their room. */
+@media (max-width: 359px) {
+  .kd-row { padding: 0 var(--space-6); }
+  .kd-btn.is-sm { padding: 0 var(--space-3); font-size: var(--text-small); }
+  .kd-row-stack { min-width: 44px; }
+}
 
 /* ---------- Ledger table ---------- */
-.kd-ledger { width: 100%; border-collapse: collapse; table-layout: auto; }
+/* Separate borders, so the own line can lie on a plate with round ends. */
+.kd-ledger { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
+.kd-card--flush:has(> .kd-ledger) { padding: 0 var(--space-2) var(--space-2); }
 .kd-ledger th {
   height: 34px;
-  padding: 0 10px;
+  padding: 0 var(--space-5);
   text-align: right;
   font-family: var(--font-ui);
-  font-size: var(--text-11);
-  font-weight: 500;
+  font-size: var(--text-mini);
+  font-weight: var(--weight-text);
   letter-spacing: 0;
-  color: var(--ink-muted);
-  border-bottom: 1px solid var(--wash-3);
+  color: var(--washi-quiet);
+  border-bottom: 1px solid var(--line);
   white-space: nowrap;
 }
 .kd-ledger td {
   height: 38px;
-  padding: 0 10px;
+  padding: 0 var(--space-5);
   text-align: right;
-  font-size: var(--text-13);
-  color: var(--ink-mid);
+  font-size: var(--text-note);
+  color: var(--washi-soft);
   white-space: nowrap;
 }
-.kd-ledger tbody tr + tr td { border-top: 1px solid var(--wash-2); }
-.kd-ledger th:first-child, .kd-ledger td:first-child { text-align: left; padding-left: 14px; }
-.kd-ledger th:last-child, .kd-ledger td:last-child { padding-right: 14px; }
-.kd-ledger td:first-child { max-width: 0; width: 40%; font-family: var(--font-ui); font-size: var(--text-13); font-weight: 500; color: var(--ink-bright); }
+.kd-ledger tbody tr + tr td { border-top: 1px solid var(--line); }
+.kd-ledger td:first-child { max-width: 0; width: 40%; font-family: var(--font-ui); font-size: var(--text-note); font-weight: var(--weight-text); color: var(--washi-bright); }
+.kd-ledger th:first-child, .kd-ledger td:first-child { text-align: left; }
 .kd-ledger-name { display: flex; align-items: baseline; min-width: 0; }
-.kd-ledger tr.is-me td { background: var(--wash-2); }
-.kd-ledger tr.is-me td:first-child { font-weight: 600; color: var(--white); }
+.kd-ledger tr.is-me td { background: var(--glass-chosen); }
+/* No hairline runs into the round ends of the own plate. */
+.kd-ledger tbody tr.is-me td, .kd-ledger tbody tr.is-me + tr td { border-top-color: transparent; }
+.kd-ledger tr.is-me td:first-child { border-radius: var(--radius-panel) 0 0 var(--radius-panel); font-weight: var(--weight-strong); color: var(--white); }
+.kd-ledger tr.is-me td:last-child { border-radius: 0 var(--radius-panel) var(--radius-panel) 0; }
 .kd-ledger td.is-pos { color: var(--signal-win); }
-.kd-ledger td.is-neg { color: var(--signal-loss); }
-.kd-ledger td.is-zero { color: var(--ink-muted); }
-.kd-ledger td.kd-ledger-empty { text-align: left; color: var(--ink-muted); font-size: var(--text-13); }
+.kd-ledger td.is-neg { color: var(--signal-loss-soft); }
+.kd-ledger td.is-zero { color: var(--washi-quiet); }
+.kd-ledger td.kd-ledger-empty { text-align: left; color: var(--washi-quiet); font-size: var(--text-note); }
 
 /* ---------- Letzte Hand ---------- */
-.kd-last { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-.kd-last-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.kd-last-head + .kd-last-head { margin-top: -6px; }
+.kd-last { padding: var(--space-7); display: flex; flex-direction: column; gap: var(--space-6); }
+.kd-last-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-6); }
+.kd-last-head + .kd-last-head { margin-top: calc(-1 * var(--space-3)); }
 .kd-last-title {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: var(--text-14);
-  font-weight: 600;
-  color: var(--ink-bright);
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+  color: var(--washi-bright);
 }
 /* The pot a winner takes: a plain amount with its word, not a signed gain (the net result is the Netto column). */
-.kd-last-amount { flex: none; display: inline-flex; align-items: baseline; gap: 6px; font-size: var(--text-13); font-weight: 600; color: var(--ink-bright); }
-.kd-last-unit { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
-.kd-last-meta { margin: 0; font-size: var(--text-12); color: var(--ink-muted); }
-.kd-board { display: flex; gap: 4px; }
-.kd-board img { height: 52px; border-radius: var(--radius-tag); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); }
+.kd-last-amount { flex: none; display: inline-flex; align-items: baseline; gap: var(--space-3); font-size: var(--text-note); font-weight: var(--weight-strong); color: var(--washi-bright); }
+.kd-last-unit { font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--washi-quiet); }
+.kd-last-meta { margin: 0; font-size: var(--text-small); color: var(--washi-quiet); }
+.kd-board { display: flex; gap: var(--space-2); }
+.kd-board img { height: 52px; border-radius: var(--radius-tag); box-shadow: var(--shadow-print); }
 
-.kyoto-drawer-panel .kyoto-ledger-hands { margin: 0; gap: 12px 16px; }
+.kyoto-drawer-panel .kyoto-ledger-hands { margin: 0; gap: var(--space-6) var(--space-8); }
 .kyoto-drawer-panel .kyoto-ledger-board { margin: 0; }
-.kyoto-drawer-panel .kyoto-ledger-label { font-size: var(--text-11); font-weight: 500; color: var(--ink-muted); }
-.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: var(--ink-bright); }
-.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45); }
-.kyoto-drawer-panel .kyoto-ledger-rank { font-size: var(--text-11); color: var(--ink-muted); }
+.kyoto-drawer-panel .kyoto-ledger-label { font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--washi-quiet); }
+.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: var(--weight-strong); color: var(--washi-bright); }
+.kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: var(--shadow-print-won); }
+.kyoto-drawer-panel .kyoto-ledger-rank { font-size: var(--text-mini); color: var(--washi-quiet); }
 
 /* ---------- Footer: Zur Lobby ---------- */
-/* Content fades out above the fixed foot instead of being cut through. */
-.kyoto-drawer-panel .kyoto-drawer-foot::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 22px;
-  background: linear-gradient(to top, var(--surface-sheet), transparent);
-  pointer-events: none;
-}
 .kyoto-drawer-panel .kyoto-drawer-foot {
-  position: relative;
   margin-top: auto;
-  padding: 14px 20px;
-  border-top: 1px solid var(--wash-2);
+  padding: var(--space-7) var(--space-9);
 }
-.kd-exit-question { margin: 0 0 8px; font-size: var(--text-13); color: var(--ink-mid); }
+.kd-exit-question { margin: 0 0 var(--space-4); font-size: var(--text-note); color: var(--washi-soft); }
 
-/* ---------- Phone bottom sheet ---------- */
+/* ---------- Phone bottom sheet: the pane floats above the foot of the screen, taken by the head and pulled away
+   ---------- */
+/* As at the side, the box reaches the foot of the screen and keeps the gap inside itself. */
 .hud-drawer.kyoto-drawer-panel.is-sheet {
-  box-shadow: 0 -16px 42px rgba(0, 0, 0, 0.55);
+  --pane-side: var(--space-6);
+  --sheet-foot: max(var(--space-2), env(safe-area-inset-bottom, 0px) - var(--float) - var(--space-6));
   top: auto;
   left: 0;
   right: 0;
@@ -311,56 +353,62 @@
   width: 100%;
   max-width: none;
   height: auto;
-  max-height: calc(var(--app-h) - 24px - env(safe-area-inset-top, 0px));
-  border-radius: 8px 8px 0 0;
-  border-left: 0;
-  border-top: 1px solid var(--line);
-  padding: 0 0 max(10px, env(safe-area-inset-bottom, 0px));
+  max-height: calc(var(--app-h) - var(--space-10) - env(safe-area-inset-top, 0px));
+  padding: 0 var(--float) calc(var(--float) + var(--sheet-foot));
   overscroll-behavior: contain;
 }
-.kyoto-drawer-panel.is-sheet .kd-btn { min-height: 44px; }
-.kyoto-drawer-panel.is-sheet .kd-btn.is-sm { min-height: 34px; }
-.kyoto-drawer-panel.is-sheet .kd-ledger th, .kyoto-drawer-panel.is-sheet .kd-ledger td { padding: 0 7px; }
-.kyoto-drawer-panel.is-sheet .kd-ledger th:first-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:first-child { padding-left: 12px; }
-.kyoto-drawer-panel.is-sheet .kd-ledger th:last-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:last-child { padding-right: 12px; }
+.hud-drawer.kyoto-drawer-panel.is-sheet::before {
+  inset: 0 var(--float) var(--float);
+  border-radius: var(--radius-float);
+  /* Parallel to the round corners of the screen, where it has them. */
+  border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+  border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+}
+/* The finger pulls here; inside the sheet it only scrolls. The cross stands flush right. */
+.kyoto-drawer-panel.is-sheet .hud-drawer-head { padding: var(--space-7) var(--space-2) var(--space-2) var(--space-8); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.kyoto-drawer-panel.is-sheet .hud-drawer-head:active { cursor: grabbing; }
+.kd-grip { position: absolute; top: var(--space-4); left: 50%; translate: -50% 0; width: 36px; height: 4px; border-radius: var(--radius-round); background: var(--washi-off); }
+.kyoto-drawer-panel.is-sheet .hud-drawer-body { padding: var(--space-2) var(--pane-side) var(--space-10); }
+.kyoto-drawer-panel.is-sheet .hud-drawer-body:last-child { border-radius: 0 0 var(--radius-float) var(--radius-float); }
+.kyoto-drawer-panel.is-sheet :is(.hud-section h3, .kd-hint) { padding-left: var(--space-2); }
+/* A group is a well in the pane, its corner the pane's minus the distance. */
+.kyoto-drawer-panel.is-sheet .kd-card { border-radius: calc(var(--radius-float) - var(--pane-side)); }
+.kyoto-drawer-panel.is-sheet .kyoto-drawer-foot { padding: var(--space-4) var(--pane-side) var(--space-6); }
+.kyoto-drawer-panel.is-sheet .kd-ledger th, .kyoto-drawer-panel.is-sheet .kd-ledger td { padding: 0 var(--space-3); }
+.kyoto-drawer-panel.is-sheet .kd-ledger th:first-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:first-child { padding-left: var(--space-4); }
+.kyoto-drawer-panel.is-sheet .kd-ledger th:last-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:last-child { padding-right: var(--space-4); }
 
+/* Less motion: nothing shrinks, the face under the finger still changes. */
 @media (prefers-reduced-motion: reduce) {
-  .kd-btn, .kd-close, .kd-field input { transition: none; }
-  .kd-btn:active:not(:disabled) { transform: none; }
+  .kd-btn, .kd-row-link, .kd-close { transition: none; }
+  .kd-btn:active:not(:disabled), .kd-close:active { transform: none; }
 }
 
 /* The panel takes the focus when it opens (so it returns to its button afterwards); it shows no ring of its own. */
 .kyoto-drawer-panel:focus { outline: none; }
 
-/* Touch: every control in a drawer or sheet answers on at least 44 x 44 CSS px. */
+/* Under a finger buttons and fields are as tall as the light button; every target is at least 44 x 44. */
 @media (pointer: coarse), (max-width: 900px) {
-  .kd-close { width: 44px; height: 44px; margin: -6px; }
-  .kd-btn,
-  .kd-grid2 > .kd-btn,
-  .kd-grid2.is-compact > .kd-btn { height: 44px; }
-  /* An iPhone zooms into any field below 16px and the page stays zoomed. */
-  .kd-field input { height: 44px; font-size: var(--text-16); }
-  .kd-btn.is-sm { height: 44px; min-width: 44px; }
-  .kyoto-drawer-panel .kyoto-switch-row { min-height: 48px; }
+  .kd-btn, .kd-field input { height: var(--size-row); }
 }
 .kd-hint.is-error { color: var(--signal-loss-soft); }
 
 /* ---------- Last hand: shown cards ---------- */
-.kyoto-ledger-hands { display: flex; flex-wrap: wrap; gap: 14px 16px; align-items: flex-start; margin: 2px 0 0; }
-.kyoto-ledger-hand { display: grid; gap: 5px; justify-items: start; min-width: 0; }
+.kyoto-ledger-hands { display: flex; flex-wrap: wrap; gap: var(--space-7) var(--space-8); align-items: flex-start; margin: var(--space-1) 0 0; }
+.kyoto-ledger-hand { display: grid; gap: var(--space-2); justify-items: start; min-width: 0; }
 .kyoto-ledger-label {
   max-width: 82px;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-family: var(--font-ui);
-  font-size: var(--text-12);
-  font-weight: 500;
-  color: var(--ink-secondary);
+  font-size: var(--text-small);
+  font-weight: var(--weight-text);
+  color: var(--washi-soft);
 }
-.kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: 600; color: var(--ink-bright); }
-.kyoto-ledger-label.is-board { max-width: none; color: var(--ink-muted); }
-.kyoto-ledger-hole { display: flex; gap: 4px; }
+.kyoto-ledger-hand.is-winner .kyoto-ledger-label { font-weight: var(--weight-strong); color: var(--washi-bright); }
+.kyoto-ledger-label.is-board { max-width: none; color: var(--washi-quiet); }
+.kyoto-ledger-hole { display: flex; gap: var(--space-2); }
 .kyoto-ledger-card.is-hole {
   display: block;
   width: 36px;
@@ -368,11 +416,11 @@
   height: auto;
   object-fit: cover;
   border-radius: var(--radius-tag);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--shadow-print);
 }
 /* Winner: fine light rim, so the winning hand reads first. Others stay calmer, without the rim. */
-.kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45); }
+.kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: var(--shadow-print-won); }
 .kyoto-ledger-hand.is-other .kyoto-ledger-card.is-hole { opacity: 0.9; }
-.kyoto-ledger-rank { font-family: var(--font-ui); font-size: var(--text-11); color: var(--ink-secondary); }
-.kyoto-ledger-hand.is-other .kyoto-ledger-rank { color: var(--ink-muted); }
-.kyoto-ledger-board { display: grid; gap: 5px; margin-top: 12px; margin-bottom: 10px; }
+.kyoto-ledger-rank { font-family: var(--font-ui); font-size: var(--text-mini); color: var(--washi-soft); }
+.kyoto-ledger-hand.is-other .kyoto-ledger-rank { color: var(--washi-quiet); }
+.kyoto-ledger-board { display: grid; gap: var(--space-2); margin-top: var(--space-6); margin-bottom: var(--space-5); }

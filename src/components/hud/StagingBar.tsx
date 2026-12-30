@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import { useBetDraft } from '../../hooks/useBetDraft';
+import { feel } from '../../utils/feel';
 import { AmountText } from '../table/BetTag';
+import { DUR, EASE_GLIDE } from '../../config/motion';
 
 /**
  * "− Betrag +" stepper for the staged chips (draftBetAmount). − / + move by the last clicked chip value,
@@ -22,8 +24,8 @@ export default function StagingBar() {
           data-qa="stage-bar"
           initial={{ opacity: 0, y: reduce ? 0 : 4 }}
           animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: reduce ? 0 : 3, transition: { duration: 0.14 } }}
-          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          exit={{ opacity: 0, y: reduce ? 0 : 3, transition: { duration: DUR.fast } }}
+          transition={{ duration: DUR.base, ease: EASE_GLIDE }}
         >
           {ctl.pulseKey > 0 && <span key={ctl.pulseKey} className="kyoto-stage-bar-pulse" aria-hidden />}
           <button
@@ -35,7 +37,7 @@ export default function StagingBar() {
           >
             −
           </button>
-          <span className="kyoto-stage-bar-val tabular-nums" data-qa="stage-value" aria-live="polite">
+          <span className="kyoto-stage-bar-val" data-qa="stage-value" aria-live="polite">
             <AmountText text={ctl.fmt(ctl.draft)} />
             <span className="kyoto-stage-bar-step" aria-label={`Schrittweite ${ctl.fmt(ctl.stepDenom)}`}>
               ±{ctl.fmt(ctl.stepDenom)}
@@ -57,7 +59,10 @@ export default function StagingBar() {
             data-qa="stage-clear"
             aria-label="Gesetzte Chips zurücknehmen (Esc)"
             title="Zurücknehmen (Esc)"
-            onClick={ctl.clear}
+            onClick={() => {
+              feel('step');
+              ctl.clear();
+            }}
           >
             ×
           </button>

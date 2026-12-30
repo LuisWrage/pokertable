@@ -1,0 +1,595 @@
+<!doctype html>
+<html lang="de">
+<head>
+<base href="../../../preview/modernisierung/">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Entwurf A: Aufgefrischt</title>
+<style>
+/* Die Werte dieses Entwurfs. Wird er gewählt, werden sie die Tokens. */
+:root {
+  /* Ecken: eine für alles, was man antippt */
+  --ecke: 10px;
+
+  /* Schrift: vier Rollen, eine Familie. Mono bleibt Tischcodes vorbehalten (auf diesen Bildschirmen steht keiner). */
+  --schrift: 'DM Sans Entwurf', -apple-system, sans-serif;
+  --schrift-code: 'IBM Plex Mono Entwurf', ui-monospace, monospace;
+  --text-klein: 13px;
+  --text: 16px;
+  --text-titel: 22px;
+  --text-gross: 88px;
+  --normal: 450;
+  --halbfett: 620;
+  --fett: 720;
+
+  /* Abstände: 8 innen, 16 zwischen Zeilen, 32 zwischen Gruppen */
+  --innen: 8px;
+  --zeile: 16px;
+  --gruppe: 32px;
+  --tippen: 44px;
+
+  /* Flächen und Tinte */
+  --raum: 9, 11, 15;
+  --flaeche: #242935;
+  --elfenbein: #EDE6D8;
+  --tinte-dunkel: #14171D;
+  --hell: #F4EEE5;
+  --leise: #AAB1BC;
+  --spur: #4A4D52;
+  --gruen: #4CC38A;
+  --silber: #B5BECB;
+  /* Tischaktionen: gleich hell (L* 44), heller Text darauf 4,8:1 */
+  --fold: #AA4B41;
+  --call: #326D9B;
+  --raise: #A0541D;
+
+  /* Schatten: nur was sich greifen lässt */
+  --schatten-griff: 0 2px 6px rgba(0, 0, 0, .5);
+
+  /* Bewegung: eine Kurve, kein Nachschwingen */
+  --kurve: cubic-bezier(.22, 1, .36, 1);
+  --druck: 90ms;
+  --gleiten: 240ms;
+}
+
+@font-face { font-family: 'DM Sans Entwurf'; src: url('buehne/dm-sans-latin-opsz-normal.woff2') format('woff2'); font-weight: 100 1000; }
+@font-face { font-family: 'IBM Plex Mono Entwurf'; src: url('buehne/ibm-plex-mono-latin-500-normal.woff2') format('woff2'); font-weight: 500; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body { margin: 0; overflow: hidden; background: rgb(var(--raum)); }
+button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
+h1, h2, p { margin: 0; font: inherit; }
+button:focus-visible, [role='slider']:focus-visible { outline: 2px solid var(--elfenbein); outline-offset: 2px; }
+
+.screen {
+  --rand: 20px;
+  color: var(--hell);
+  font: var(--normal) var(--text)/1.3 var(--schrift);
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.screen.is-small { --rand: 16px; }
+.ui { display: flex; flex-direction: column; padding: var(--safe-top) var(--rand) 0; }
+
+/* Das Licht im Raum: oben und unten sinkt der Stein weg, der Tisch steht im Hellen */
+.boden::after { content: ''; position: absolute; inset: 0; }
+.screen-lobby .boden::after { background: linear-gradient(180deg, rgba(var(--raum), .82) 0, rgba(var(--raum), .66) 18%, rgba(var(--raum), .4) 34%, rgba(var(--raum), .6) 52%, rgba(var(--raum), .88) 70%, rgba(var(--raum), .95) 100%); }
+.screen-create .boden::after { background: linear-gradient(180deg, rgba(var(--raum), .82) 0, rgba(var(--raum), .68) 18%, rgba(var(--raum), .58) 32%, rgba(var(--raum), .84) 48%, rgba(var(--raum), .95) 100%); }
+.screen-summary .boden::after { background: rgba(var(--raum), .84); }
+
+/* Text auf dem Tisch */
+.t { color: var(--hell); }
+.t-name { max-width: 40px; overflow: hidden; text-overflow: ellipsis; }
+.is-small .t-name { max-width: 36px; }
+.t-stack { color: #DAD2C5; }
+.t.is-fold { color: #9CA3AE; }
+.t-bet { font-size: var(--text-klein) !important; font-weight: var(--fett) !important; }
+.t-pot { font-size: var(--text-titel) !important; }
+.t-pot .t-label { color: var(--leise); font-size: var(--text); }
+.t-pot b { font-weight: var(--fett); }
+.t-blinds { color: #C9C2B6; font-size: var(--text-titel) !important; font-weight: var(--halbfett) !important; }
+.screen-create .t-blinds { font-size: var(--text) !important; }
+
+/* Rollen der Schrift */
+.titel { font-size: var(--text-titel); font-weight: var(--fett); line-height: 28px; letter-spacing: -.01em; }
+.klein { font-size: var(--text-klein); color: var(--leise); }
+.stark { font-weight: var(--halbfett); }
+.leise { color: var(--leise); }
+.zwei { display: flex; flex-direction: column; justify-content: center; }
+.zwei > * { white-space: nowrap; }
+
+/* Icons: 22px, Strich 1,75, runde Enden */
+.icon { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.icon-knopf { position: relative; display: grid; flex: none; place-items: center; width: var(--tippen); height: var(--tippen); }
+
+/* Knöpfe: eine Form. Hell führt weiter, ruhig steht daneben. */
+.knopf { display: grid; place-content: center; min-height: 48px; border-radius: var(--ecke); background: var(--flaeche); font-weight: var(--halbfett); text-align: center; white-space: nowrap; }
+.haupt { flex: none; min-height: 56px; background: var(--elfenbein); color: var(--tinte-dunkel); font-weight: var(--fett); }
+.is-small .haupt { min-height: 52px; }
+.fuss { position: absolute; right: var(--rand); bottom: max(12px, var(--safe-bottom)); left: var(--rand); display: grid; }
+
+/* Druck: Flächen geben nach, Text und Icons werden leiser */
+.knopf, .icon-knopf, .wahl, .text-knopf { transition: transform var(--druck) var(--kurve), opacity var(--druck) linear; }
+.knopf:active { transform: scale(.97); opacity: .8; }
+.icon-knopf:active { transform: scale(.9); opacity: .6; }
+.wahl:active, .text-knopf:active { opacity: .55; }
+button:disabled { opacity: .35; pointer-events: none; }
+
+/* Auswahl: ein Strich, der unter das gewählte Wort gleitet */
+.auswahl { position: relative; }
+.strich { position: absolute; left: 0; width: 100px; height: 3px; background: var(--elfenbein); transform-origin: 0 50%; pointer-events: none; }
+.bereit > .strich { transition: transform var(--gleiten) var(--kurve), opacity var(--druck) linear; }
+.wahl { position: relative; color: var(--leise); white-space: nowrap; }
+.reihe .wahl::before { content: ''; position: absolute; inset: 0 -6px; }
+.wahl[aria-checked='true'], .wahl[aria-current] { color: var(--hell); font-weight: var(--halbfett); }
+.wort { display: inline-block; transform-origin: 0 50%; }
+
+/* Kopf der Lobby */
+.kopf { display: flex; flex: none; align-items: center; height: 44px; gap: 16px; }
+.kopf .logo { width: 34px; height: 34px; margin-right: auto; }
+.kopf .icon-knopf { margin-right: -8px; }
+.kopf .zwei { min-width: 44px; height: 44px; }
+.kopf .name { max-width: 104px; overflow: hidden; text-overflow: ellipsis; }
+.kopf .konto { min-width: 44px; height: 44px; text-align: right; }
+.punkt { position: absolute; top: 25px; left: 28px; width: 9px; height: 9px; border-radius: 50%; background: var(--gruen); box-shadow: 0 0 0 2.5px #17191D; }
+
+.reiter { display: flex; flex: none; justify-content: space-between; align-items: center; height: 44px; margin-top: 4px; }
+.reiter .wahl { min-width: 44px; height: 44px; font-size: 14px; font-weight: 550; }
+.reiter .wahl::before { content: ''; position: absolute; inset: 0 -5px; }
+.reiter .wahl[aria-current] { font-weight: var(--fett); }
+.reiter .strich { bottom: 5px; }
+
+/* Lobby: vom Fuß her gebaut, der Tisch behält den Rest */
+.unten { position: absolute; right: var(--rand); bottom: calc(max(12px, var(--safe-bottom)) + 56px + 10px); left: var(--rand); }
+.is-small .unten { bottom: calc(12px + 52px + var(--innen)); }
+.unten .titel { margin-bottom: 12px; }
+.heute { display: grid; gap: var(--zeile); margin-bottom: var(--gruppe); }
+.heute li { display: flex; align-items: center; justify-content: space-between; height: 38px; }
+.heute .text-knopf { height: var(--tippen); padding-left: var(--zeile); font-weight: var(--halbfett); }
+.paar { display: grid; grid-template-columns: 1fr 1fr; gap: var(--innen); margin-bottom: 20px; }
+.unten .klein { line-height: 18px; }
+ul { margin: 0; padding: 0; list-style: none; }
+/* Das kleine iPhone zeigt wie heute nur die dringendste Zeile, sonst drängt die Liste den Tisch hinaus */
+.is-small .heute li + li { display: none; }
+.is-small .heute { margin-bottom: 24px; }
+.is-small .unten .titel { margin-bottom: 10px; }
+.is-small .paar { margin-bottom: 14px; }
+
+/* Tisch erstellen */
+.schritt { display: flex; flex: none; align-items: center; gap: 2px; height: 44px; margin: 137px 0 8px -11px; }
+.is-small .schritt { margin: 12px 0 4px -11px; }
+.zugang { display: grid; flex: none; grid-template-columns: 1fr 1fr; height: 60px; }
+.zugang .wahl { padding-bottom: 14px; }
+.zugang .wahl .wort { display: inline-flex; flex-direction: column; vertical-align: top; }
+.zugang .klein { font-weight: var(--normal); }
+.zugang .strich { bottom: 6px; }
+.liste {
+  flex: 1; min-height: 0; margin: 0 calc(var(--rand) * -1) calc(var(--safe-bottom) + 56px); padding: 10px var(--rand) 14px;
+  overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - 14px), transparent 100%);
+}
+.is-small .liste { margin-bottom: 64px; }
+.liste::-webkit-scrollbar { display: none; }
+.reihe { display: grid; grid-template-columns: 96px 1fr; align-items: center; height: 48px; }
+.reihe > .name { color: var(--leise); }
+.reihe .auswahl { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; height: 48px; }
+.reihe .strich { bottom: 6px; }
+.reihe .auswahl[data-was='blinds'] { grid-auto-columns: auto; justify-content: space-between; }
+.stufen { display: flex; align-items: center; justify-content: space-between; margin: 0 -11px; }
+.stufen output { display: flex; align-items: baseline; gap: 6px; }
+.mehr { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 48px; }
+.mehr .icon { color: var(--leise); transition: transform var(--gleiten) var(--kurve); }
+.mehr[aria-expanded='true'] .icon { transform: rotate(180deg); }
+.weitere { transition: opacity var(--gleiten) linear; }
+.weitere.kommt { opacity: 0; transition: none; }
+.eingabe { width: 100%; height: 44px; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; color: var(--hell); font: inherit; -webkit-user-select: text; user-select: text; }
+.eingabe::placeholder { color: var(--leise); opacity: 1; }
+.eingabe:active, .eingabe:focus { box-shadow: inset 0 -3px 0 -1px var(--elfenbein); }
+
+/* Am Tisch */
+.leiste { position: absolute; top: var(--safe-top); right: 0; left: 0; height: 44px; }
+.leiste > * { position: absolute; top: 0; }
+.leiste .blinds { left: var(--rand); min-width: 44px; height: 44px; font-weight: var(--halbfett); }
+.leiste .einladen { left: calc(var(--rand) + 46px); }
+.leiste .status { left: 50%; line-height: 44px; transform: translateX(-50%); white-space: nowrap; }
+.leiste .rang { right: calc(var(--rand) - 11px + 44px); }
+.leiste .menue { right: calc(var(--rand) - 11px); }
+.hand { position: absolute; top: 620px; right: 233px; transform: translateY(-50%); white-space: nowrap; }
+.smiley { position: absolute; top: 598px; left: 230px; }
+.is-small .hand { top: 463px; right: 221px; }
+.is-small .smiley { top: 441px; left: 214px; }
+
+.betrag { position: absolute; right: var(--rand); bottom: calc(max(12px, var(--safe-bottom)) + 66px); left: var(--rand); transition: transform var(--gleiten) var(--kurve), opacity var(--gleiten) var(--kurve), visibility 0s; }
+.betrag.ist-zu { visibility: hidden; opacity: 0; transform: translateY(12px); transition-delay: 0s, 0s, var(--gleiten); }
+.schnell { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--innen); }
+.schnell .knopf { align-content: start; min-height: 46px; padding-top: 6px; color: var(--hell); }
+.schnell .klein { font-weight: var(--normal); line-height: 16px; }
+.schnell .wort { justify-self: center; font-weight: var(--fett); line-height: 20px; }
+.schnell .strich { bottom: 0; }
+.schieben { display: flex; align-items: center; height: 44px; margin: 4px -11px 0; }
+.regler { position: relative; flex: 1; height: 44px; touch-action: none; cursor: pointer; }
+.spur { position: absolute; top: 20px; right: 13px; left: 13px; height: 4px; }
+.spur::before { content: ''; position: absolute; inset: 0 -13px; border-radius: 2px; background: var(--spur); }
+.spur::after { content: ''; position: absolute; top: 0; bottom: 0; left: -13px; width: 14px; border-radius: 2px 0 0 2px; background: var(--elfenbein); }
+.spur i { position: absolute; inset: 0; background: var(--elfenbein); transform-origin: 0 50%; }
+.griff { position: absolute; top: 9px; left: 0; width: 26px; height: 26px; }
+.griff b { display: block; height: 100%; border-radius: 50%; background: var(--elfenbein); box-shadow: var(--schatten-griff); transition: transform var(--druck) var(--kurve); }
+.regler:active .griff b { transform: scale(1.15); }
+.schieben output { width: 72px; font-size: var(--text-titel); font-weight: var(--fett); text-align: right; }
+.zuege { position: absolute; right: var(--rand); bottom: max(12px, var(--safe-bottom)); left: var(--rand); display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--innen); }
+.zuege .knopf { height: 56px; line-height: 20px; }
+.zuege .zahl { font-weight: var(--fett); }
+.fold { background: var(--fold); }
+.call { background: var(--call); }
+.raise { background: var(--raise); }
+
+/* Nach dem Match */
+.bilanz { display: flex; flex: 1; flex-direction: column; margin-bottom: calc(var(--safe-bottom) + 72px); }
+.bilanz::before { content: ''; flex: 2; }
+.bilanz::after { content: ''; flex: 3; }
+.bilanz .liga { display: block; width: 64px; height: 64px; margin: var(--gruppe) 0 0 -9px; }
+.punkte { display: flex; align-items: baseline; gap: 10px; margin: 12px 0 40px -4px; color: var(--gruen); font-weight: var(--fett); }
+.punkte .gross { font-size: var(--text-gross); line-height: 88px; letter-spacing: -.035em; }
+.punkte .einheit { font-size: var(--text-titel); }
+.stand { display: flex; align-items: baseline; justify-content: space-between; }
+.balken { height: 6px; margin: 12px 0; overflow: hidden; border-radius: 3px; background: #30333A; }
+.balken i { display: block; height: 100%; background: var(--silber); transform: scaleX(.116); transform-origin: 0 50%; }
+.zahlen { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; margin-top: 40px; }
+
+@media (prefers-reduced-motion: reduce) { :root { --druck: 1ms; --gleiten: 1ms; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-freunde" viewBox="0 0 22 22"><circle cx="8.5" cy="7.25" r="3.25"/><path d="M2.5 18.25c0-3.2 2.7-5.25 6-5.25s6 2.05 6 5.25M14 4.2a3.25 3.25 0 0 1 0 6.1M16.4 13.4c1.9.8 3.1 2.6 3.1 4.85"/></symbol>
+  <symbol id="i-einladen" viewBox="0 0 22 22"><circle cx="8.5" cy="7.25" r="3.25"/><path d="M2.5 18.25c0-3.2 2.7-5.25 6-5.25s6 2.05 6 5.25M17 6.75v6M14 9.75h6"/></symbol>
+  <symbol id="i-rang" viewBox="0 0 22 22"><path d="M2.5 18.25h17M4 18.25v-6h4.67M8.67 18.25V5h4.66v13.25M13.33 9.25H18v9"/></symbol>
+  <symbol id="i-menue" viewBox="0 0 22 22"><path d="M3.5 5.5h15M3.5 11h15M3.5 16.5h15"/></symbol>
+  <symbol id="i-sticker" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8.25"/><path d="M7.4 13c.8 1.3 2.1 2 3.6 2s2.8-.7 3.6-2M8 8.5v.4M14 8.5v.4"/></symbol>
+  <symbol id="i-zurueck" viewBox="0 0 22 22"><path d="M13.5 4.5 7 11l6.5 6.5"/></symbol>
+  <symbol id="i-auf" viewBox="0 0 22 22"><path d="m5 8.25 6 6 6-6"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 22 22"><path d="M4.5 11h13"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 22 22"><path d="M4.5 11h13M11 4.5v13"/></symbol>
+  <symbol id="i-zu" viewBox="0 0 22 22"><path d="m5.5 5.5 11 11M16.5 5.5l-11 11"/></symbol>
+</svg>
+
+<template id="lobby">
+  <header class="kopf">
+    <img class="logo" src="../../public/assets/raster/club-emblem.webp" alt="Poker Club" draggable="false">
+    <button type="button" class="icon-knopf" aria-label="Freunde"><svg class="icon"><use href="#i-freunde"/></svg><i class="punkt"></i></button>
+    <span class="zwei"><b class="stark">5.000</b> <span class="klein">Chips</span></span>
+    <button type="button" class="zwei text-knopf"><span class="stark name">Nora</span> <span class="klein">340 RP</span></button>
+    <button type="button" class="text-knopf leise konto">Konto</button>
+  </header>
+  <nav class="reiter auswahl" aria-label="Lobby">
+    <button type="button" class="wahl" aria-current="page"><span class="wort">Casual</span></button>
+    <button type="button" class="wahl"><span class="wort">Competitive</span></button>
+    <button type="button" class="wahl"><span class="wort">Challenges</span></button>
+    <button type="button" class="wahl"><span class="wort">Rangliste</span></button>
+    <button type="button" class="wahl"><span class="wort">Atelier</span></button>
+    <i class="strich"></i>
+  </nav>
+  <div class="unten">
+    <h2 class="titel">Heute</h2>
+    <ul class="heute">
+      <li><p class="zwei"><span>riverqueen und Sora</span> <span class="klein">spielen gerade</span></p><button type="button" class="text-knopf">Zuschauen</button></li>
+      <li><p class="zwei"><span>Kenji und Mina</span> <span class="klein">sind online</span></p><button type="button" class="text-knopf">Einladen</button></li>
+    </ul>
+    <h2 class="titel">Eigener Tisch</h2>
+    <div class="paar">
+      <button type="button" class="knopf">Tisch erstellen</button>
+      <button type="button" class="knopf">Mit Code beitreten</button>
+    </div>
+    <p class="klein">Du schaust erst zu und steigst ein, wann du willst.</p>
+  </div>
+  <div class="fuss"><button type="button" class="knopf haupt">Öffentlicher Runde beitreten</button></div>
+</template>
+
+<template id="create">
+  <header class="kopf">
+    <img class="logo" src="../../public/assets/raster/club-emblem.webp" alt="Poker Club" draggable="false">
+    <button type="button" class="icon-knopf" aria-label="Freunde"><svg class="icon"><use href="#i-freunde"/></svg><i class="punkt"></i></button>
+    <span class="zwei"><b class="stark">5.000</b> <span class="klein">Chips</span></span>
+    <button type="button" class="zwei text-knopf"><span class="stark name">Nora</span> <span class="klein">340 RP</span></button>
+    <button type="button" class="text-knopf leise konto">Konto</button>
+  </header>
+  <nav class="reiter auswahl" aria-label="Lobby">
+    <button type="button" class="wahl" aria-current="page"><span class="wort">Casual</span></button>
+    <button type="button" class="wahl"><span class="wort">Competitive</span></button>
+    <button type="button" class="wahl"><span class="wort">Challenges</span></button>
+    <button type="button" class="wahl"><span class="wort">Rangliste</span></button>
+    <button type="button" class="wahl"><span class="wort">Atelier</span></button>
+    <i class="strich"></i>
+  </nav>
+  <div class="schritt">
+    <button type="button" class="icon-knopf" aria-label="Zurück"><svg class="icon"><use href="#i-zurueck"/></svg></button>
+    <h1 class="titel">Tisch erstellen</h1>
+  </div>
+  <div class="zugang auswahl" role="radiogroup" aria-label="Zugang">
+    <button type="button" class="wahl" role="radio" aria-checked="true"><span class="wort"><span>Privat</span> <span class="klein">Nur mit Link</span></span></button>
+    <button type="button" class="wahl" role="radio" aria-checked="false"><span class="wort"><span>Öffentlich</span> <span class="klein">Offen für alle</span></span></button>
+    <i class="strich"></i>
+  </div>
+  <div class="liste">
+    <div class="reihe"><span class="name">Beginn</span><div class="auswahl" data-wahl="Jetzt|Später" data-an="0" aria-label="Beginn"></div></div>
+    <div class="reihe"><span class="name">Spiel</span><div class="auswahl" data-wahl="Offene Runde|Turnier" data-an="0" aria-label="Spiel"></div></div>
+    <div class="reihe"><span class="name">Blinds</span><div class="auswahl" data-wahl="5/10|10/20|25/50|50/100" data-an="0" data-was="blinds" aria-label="Blinds"></div></div>
+    <div class="reihe"><span class="name">Plätze</span><div class="auswahl" data-wahl="2|4|6|8|9" data-an="2" aria-label="Plätze"></div></div>
+    <div class="reihe">
+      <span class="zwei"><span class="leise">Startstack</span> <span class="klein"><span data-bb>100</span> Big Blinds</span></span>
+      <div class="stufen" role="group" aria-label="Startstack">
+        <button type="button" class="icon-knopf" data-stack="-1" aria-label="Weniger Chips"><svg class="icon"><use href="#i-minus"/></svg></button>
+        <output><b class="stark" data-chips>1.000</b> <span class="klein">Chips</span></output>
+        <button type="button" class="icon-knopf" data-stack="1" aria-label="Mehr Chips"><svg class="icon"><use href="#i-plus"/></svg></button>
+      </div>
+    </div>
+    <div class="reihe"><span class="name">Tisch</span><div class="auswahl" data-wahl="Indigo|Grün|Bordeaux" data-an="0" aria-label="Tisch"></div></div>
+    <button type="button" class="mehr text-knopf" aria-expanded="false">
+      <span class="zwei"><span class="leise">Weitere Optionen</span> <span class="klein"><span data-zeit>25</span> s Bedenkzeit, <span data-passwort>ohne</span> Passwort</span></span>
+      <svg class="icon"><use href="#i-auf"/></svg>
+    </button>
+    <div class="weitere" hidden>
+      <div class="reihe"><span class="zwei"><span class="leise">Bedenkzeit</span> <span class="klein">in Sekunden</span></span><div class="auswahl" data-wahl="15|25|40|60" data-an="1" data-was="zeit" aria-label="Bedenkzeit"></div></div>
+      <div class="reihe"><span class="name">Pausen</span><div class="auswahl" data-wahl="Normal|Kurz" data-an="0" aria-label="Pausen"></div></div>
+      <div class="reihe"><span class="name">Bei All-In</span><div class="auswahl" data-wahl="Einmal|Auch zweimal" data-an="0" aria-label="Bei All-In"></div></div>
+      <label class="reihe"><span class="name">Passwort</span><input class="eingabe" type="text" autocomplete="off" placeholder="Ohne Passwort"></label>
+    </div>
+  </div>
+  <div class="fuss"><button type="button" class="knopf haupt">Tisch eröffnen</button></div>
+</template>
+
+<template id="table">
+  <header class="leiste">
+    <button type="button" class="blinds text-knopf">5 / 10</button>
+    <button type="button" class="icon-knopf einladen" aria-label="Freunde einladen"><svg class="icon"><use href="#i-einladen"/></svg></button>
+    <p class="titel status">Du bist am Zug</p>
+    <button type="button" class="icon-knopf rang" aria-label="Rangliste"><svg class="icon"><use href="#i-rang"/></svg></button>
+    <button type="button" class="icon-knopf menue" aria-label="Menü"><svg class="icon"><use href="#i-menue"/></svg></button>
+  </header>
+  <p class="hand"><b class="stark">Paar</b> <span class="leise">Siebenen</span></p>
+  <button type="button" class="icon-knopf smiley" aria-label="Sticker"><svg class="icon"><use href="#i-sticker"/></svg></button>
+  <div class="betrag">
+    <div class="schnell auswahl">
+      <button type="button" class="knopf" data-betrag="55"><span class="klein">46 % Pot</span><span class="wort">55</span></button>
+      <button type="button" class="knopf" data-betrag="65"><span class="klein">62 % Pot</span><span class="wort">65</span></button>
+      <button type="button" class="knopf" data-betrag="75"><span class="klein">77 % Pot</span><span class="wort">75</span></button>
+      <button type="button" class="knopf" data-betrag="1000"><span class="klein">All-In</span><span class="wort">1.000</span></button>
+      <i class="strich" style="opacity:0"></i>
+    </div>
+    <div class="schieben">
+      <button type="button" class="icon-knopf" data-schritt="-5" aria-label="Weniger"><svg class="icon"><use href="#i-minus"/></svg></button>
+      <div class="regler" role="slider" tabindex="0" aria-label="Einsatzhöhe" aria-valuemin="40" aria-valuemax="1000" aria-valuenow="40">
+        <span class="spur"><i></i></span><span class="griff"><b></b></span>
+      </div>
+      <button type="button" class="icon-knopf" data-schritt="5" aria-label="Mehr"><svg class="icon"><use href="#i-plus"/></svg></button>
+      <output data-summe>40</output>
+      <button type="button" class="icon-knopf schliessen" aria-label="Schließen"><svg class="icon"><use href="#i-zu"/></svg></button>
+    </div>
+  </div>
+  <div class="zuege">
+    <button type="button" class="knopf fold">Fold</button>
+    <button type="button" class="knopf call"><span>Call</span><span class="zahl">25</span></button>
+    <button type="button" class="knopf raise"><span>Raise</span><span class="zahl" data-summe>40</span></button>
+  </div>
+</template>
+
+<template id="summary">
+  <section class="bilanz">
+    <p class="leise">Tisch verlassen, Basalt 10/20</p>
+    <img class="liga" src="buehne/rank-silber.svg" alt="" draggable="false">
+    <p class="punkte"><span class="gross">+18</span> <span class="einheit">RP</span></p>
+    <p class="stand"><span class="titel">Silber</span> <span><b class="stark">358</b> <span class="klein">RP</span></span></p>
+    <div class="balken"><i></i></div>
+    <p class="leise">Noch <b class="stark" style="color:var(--hell)">442</b> RP bis Gold</p>
+    <div class="zahlen">
+      <p class="zwei"><b class="titel">+880</b> <span class="klein">Netto-Chips</span></p>
+      <p class="zwei"><b class="titel">10.880</b> <span class="klein">Deine Chips</span></p>
+      <p class="zwei"><b class="titel">24<span class="leise">/18</span></b> <span class="klein">Pflicht-Hände</span></p>
+    </div>
+  </section>
+  <div class="fuss"><button type="button" class="knopf haupt">Weiter</button></div>
+</template>
+
+<script>
+(() => {
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const zahl = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+  const gewaehlt = '[aria-checked="true"],[aria-current],.ist-an';
+  // iOS zeigt :active erst, wenn die Seite auf Berührungen hört.
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
+  document.addEventListener('screen', ({ detail: { name, screen } }) => {
+    const alle = (s, in_ = screen) => [...in_.querySelectorAll(s)];
+    const eins = (s) => screen.querySelector(s);
+    // Der Bildschirm ist auf das Fenster skaliert, gemessen wird in seinen eigenen px.
+    const mass = () => screen.getBoundingClientRect().width / screen.offsetWidth;
+
+    /** Legt den Strich unter das gewählte Wort. Ohne Wahl blendet er aus. */
+    const strich = (gruppe) => {
+      const bar = gruppe.querySelector('.strich');
+      const wort = gruppe.querySelector(gewaehlt)?.querySelector('.wort');
+      const warWeg = bar.style.opacity === '0';
+      if (!wort || !gruppe.offsetWidth) {
+        bar.style.opacity = wort ? 1 : 0;
+        return;
+      }
+      const w = wort.getBoundingClientRect();
+      const breite = Math.max(16, wort.offsetWidth);
+      const mitte = (w.left + w.width / 2 - gruppe.getBoundingClientRect().left) / mass();
+      // Nach einer Lücke erscheint er am neuen Ort, statt vom alten herüberzugleiten.
+      if (warWeg) bar.style.transition = 'none';
+      bar.style.transform = `translateX(${mitte - breite / 2}px) scaleX(${breite / 100})`;
+      if (warWeg) {
+        void bar.offsetWidth;
+        bar.style.transition = '';
+      }
+      bar.style.opacity = 1;
+    };
+
+    /* Zeilen mit gleich breiten Feldern */
+    for (const g of alle('[data-wahl]')) {
+      g.setAttribute('role', 'radiogroup');
+      g.dataset.wahl.split('|').forEach((t, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'wahl';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(i === Number(g.dataset.an)));
+        b.innerHTML = `<span class="wort">${t}</span>`;
+        g.append(b);
+      });
+      const s = document.createElement('i');
+      s.className = 'strich';
+      g.append(s);
+    }
+
+    const gruppen = alle('.auswahl');
+    const legen = () => {
+      for (const g of gruppen) { g.classList.remove('bereit'); strich(g); }
+      void screen.offsetWidth;
+      for (const g of gruppen) g.classList.add('bereit');
+    };
+    legen();
+    document.fonts.ready.then(legen);
+
+    /* Reiter: das gewählte Wort wächst, die anderen rücken zur Seite */
+    const reiter = eins('.reiter');
+    reiter?.addEventListener('click', (e) => {
+      const neu = e.target.closest('.wahl');
+      if (!neu || neu.hasAttribute('aria-current')) return;
+      const worte = alle('.wort', reiter);
+      const lage = (w) => ({ x: w.getBoundingClientRect().left / mass(), s: parseFloat(getComputedStyle(w).fontSize) });
+      const vorher = worte.map(lage);
+      worte.forEach((w) => w.getAnimations().forEach((a) => a.cancel()));
+      reiter.querySelector('[aria-current]').removeAttribute('aria-current');
+      neu.setAttribute('aria-current', 'page');
+      strich(reiter);
+      if (ruhig) return;
+      const nachher = worte.map(lage);
+      worte.forEach((w, i) => w.animate(
+        [{ transform: `translateX(${vorher[i].x - nachher[i].x}px) scale(${vorher[i].s / nachher[i].s})` }, { transform: 'none' }],
+        { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' },
+      ));
+    });
+
+    if (name === 'create') {
+      const STUFEN = [10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000];
+      let bb = 100, gross = 10;
+      const stack = () => {
+        eins('[data-bb]').textContent = zahl(bb);
+        eins('[data-chips]').textContent = zahl(bb * gross);
+        eins('[data-stack="-1"]').disabled = bb === STUFEN[0];
+        eins('[data-stack="1"]').disabled = bb === STUFEN[STUFEN.length - 1];
+      };
+      screen.addEventListener('click', (e) => {
+        const wahl = e.target.closest('[role="radio"]');
+        const stufe = e.target.closest('[data-stack]');
+        if (wahl) {
+          const g = wahl.parentElement;
+          g.querySelector('[aria-checked="true"]').setAttribute('aria-checked', 'false');
+          wahl.setAttribute('aria-checked', 'true');
+          strich(g);
+          const text = wahl.textContent;
+          if (g.dataset.was === 'blinds') {
+            gross = Number(text.split('/')[1]);
+            const amTisch = eins('.t-blinds');
+            if (amTisch) amTisch.textContent = text.replace('/', ' / ');
+            stack();
+          }
+          if (g.dataset.was === 'zeit') eins('[data-zeit]').textContent = text;
+        }
+        if (stufe) {
+          bb = STUFEN[STUFEN.indexOf(bb) + Number(stufe.dataset.stack)];
+          stack();
+        }
+      });
+      eins('.eingabe').addEventListener('input', (e) => { eins('[data-passwort]').textContent = e.target.value ? 'mit' : 'ohne'; });
+      const mehr = eins('.mehr');
+      const weitere = eins('.weitere');
+      mehr.addEventListener('click', () => {
+        const auf = weitere.hidden;
+        mehr.setAttribute('aria-expanded', String(auf));
+        weitere.classList.toggle('kommt', auf);
+        weitere.hidden = !auf;
+        if (!auf) return;
+        alle('.auswahl', weitere).forEach((g) => { g.classList.remove('bereit'); strich(g); });
+        void weitere.offsetWidth;
+        alle('.auswahl', weitere).forEach((g) => g.classList.add('bereit'));
+        weitere.classList.remove('kommt');
+        const liste = eins('.liste');
+        liste.scrollTo({ top: liste.scrollHeight, behavior: ruhig ? 'auto' : 'smooth' });
+      });
+    }
+
+    if (name === 'table') {
+      const MIN = 40, MAX = 1000;
+      const feld = eins('.betrag');
+      const regler = eins('.regler');
+      const spur = eins('.spur');
+      const schnell = eins('.schnell');
+      let wert = MIN;
+      // Wie in der App: gleiche Wege vervielfachen den Betrag gleich, kleine Beträge haben mehr Platz.
+      const anteil = (v) => Math.log(v / MIN) / Math.log(MAX / MIN);
+      const betragBei = (f) => {
+        if (f <= 0) return MIN;
+        if (f >= 1) return MAX;
+        const roh = MIN * (MAX / MIN) ** f;
+        const raster = roh < 200 ? 5 : roh < 500 ? 10 : 25;
+        return Math.round(roh / raster) * raster;
+      };
+      const setzen = (v) => {
+        wert = Math.max(MIN, Math.min(MAX, v));
+        const f = anteil(wert);
+        eins('.spur i').style.transform = `scaleX(${f})`;
+        eins('.griff').style.transform = `translateX(${f * spur.offsetWidth}px)`;
+        regler.setAttribute('aria-valuenow', wert);
+        eins('[data-schritt="-5"]').disabled = wert === MIN;
+        eins('[data-schritt="5"]').disabled = wert === MAX;
+        alle('[data-summe]').forEach((el) => { el.textContent = zahl(wert); });
+        alle('[data-betrag]').forEach((b) => b.classList.toggle('ist-an', Number(b.dataset.betrag) === wert));
+        strich(schnell);
+      };
+      setzen(MIN);
+
+      let griff = null;
+      const ziehen = (e) => {
+        if (griff === null) return;
+        const r = spur.getBoundingClientRect();
+        setzen(betragBei((e.clientX - griff - r.left) / r.width));
+      };
+      regler.addEventListener('pointerdown', (e) => {
+        const r = spur.getBoundingClientRect();
+        const daneben = e.clientX - (r.left + anteil(wert) * r.width);
+        const amGriff = Math.abs(daneben) <= 22 * mass();
+        griff = amGriff ? daneben : 0;
+        try { regler.setPointerCapture(e.pointerId); } catch { /* Der Finger ist schon wieder weg. */ }
+        if (!amGriff) ziehen(e);
+      });
+      regler.addEventListener('pointermove', ziehen);
+      for (const ende of ['pointerup', 'pointercancel']) regler.addEventListener(ende, () => { griff = null; });
+      regler.addEventListener('keydown', (e) => {
+        const ziel = { ArrowLeft: wert - 5, ArrowDown: wert - 5, ArrowRight: wert + 5, ArrowUp: wert + 5, Home: MIN, End: MAX }[e.key];
+        if (ziel === undefined) return;
+        e.preventDefault();
+        setzen(ziel);
+      });
+
+      alle('[data-schritt]').forEach((b) => b.addEventListener('click', () => setzen(wert + Number(b.dataset.schritt))));
+      alle('[data-betrag]').forEach((b) => b.addEventListener('click', () => setzen(Number(b.dataset.betrag))));
+      eins('.schliessen').addEventListener('click', () => feld.classList.add('ist-zu'));
+      eins('.raise').addEventListener('click', () => feld.classList.remove('ist-zu'));
+    }
+  });
+})();
+</script>
+<script src="buehne/buehne.js"></script>
+<script src="buehne/geruest.js"></script>
+</body>
+</html>

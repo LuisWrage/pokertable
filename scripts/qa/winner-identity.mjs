@@ -19,7 +19,7 @@ try {
       pages.push(page);
       await room.attach(page);
       await page.goto(BASE + '/room/CLUB-QA234');
-      await page.waitForSelector('.kyoto-stage', { timeout: 10000 });
+      await page.waitForSelector('.kyoto-stage:not([data-bare])', { timeout: 10000 });
       await room.seatHero(index, index === 2 ? 'Deep' : 'Short');
       clients[index] = room.pageConnId;
     }

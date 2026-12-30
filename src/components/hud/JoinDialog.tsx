@@ -1,9 +1,10 @@
 import { useId, useRef, useState, type FormEvent } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useIsPresent } from 'framer-motion';
 import { NAME_KEY } from '../../room/roomSession';
 import { deviceStore } from '../../utils/browserStorage';
 import { useDialog } from '../../hooks/useDialog';
 import { fmtInt } from '../../../shared/utils/format';
+import { DIALOG, FADE } from '../../config/motion';
 
 interface Props {
   seatIndex: number;
@@ -20,7 +21,9 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
 
   const formRef = useRef<HTMLFormElement>(null);
   const titleId = useId();
-  useDialog(formRef, true, onCancel);
+  // While it goes, the focus is back already and nothing on it answers any more.
+  const present = useIsPresent();
+  useDialog(formRef, present, onCancel);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -29,7 +32,7 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
   };
 
   return (
-    <div className="hud-modal-scrim" onClick={onCancel}>
+    <motion.div className="hud-modal-scrim" onClick={onCancel} {...FADE} style={{ pointerEvents: present ? undefined : 'none' }}>
       <motion.form
         className="hud-modal"
         ref={formRef}
@@ -38,28 +41,26 @@ export default function JoinDialog({ seatIndex, problem, startingStack, onJoin, 
         aria-labelledby={titleId}
         onSubmit={submit}
         onClick={(e) => e.stopPropagation()}
-        initial={{ opacity: 0, y: 8, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        {...DIALOG}
       >
-        <h2 className="hud-modal-title" id={titleId}>Platz {seatIndex + 1} einnehmen</h2>
+        <h2 className="hud-modal-title" id={titleId}>Platz {seatIndex + 1}</h2>
         <p className="hud-note">
-          Startstack: <span className="tabular-nums">{fmtInt(startingStack)}</span>
+          Startstack: {fmtInt(startingStack)}
         </p>
         <label className="hud-label">
           <span>Dein Name</span>
-          <input className="hud-field" autoFocus autoComplete="nickname" enterKeyHint="go" maxLength={16} value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Lena" />
+          <input className="hud-field" autoFocus autoComplete="nickname" autoCapitalize="words" autoCorrect="off" enterKeyHint="go" aria-invalid={!!problem} maxLength={16} value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Lena" />
         </label>
         {problem && <p className="hud-error" role="alert">{problem} Wähle einen anderen Namen.</p>}
         <div className="hud-btn-row">
-          <button type="submit" className="hud-btn hud-btn--call" disabled={!valid}>
-            Platz nehmen
-          </button>
           <button type="button" className="hud-btn hud-btn--quiet" onClick={onCancel}>
             Abbrechen
           </button>
+          <button type="submit" className="hud-btn hud-btn--call" disabled={!valid}>
+            Platz nehmen
+          </button>
         </div>
       </motion.form>
-    </div>
+    </motion.div>
   );
 }

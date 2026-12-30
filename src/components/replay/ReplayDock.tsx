@@ -9,6 +9,7 @@ import { visitor } from '../../replay/ownHands';
 import type { ReplayPlayer } from '../../replay/useReplay';
 import { askServer } from '../../utils/ownServer';
 import HudIcon from '../hud/HudIcon';
+import GlideMark from '../ui/GlideMark';
 
 interface Props {
   hand: SharedHand;
@@ -86,9 +87,10 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, n
           ))}
         </div>
       ) : (
-        <div className="replay-marks" role="group" aria-label="Springen">
+        <div className="replay-marks rail" role="group" aria-label="Springen">
+          <GlideMark at={player.mark} />
           {player.marks.map((mark) => (
-            <button key={mark} type="button" className={mark === player.mark ? 'is-active' : ''} aria-current={mark === player.mark} data-qa={`replay-${mark}`} onClick={() => player.jump(mark)}>
+            <button key={mark} type="button" className={mark === player.mark ? 'is-active' : ''} aria-current={mark === player.mark} aria-pressed={mark === player.mark} data-qa={`replay-${mark}`} onClick={() => player.jump(mark)}>
               {MARKS[mark]}
             </button>
           ))}
@@ -100,7 +102,7 @@ export default function ReplayDock({ hand, player, decision, choice, onChoose, n
         </button>
         <button type="button" className={`replay-stickers${picks ? ' is-on' : ''}`} aria-expanded={picks} data-qa="replay-stickers" aria-label={total ? `${total} Sticker, eigenen Sticker wählen` : 'Sticker dalassen'} onClick={() => setPicks((v) => !v)}>
           {total === 0 ? <HudIcon name="face" size={24} stroke={1.5} /> : hand.stickers.slice(0, SHOWN).map((s) => <img key={s.id} src={stickerById(s.id)?.src} alt="" draggable={false} />)}
-          {total > 1 && <span className="tabular-nums">{total}</span>}
+          {total > 1 && <span>{total}</span>}
         </button>
         <button type="button" className="kd-btn is-primary" data-qa="replay-play" onClick={onPlay}>Selbst spielen</button>
       </div>

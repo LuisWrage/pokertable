@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Entwurf B: Klare Ebenen</title>
+<style>
+@font-face { font-family: 'DM Sans'; src: url('buehne/dm-sans-latin-opsz-normal.woff2') format('woff2'); font-weight: 100 1000; font-style: normal; font-display: block; }
+
+/* ---------- Werte des Entwurfs. Sie werden bei der Wahl die Tokens. ---------- */
+:root {
+  /* Genau drei deckende Helligkeiten */
+  --raum: #101318;          /* der Raum, und alles, was in das Tablett eingelassen ist (Schienen, Reglerbahn) */
+  --tablett: #242832;       /* die eine große Fläche */
+  --element: #414754;       /* was man anfassen kann, und die gewählte Stelle in einer Schiene */
+  --element-druck: #353A46; /* dasselbe unter dem Finger */
+  --kante: #5B5449;         /* Holzkante des Tabletts, wie der Rand des Tischs, nur oben */
+
+  /* Tinte, warm */
+  --ink: #F4EEE5;
+  --ink-2: #CFC8BA;
+  --ink-3: #B4AFA6;
+  --ink-aus: #858278;
+
+  /* Farbe mit Bedeutung */
+  --weiter: #EDE6D8;        /* nur für „hier geht es weiter“ */
+  --weiter-druck: #D5CCBB;
+  --weiter-ink: #15181E;
+  --freund: #8FD3AE;        /* Freunde */
+  --gewinn: #4CC38A;        /* Gewinn */
+  --silber: #B5BECB;
+  --holz: #D2C2AC;
+  --fold: #9E3F37;   --fold-druck: #83332C;
+  --call: #2F6699;   --call-druck: #265480;
+  --raise: #AF521C;  --raise-druck: #924416;
+
+  /* Ecken, konzentrisch: innen = außen minus Abstand */
+  --ecke-tablett: 24px;
+  --ecke-element: 14px;
+  --ecke-innen: 10px;
+  --ecke-fuss: 20px;        /* die unteren äußeren Ecken an einem runden Bildschirm */
+
+  /* Schriftrollen */
+  --schrift: 'DM Sans', -apple-system, sans-serif;
+  --titel: 28px;
+  --knopf: 17px;
+  --text: 16px;
+  --wahl: 15px;
+  --beiwerk: 13px;
+  --klein: 12px;            /* nur die Pot-Anteile im Raise-Feld */
+  --zahl-gross: 104px;      /* die eine Zahl der Auswertung */
+  --zahl-zug: 34px;         /* die eine Zahl am eigenen Zug */
+  --zahl-filz: 26px;        /* die eine Zahl der Lobby, auf dem Tisch */
+  --zahl: 26px;
+
+  /* Abstände und Höhen */
+  --rand: 16px;
+  --innen: 4px;             /* Schiene zu gewählter Fläche */
+  --zeile: 48px;
+  --schiene: 40px;
+  --haupt: 56px;
+  --aktion: 60px;
+
+  /* Schatten */
+  --schatten-tablett: inset 0 1.5px 0 var(--kante), 0 -12px 32px rgba(4, 6, 10, .5);
+  --schatten-element: 0 1px 2px rgba(4, 6, 10, .45);
+
+  /* Zeiten: gleiten und sich ablegen, ohne Nachschwingen */
+  --kurve: cubic-bezier(.22, 1, .36, 1);
+  --zeit-druck: 90ms;
+  --zeit-gleiten: 220ms;
+  --zeit-tablett: 280ms;
+}
+.screen { --fuss: var(--safe-bottom); }
+@media (prefers-reduced-motion: reduce) {
+  :root { --zeit-druck: 0s; --zeit-gleiten: 0s; --zeit-tablett: 0s; }
+}
+/* Eine benannte Stufe kleiner */
+.screen.is-small {
+  --titel: 24px;
+  --text: 15px;
+  --zahl-gross: 88px;
+  --zahl-zug: 26px;
+  --zahl-filz: 24px;
+  --zahl: 24px;
+  --fuss: 16px;
+  --ecke-fuss: 14px;
+}
+.screen.is-small.screen-table { --fuss: 10px; }
+
+/* ---------- Grund ---------- */
+html, body { height: 100%; margin: 0; background: var(--raum); }
+body { overflow: hidden; }
+.screen, .screen button, .screen input { font-family: var(--schrift); }
+.screen { color: var(--ink); font-size: var(--text); line-height: 1.3; font-optical-sizing: auto; font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; user-select: none; -webkit-user-select: none; }
+.screen *, .screen *::before, .screen *::after { box-sizing: border-box; }
+.screen h1, .screen h2, .screen p { margin: 0; }
+.screen button { appearance: none; -webkit-appearance: none; border: 0; margin: 0; padding: 0; background: none; color: inherit; font-size: inherit; line-height: inherit; font-variant-numeric: inherit; white-space: nowrap; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.screen :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.icon { display: block; width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Der Raum tritt hinter Tisch und Tablett zurück */
+.screen-lobby .boden::after, .screen-create .boden::after, .screen-summary .boden::after { content: ''; position: absolute; inset: 0; background: var(--raum); opacity: .6; }
+.screen-summary .boden::after { opacity: .8; }
+
+/* ---------- Texte auf dem Tisch ---------- */
+.t { font-family: var(--schrift); font-variant-numeric: tabular-nums; }
+.t-name { color: var(--ink); }
+.t-stack { color: var(--ink-2); }
+.t-state { color: var(--ink); }
+.t.is-fold { color: #92959B; }
+.t-bet { padding: 1px 6px; border-radius: 6px; background: var(--raum); color: var(--ink); font-size: 13px !important; }
+.t-pot { color: var(--ink-2); font-size: 15px !important; }
+.t-pot b { font-size: 20px; font-weight: 700; color: var(--ink); }
+.t-blinds { color: var(--ink-2); font-size: var(--zahl-filz) !important; font-weight: 650 !important; letter-spacing: -.01em; }
+.screen-create .t-blinds { font-size: 16px !important; }
+
+/* ---------- Kopf der Lobby ---------- */
+.kopf { position: absolute; top: var(--safe-top); left: var(--rand); right: var(--rand); height: 44px; display: flex; align-items: center; justify-content: space-between; }
+.kopf img { display: block; width: 28px; height: 28px; }
+.kopf button { min-width: 44px; height: 44px; transition: opacity var(--zeit-druck); }
+.kopf button:active { opacity: .55; }
+.kopf .freunde { position: relative; display: grid; place-items: center; color: var(--ink-2); }
+.kopf .freunde i { position: absolute; right: 7px; bottom: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--gewinn); box-shadow: 0 0 0 2px var(--raum); }
+.kopf .name { font-size: 16px; font-weight: 650; }
+.kopf .konto { font-size: 15px; font-weight: 500; color: var(--ink-2); text-align: right; }
+.menge { white-space: nowrap; font-size: 17px; font-weight: 650; }
+.menge small { font-size: var(--beiwerk); font-weight: 450; color: var(--ink-3); }
+.menge.leise { font-size: 15px; font-weight: 550; color: var(--ink-2); }
+
+/* ---------- Schiene: eingelassen, darin gleitet eine massive Fläche ---------- */
+.schiene { position: relative; display: flex; height: var(--schiene); padding: var(--innen); border-radius: var(--ecke-element); background: var(--raum); }
+.schiene > button { position: relative; z-index: 1; flex: 1 1 0; min-width: 0; font-size: var(--wahl); font-weight: 600; color: var(--ink-3); transition: color var(--zeit-gleiten) var(--kurve); }
+.schiene > button::after { content: ''; position: absolute; inset: -8px 0; }
+.schiene > button[aria-checked="true"], .schiene > button[aria-current="page"] { color: var(--ink); }
+.schiene > button > span { display: block; transition: transform var(--zeit-druck) var(--kurve); }
+.schiene > button:active { color: var(--ink); }
+.schiene > button:active > span { transform: scale(.93); }
+.gleiter { position: absolute; z-index: 0; left: 0; top: var(--innen); bottom: var(--innen); width: 0; border-radius: var(--ecke-innen); background: var(--element); box-shadow: var(--schatten-element); transform-origin: 0 50%; pointer-events: none; transition: opacity var(--zeit-gleiten) var(--kurve); }
+
+.reiter { position: absolute; top: calc(var(--safe-top) + 46px); left: var(--rand); right: var(--rand); height: 44px; }
+.reiter > button { flex: 1 1 auto; font-size: var(--beiwerk); letter-spacing: -.01em; }
+.reiter > button::after { inset: -4px 0; }
+
+/* ---------- Das Tablett ---------- */
+.tablett { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 var(--rand) var(--fuss); border-radius: var(--ecke-tablett) var(--ecke-tablett) 0 0; background: var(--tablett); box-shadow: var(--schatten-tablett); }
+.titel { font-size: var(--titel); line-height: 32px; font-weight: 700; letter-spacing: -.02em; }
+.is-small .titel { line-height: 28px; }
+
+.element { border-radius: var(--ecke-element); background: var(--element); color: var(--ink); font-weight: 600; box-shadow: var(--schatten-element); transition: transform var(--zeit-druck) var(--kurve), background-color var(--zeit-druck); }
+.screen button.element { background: var(--element); }
+.screen button.element:active { background: var(--element-druck); transform: scale(.975); }
+.screen button.haupt { display: block; width: 100%; height: var(--haupt); border-radius: var(--ecke-element) var(--ecke-element) var(--ecke-fuss) var(--ecke-fuss); background: var(--weiter); color: var(--weiter-ink); font-size: var(--knopf); font-weight: 700; letter-spacing: -.005em; transition: transform var(--zeit-druck) var(--kurve), background-color var(--zeit-druck); }
+.screen button.haupt:active { background: var(--weiter-druck); transform: scale(.985); }
+
+/* ---------- Lobby ----------
+   393: 18+32+4+48+48+16+22+10+52+16+17+10+56+34 = 383, Oberkante 469, Tisch endet bei 425
+   375: 16+28+4+48   +12+22+ 8+50+14+17+ 8+56+16 = 299, Oberkante 368, Tisch endet bei 340 */
+.start { padding-top: 18px; }
+.heute { margin-top: 4px; }
+.heute div { display: flex; align-items: center; height: var(--zeile); }
+.heute p { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+.screen .heute button { height: var(--zeile); margin-right: -10px; padding: 0 10px; border-radius: var(--ecke-innen); font-weight: 650; color: var(--ink); transition: background-color var(--zeit-druck); }
+.screen .heute button:active { background: var(--raum); }
+.start .unter { margin-top: 16px;font-size: 17px; line-height: 22px; font-weight: 650; }
+.paar { display: flex; gap: 8px; margin-top: 10px; }
+.screen .paar button { flex: 1 1 0; height: 52px; font-size: 16px; }
+.start .satz { margin: 16px 0 10px;font-size: var(--beiwerk); line-height: 17px; color: var(--ink-3); }
+.is-small .start { padding-top: 16px; }
+.is-small .start .unter { margin-top: 12px; }
+.is-small .paar { margin-top: 8px; }
+.is-small.screen .paar button { height: 50px; }
+.is-small .start .satz { margin: 14px 0 8px; }
+.is-small .nur-gross { display: none; }
+
+/* ---------- Tisch erstellen ----------
+   393: Oberkante 296 (Tisch endet 288). 10+44+4+56+8 = 122, Liste 7 x 48 = 336, Fuß 8+56+34 = 98, zusammen 556
+   375: Oberkante 129 (Reiter enden 110). 122 + 336 + 80 = 538 */
+.bauen { top: 296px; padding-top: 10px; display: flex; flex-direction: column; }
+.is-small .bauen { top: 129px; }
+.kopfzeile { display: flex; align-items: center; height: 44px; flex: none; }
+.screen .kopfzeile button { width: 44px; height: 44px; margin-left: -12px; display: grid; place-items: center; border-radius: var(--ecke-element); color: var(--ink-2); transition: background-color var(--zeit-druck); }
+.screen .kopfzeile button:active { background: var(--raum); }
+.wer { height: 56px; margin: 4px 0 8px; flex: none; }
+.wer > button { font-size: 16px; line-height: 20px; }
+.wer > button::after { inset: -4px 0; }
+.wer small { display: block; font-size: var(--beiwerk); line-height: 16px; font-weight: 450; color: var(--ink-3); }
+.wer [aria-checked="true"] small { color: var(--ink-2); }
+.liste { flex: 1 1 auto; min-height: 0; margin: 0 calc(var(--rand) * -1); padding: 0 var(--rand); overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+.liste::-webkit-scrollbar { display: none; }
+.reihe { display: flex; align-items: center; height: var(--zeile); }
+.reihe > .was { flex: none; width: 104px; font-size: var(--text); line-height: 20px; font-weight: 500; color: var(--ink-2); }
+.reihe > .was small { display: block; font-size: var(--beiwerk); line-height: 16px; font-weight: 450; color: var(--ink-3); }
+.reihe > .schiene { flex: 1 1 auto; min-width: 0; }
+.stufen { align-items: center; }
+.screen .stufen > button { flex: none; width: 48px; height: 32px; display: grid; place-items: center; border-radius: var(--ecke-innen); color: var(--ink); }
+.stufen output { flex: 1; text-align: center; white-space: nowrap; font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.stufen output small { font-size: var(--beiwerk); font-weight: 450; letter-spacing: 0; color: var(--ink-3); }
+.screen button:disabled { color: var(--ink-aus); }
+.screen button.element:disabled { background: #2A2E39; box-shadow: none; }
+.screen .unten > button.element { height: 36px; margin: 4px 0; position: relative; }
+.unten > button.element::after { content: ''; position: absolute; inset: -4px 0; }
+.screen button.mehr { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--zeile); font-size: var(--text); font-weight: 500; color: var(--ink-2); text-align: left; transition: opacity var(--zeit-druck); }
+.screen button.mehr:active { opacity: .6; }
+.mehr small { display: block; line-height: 16px; font-size: var(--beiwerk); font-weight: 450; color: var(--ink-3); transition: opacity var(--zeit-gleiten); }
+.mehr .icon { transition: transform var(--zeit-gleiten) var(--kurve); }
+.mehr[aria-expanded="true"] .icon { transform: rotate(180deg); }
+.mehr[aria-expanded="true"] small { opacity: 0; }
+.screen input.feld { flex: 1 1 auto; min-width: 0; height: var(--schiene); padding: 0 14px; border: 0; border-radius: var(--ecke-element); background: var(--raum); color: var(--ink); font-size: 16px; font-weight: 500; user-select: text; -webkit-user-select: text; }
+.screen input.feld::placeholder { color: var(--ink-3); opacity: 1; }
+.fussleiste { position: relative; flex: none; padding-top: 8px; box-shadow: 0 -6px 10px var(--tablett); }
+
+/* ---------- Am Tisch ----------
+   393: Tisch 8 hoch, Hocker endet 641, +6 = 647. Feld 8+46+4+44+9 = 111, Aktionen 758 bis 818, 34 frei
+   375: Tisch 8 hoch, Hocker endet 480, +6 = 486. Feld 111, Aktionen 597 bis 657, 10 frei */
+.raum, .am-hocker { transition: transform var(--zeit-tablett) var(--kurve); }
+.is-raise .raum, .is-raise .am-hocker { transform: translateY(-8px); }
+.hud { position: absolute; top: var(--safe-top); left: 6px; right: 6px; height: 44px; display: flex; align-items: center; }
+.screen .hud button { min-width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink); transition: opacity var(--zeit-druck); }
+.screen .hud button:active, .screen .smiley:active { opacity: .55; }
+.screen .hud .blinds { padding: 0 8px 0 10px; font-size: var(--knopf); font-weight: 650; }
+.hud p { position: absolute; left: 110px; right: 110px; text-align: center; font-size: var(--knopf); font-weight: 700; letter-spacing: -.01em; pointer-events: none; }
+.hud .platz { flex: 1; }
+.am-hocker { position: absolute; inset: 0; pointer-events: none; }
+.am-hocker > * { pointer-events: auto; }
+.hand { position: absolute; right: 232px; top: 610px; font-size: 15px; line-height: 20px; white-space: nowrap; color: var(--ink-2); }
+.hand b { font-weight: 700; color: var(--ink); }
+.screen .smiley { position: absolute; left: 230px; top: 598px; width: 44px; height: 44px; display: grid; place-items: center; color: var(--holz); transition: opacity var(--zeit-druck); }
+.is-small .hand { right: 219px; top: 453px; }
+.is-small.screen .smiley { left: 214px; top: 441px; }
+
+.aktionen { position: absolute; z-index: 2; left: var(--rand); right: var(--rand); bottom: var(--fuss); height: var(--aktion); display: flex; gap: 8px; }
+.screen .aktionen button { flex: 1 1 0; border-radius: var(--ecke-element); color: #FFF; font-size: var(--knopf); line-height: 21px; font-weight: 700; box-shadow: var(--schatten-element); transition: transform var(--zeit-druck) var(--kurve), background-color var(--zeit-druck); }
+.aktionen button b { display: block; font-weight: 600; }
+.screen .aktionen button:first-child { border-bottom-left-radius: var(--ecke-fuss); }
+.screen .aktionen button:last-child { border-bottom-right-radius: var(--ecke-fuss); }
+.screen .aktionen button:active { transform: scale(.97); }
+.screen .aktionen .fold { background: var(--fold); }
+.screen .aktionen .fold:active { background: var(--fold-druck); }
+.screen .aktionen .call { background: var(--call); }
+.screen .aktionen .call:active { background: var(--call-druck); }
+.screen .aktionen .raise { background: var(--raise); }
+.screen .aktionen .raise:active { background: var(--raise-druck); }
+
+.wahl { z-index: 1; height: calc(111px + var(--aktion) + var(--fuss)); padding-top: 8px; transform: translateY(calc(100% + 44px)); visibility: hidden; transition: transform var(--zeit-tablett) var(--kurve), visibility 0s var(--zeit-tablett); }
+.is-raise .wahl { transform: none; visibility: visible; transition: transform var(--zeit-tablett) var(--kurve), visibility 0s; }
+.oben { display: flex; align-items: center; height: 46px; }
+.betrag { flex: none; width: 80px; font-size: var(--zahl-zug); line-height: 46px; font-weight: 700; letter-spacing: -.02em; }
+.is-small .betrag { width: 66px; }
+.pots { flex: 1 1 auto; height: 46px; min-width: 0; }
+.pots > button { font-size: 15px; line-height: 18px; font-weight: 650; color: var(--ink); }
+.pots > button::after { inset: -4px 0; }
+.pots small { display: block; font-size: var(--klein); line-height: 15px; font-weight: 450; letter-spacing: -.02em; color: var(--ink-3); }
+.pots [aria-checked="true"] small { color: var(--ink-2); }
+.screen .zu { flex: none; width: 44px; height: 46px; margin-right: -10px; display: grid; place-items: center; border-radius: var(--ecke-element); color: var(--ink-2); transition: background-color var(--zeit-druck); }
+.screen .zu:active { background: var(--raum); }
+.unten { display: flex; gap: 8px; height: 44px; margin-top: 4px; }
+.screen .unten > button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; }
+/* Der Regler: ein langes Oval wie der Tisch, der Griff ein Hocker mit Holzrand */
+.regler { position: relative; flex: 1 1 auto; height: 44px; touch-action: none; cursor: grab; border-radius: 22px; }
+.bahn { position: absolute; left: 0; right: 0; top: 16px; height: 12px; border-radius: 6px; background: var(--raum); overflow: hidden; }
+.bahn i { position: absolute; inset: 0; border-radius: 6px; background: var(--raise); transform: translateX(-100%); }
+.griff { position: absolute; left: 0; top: 7px; width: 30px; height: 30px; }
+.griff i { display: block; width: 30px; height: 30px; border-radius: 50%; border: 4px solid var(--holz); background: var(--raum); box-shadow: 0 2px 5px rgba(4, 6, 10, .55); transition: transform var(--zeit-druck) var(--kurve); }
+.regler:active .griff i { transform: scale(1.14); }
+.regler.springt .griff, .regler.springt .bahn i { transition: transform var(--zeit-gleiten) var(--kurve); }
+
+/* ---------- Auswertung ----------
+   393: Tablett 20+32+12+12+10+20+28+32+18+28+56+34 = 302, Oberkante 550, darüber 491 frei für 20+20+72+8+104 = 224
+   375: Tablett 16+28+12+12+10+20+20+32+18+20+56+16 = 260, Oberkante 407, darüber 387 frei für 20+16+72+6+88 = 202 */
+.ende { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.ergebnis { flex: 1; padding-top: var(--safe-top); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.ergebnis p { font-size: var(--text); line-height: 20px; color: var(--ink-3); }
+.ergebnis img { display: block; width: 72px; height: 72px; margin: 20px 0 8px; }
+.plus { font-size: var(--zahl-gross); line-height: 1; font-weight: 700; letter-spacing: -.045em; color: var(--gewinn); white-space: nowrap; }
+.plus small { margin-left: 8px; font-size: var(--titel); font-weight: 600; letter-spacing: 0; }
+.is-small .ergebnis img { margin: 16px 0 6px; }
+.ende .tablett { position: relative; flex: none; padding-top: 20px; }
+.liga { display: flex; align-items: baseline; justify-content: space-between; }
+.liga .menge { font-size: 20px; font-weight: 700; }
+.balken { position: relative; height: 12px; margin: 12px 0 10px; border-radius: 6px; background: var(--raum); overflow: hidden; }
+.balken i { position: absolute; inset: 0; border-radius: 6px; background: var(--silber); transform: translateX(-88.4%); }
+.noch { font-size: var(--text); line-height: 20px; color: var(--ink-2); }
+.noch b { font-weight: 650; color: var(--ink); }
+.zahlen { display: flex; justify-content: space-between; margin: 28px 0; }
+.zahlen b { display: block; font-size: var(--zahl); line-height: 32px; font-weight: 700; letter-spacing: -.02em; }
+.zahlen b.gut { color: var(--gewinn); }
+.zahlen b span { color: var(--ink-3); font-weight: 600; }
+.zahlen small { display: block; font-size: var(--beiwerk); line-height: 18px; color: var(--ink-3); }
+.is-small .ende .tablett { padding-top: 16px; }
+.is-small .zahlen { margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-freunde" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.6a6.2 6.2 0 0 1 12.4 0z"/></g><path d="M15.6 4.8a3.6 3.6 0 0 1 0 6.4M18 14.4a6.4 6.4 0 0 1 3.2 5.2"/></symbol>
+  <symbol id="i-einladen" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="9" cy="8" r="3.4"/><path d="M2.8 19.6a6.2 6.2 0 0 1 12.4 0z"/></g><path d="M19 8v6M16 11h6"/></symbol>
+  <symbol id="i-rang" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><rect x="3" y="12" width="5" height="8" rx="1.2"/><rect x="9.5" y="4.5" width="5" height="15.5" rx="1.2"/><rect x="16" y="8.5" width="5" height="11.5" rx="1.2"/></g></symbol>
+  <symbol id="i-menue" viewBox="0 0 24 24"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></symbol>
+  <symbol id="i-gesicht" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 14c1.9 2.6 6.1 2.6 8 0"/><g fill="currentColor" stroke="none"><circle cx="8.9" cy="9.8" r="1.25"/><circle cx="15.1" cy="9.8" r="1.25"/></g></symbol>
+  <symbol id="i-zurueck" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5"/></symbol>
+  <symbol id="i-auf" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></symbol>
+  <symbol id="i-zu" viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></symbol>
+</svg>
+
+<template id="lobby">
+  <header class="kopf">
+    <img src="../../public/assets/raster/club-emblem.webp" alt="Poker Club">
+    <button type="button" class="freunde" aria-label="Freunde"><svg class="icon"><use href="#i-freunde"/></svg><i></i></button>
+    <span class="menge">5.000 <small>Chips</small></span>
+    <button type="button" class="name">Nora</button>
+    <span class="menge leise">340 <small>RP</small></span>
+    <button type="button" class="konto">Konto</button>
+  </header>
+  <nav class="schiene reiter" aria-label="Lobby">
+    <button type="button" aria-current="page"><span>Casual</span></button>
+    <button type="button"><span>Competitive</span></button>
+    <button type="button"><span>Challenges</span></button>
+    <button type="button"><span>Rangliste</span></button>
+    <button type="button"><span>Atelier</span></button>
+  </nav>
+  <section class="tablett start">
+    <h1 class="titel">Heute</h1>
+    <div class="heute">
+      <div><p>riverqueen und Sora spielen gerade</p><button type="button">Zuschauen</button></div>
+      <div class="nur-gross"><p>Kenji und Mina sind online</p><button type="button">Einladen</button></div>
+    </div>
+    <h2 class="unter">Eigener Tisch</h2>
+    <div class="paar">
+      <button type="button" class="element">Tisch erstellen</button>
+      <button type="button" class="element">Mit Code beitreten</button>
+    </div>
+    <p class="satz">Du schaust erst zu und steigst ein, wann du willst.</p>
+    <button type="button" class="haupt">Öffentlicher Runde beitreten</button>
+  </section>
+</template>
+
+<template id="create">
+  <header class="kopf">
+    <img src="../../public/assets/raster/club-emblem.webp" alt="Poker Club">
+    <button type="button" class="freunde" aria-label="Freunde"><svg class="icon"><use href="#i-freunde"/></svg><i></i></button>
+    <span class="menge">5.000 <small>Chips</small></span>
+    <button type="button" class="name">Nora</button>
+    <span class="menge leise">340 <small>RP</small></span>
+    <button type="button" class="konto">Konto</button>
+  </header>
+  <nav class="schiene reiter" aria-label="Lobby">
+    <button type="button" aria-current="page"><span>Casual</span></button>
+    <button type="button"><span>Competitive</span></button>
+    <button type="button"><span>Challenges</span></button>
+    <button type="button"><span>Rangliste</span></button>
+    <button type="button"><span>Atelier</span></button>
+  </nav>
+  <section class="tablett bauen">
+    <div class="kopfzeile">
+      <button type="button" aria-label="Zurück"><svg class="icon"><use href="#i-zurueck"/></svg></button>
+      <h1 class="titel">Tisch erstellen</h1>
+    </div>
+    <div class="schiene wer" role="radiogroup" aria-label="Tisch erstellen">
+      <button type="button" role="radio" aria-checked="true"><span>Privat<small>Nur mit Link</small></span></button>
+      <button type="button" role="radio" aria-checked="false"><span>Öffentlich<small>Offen für alle</small></span></button>
+    </div>
+    <div class="liste">
+      <div class="reihe"><span class="was">Beginn</span>
+        <div class="schiene" role="radiogroup" aria-label="Beginn">
+          <button type="button" role="radio" aria-checked="true"><span>Jetzt</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>Später</span></button>
+        </div></div>
+      <div class="reihe"><span class="was">Spiel</span>
+        <div class="schiene" role="radiogroup" aria-label="Spiel">
+          <button type="button" role="radio" aria-checked="true"><span>Offene Runde</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>Turnier</span></button>
+        </div></div>
+      <div class="reihe"><span class="was">Blinds</span>
+        <div class="schiene" role="radiogroup" aria-label="Blinds" data-was="blinds">
+          <button type="button" role="radio" aria-checked="true"><span>5/10</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>10/20</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>25/50</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>50/100</span></button>
+        </div></div>
+      <div class="reihe"><span class="was">Plätze</span>
+        <div class="schiene" role="radiogroup" aria-label="Plätze">
+          <button type="button" role="radio" aria-checked="false"><span>2</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>4</span></button>
+          <button type="button" role="radio" aria-checked="true"><span>6</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>8</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>9</span></button>
+        </div></div>
+      <div class="reihe"><span class="was">Startstack<small data-stack="bb">100 Big Blinds</small></span>
+        <div class="schiene stufen" role="group" aria-label="Startstack">
+          <button type="button" class="element" data-stack="-1" aria-label="Weniger Chips"><svg class="icon"><use href="#i-minus"/></svg></button>
+          <output><span data-stack="chips">1.000</span> <small>Chips</small></output>
+          <button type="button" class="element" data-stack="1" aria-label="Mehr Chips"><svg class="icon"><use href="#i-plus"/></svg></button>
+        </div></div>
+      <div class="reihe"><span class="was">Tisch</span>
+        <div class="schiene" role="radiogroup" aria-label="Tisch">
+          <button type="button" role="radio" aria-checked="true"><span>Indigo</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>Grün</span></button>
+          <button type="button" role="radio" aria-checked="false"><span>Bordeaux</span></button>
+        </div></div>
+      <button type="button" class="mehr" aria-expanded="false"><span>Weitere Optionen<small>25 s Bedenkzeit, ohne Passwort</small></span><svg class="icon"><use href="#i-auf"/></svg></button>
+      <div class="weitere" hidden>
+        <div class="reihe"><span class="was">Bedenkzeit<small>in Sekunden</small></span>
+          <div class="schiene" role="radiogroup" aria-label="Bedenkzeit" data-was="zeit">
+            <button type="button" role="radio" aria-checked="false"><span>15</span></button>
+            <button type="button" role="radio" aria-checked="true"><span>25</span></button>
+            <button type="button" role="radio" aria-checked="false"><span>40</span></button>
+            <button type="button" role="radio" aria-checked="false"><span>60</span></button>
+          </div></div>
+        <div class="reihe"><span class="was">Pausen</span>
+          <div class="schiene" role="radiogroup" aria-label="Pausen" data-was="pausen">
+            <button type="button" role="radio" aria-checked="true"><span>Normal</span></button>
+            <button type="button" role="radio" aria-checked="false"><span>Kurz</span></button>
+          </div></div>
+        <div class="reihe"><span class="was">Bei All-In</span>
+          <div class="schiene" role="radiogroup" aria-label="Bei All-In">
+            <button type="button" role="radio" aria-checked="true"><span>Einmal</span></button>
+            <button type="button" role="radio" aria-checked="false"><span>Auch zweimal</span></button>
+          </div></div>
+        <div class="reihe"><label class="was" for="passwort">Passwort</label>
+          <input class="feld" id="passwort" type="text" autocomplete="off" maxlength="64" placeholder="Ohne Passwort"></div>
+      </div>
+    </div>
+    <div class="fussleiste"><button type="button" class="haupt">Tisch eröffnen</button></div>
+  </section>
+</template>
+
+<template id="table">
+  <header class="hud">
+    <button type="button" class="blinds">5 / 10</button>
+    <button type="button" aria-label="Freund einladen"><svg class="icon"><use href="#i-einladen"/></svg></button>
+    <p>Du bist am Zug</p>
+    <span class="platz"></span>
+    <button type="button" aria-label="Rangliste"><svg class="icon"><use href="#i-rang"/></svg></button>
+    <button type="button" aria-label="Menü"><svg class="icon"><use href="#i-menue"/></svg></button>
+  </header>
+  <div class="am-hocker">
+    <span class="hand"><b>Paar</b> Siebenen</span>
+    <button type="button" class="smiley" aria-label="Sticker"><svg class="icon" style="width:28px;height:28px"><use href="#i-gesicht"/></svg></button>
+  </div>
+  <section class="tablett wahl" aria-label="Betrag wählen">
+    <div class="oben">
+      <output class="betrag">40</output>
+      <div class="schiene pots" role="radiogroup" aria-label="Schnellwahl">
+        <button type="button" role="radio" aria-checked="false" data-betrag="55"><span><small>46 % Pot</small>55</span></button>
+        <button type="button" role="radio" aria-checked="false" data-betrag="65"><span><small>62 % Pot</small>65</span></button>
+        <button type="button" role="radio" aria-checked="false" data-betrag="75"><span><small>77 % Pot</small>75</span></button>
+        <button type="button" role="radio" aria-checked="false" data-betrag="1000"><span><small>All-In</small>1.000</span></button>
+      </div>
+      <button type="button" class="zu" aria-label="Schließen"><svg class="icon"><use href="#i-zu"/></svg></button>
+    </div>
+    <div class="unten">
+      <button type="button" class="element" data-schritt="-1" aria-label="Weniger"><svg class="icon"><use href="#i-minus"/></svg></button>
+      <div class="regler" role="slider" tabindex="0" aria-label="Betrag" aria-valuemin="40" aria-valuemax="1000" aria-valuenow="40">
+        <div class="bahn"><i></i></div>
+        <div class="griff"><i></i></div>
+      </div>
+      <button type="button" class="element" data-schritt="1" aria-label="Mehr"><svg class="icon"><use href="#i-plus"/></svg></button>
+    </div>
+  </section>
+  <div class="aktionen">
+    <button type="button" class="fold">Fold</button>
+    <button type="button" class="call">Call<b>25</b></button>
+    <button type="button" class="raise">Raise<b>40</b></button>
+  </div>
+</template>
+
+<template id="summary">
+  <div class="ende">
+    <div class="ergebnis">
+      <p>Tisch verlassen, Basalt 10/20</p>
+      <img src="buehne/rank-silber.svg" alt="">
+      <div class="plus">+18<small>RP</small></div>
+    </div>
+    <section class="tablett">
+      <div class="liga"><h1 class="titel">Silber</h1><span class="menge">358 <small>RP</small></span></div>
+      <div class="balken" role="img" aria-label="58 von 500"><i></i></div>
+      <p class="noch">Noch <b>442</b> RP bis Gold</p>
+      <div class="zahlen">
+        <div><b class="gut">+880</b><small>Netto-Chips</small></div>
+        <div><b>10.880</b><small>Deine Chips</small></div>
+        <div><b>24<span>/18</span></b><small>Pflicht-Hände</small></div>
+      </div>
+      <button type="button" class="haupt">Weiter</button>
+    </section>
+  </div>
+</template>
+
+<script>
+/* iOS zeigt :active nur, wenn die Seite auf Berührungen hört. */
+document.addEventListener('touchstart', () => {}, { passive: true });
+
+document.addEventListener('screen', ({ detail: { name, screen } }) => {
+  const $ = (s, el = screen) => el.querySelector(s);
+  const $$ = (s, el = screen) => [...el.querySelectorAll(s)];
+  const ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const zahl = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, '.');
+  if (name === 'table') screen.classList.add('is-raise');
+
+  /* ----- Schienen: die gewählte Fläche gleitet, bewegt wird nur transform ----- */
+  const gewaehlt = (rail) => $('[aria-checked="true"], [aria-current="page"]', rail);
+  function lege(rail, gleiten) {
+    const g = rail.gleiter;
+    const ziel = gewaehlt(rail);
+    if (!ziel) { g.style.opacity = 0; return; }
+    const x = ziel.offsetLeft;
+    const w = ziel.offsetWidth;
+    if (!w) return;
+    const sichtbar = g.style.opacity !== '0' && g.offsetWidth > 0;
+    const jetzt = new DOMMatrix(getComputedStyle(g).transform);
+    const vorher = { x: jetzt.m41, w: g.offsetWidth * jetzt.a };
+    g.getAnimations().forEach((a) => { if (a.id === 'gleiten') a.cancel(); });
+    g.style.opacity = 1;
+    g.style.width = `${w}px`;
+    g.style.transform = `translateX(${x}px)`;
+    if (gleiten && sichtbar && !ruhig) {
+      g.animate(
+        [{ transform: `translateX(${vorher.x}px) scaleX(${vorher.w / w})` }, { transform: `translateX(${x}px) scaleX(1)` }],
+        { id: 'gleiten', duration: 220, easing: 'cubic-bezier(.22, 1, .36, 1)' },
+      );
+    }
+  }
+  function waehle(rail, knopf) {
+    const nav = rail.matches('nav');
+    $$(':scope > button', rail).forEach((b) => {
+      if (!nav) b.setAttribute('aria-checked', String(b === knopf));
+      else if (b === knopf) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    lege(rail, true);
+  }
+  const rails = $$('.schiene:not(.stufen)');
+  rails.forEach((rail) => {
+    rail.gleiter = document.createElement('div');
+    rail.gleiter.className = 'gleiter';
+    rail.prepend(rail.gleiter);
+    lege(rail, false);
+    rail.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      waehle(rail, b);
+      rail.dispatchEvent(new CustomEvent('wahl', { detail: b.textContent.trim() }));
+    });
+  });
+  document.fonts.ready.then(() => rails.forEach((r) => lege(r, false)));
+
+  /* ----- Tisch erstellen ----- */
+  if (name === 'create') {
+    const STUFEN = [10, 20, 30, 50, 75, 100, 150, 200, 300, 500, 1000];
+    let stufe = 5;
+    let bb = 10;
+    const [weniger, mehr] = [$('[data-stack="-1"]'), $('[data-stack="1"]')];
+    const stack = () => {
+      $('[data-stack="bb"]').textContent = `${zahl(STUFEN[stufe])} Big Blinds`;
+      $('[data-stack="chips"]').textContent = zahl(STUFEN[stufe] * bb);
+      weniger.disabled = stufe === 0;
+      mehr.disabled = stufe === STUFEN.length - 1;
+    };
+    weniger.addEventListener('click', () => { stufe -= 1; stack(); });
+    mehr.addEventListener('click', () => { stufe += 1; stack(); });
+    $('[data-was="blinds"]').addEventListener('wahl', ({ detail }) => {
+      bb = Number(detail.split('/')[1]);
+      stack();
+      const filz = $('.t-blinds');
+      if (filz) filz.textContent = detail.replace('/', ' / ');
+    });
+
+    const auf = $('.mehr');
+    const weitere = $('.weitere');
+    const liste = $('.liste');
+    auf.addEventListener('click', () => {
+      weitere.hidden = !weitere.hidden;
+      auf.setAttribute('aria-expanded', String(!weitere.hidden));
+      if (weitere.hidden) return;
+      $$('.schiene', weitere).forEach((r) => lege(r, false));
+      liste.scrollTo({ top: liste.scrollHeight, behavior: ruhig ? 'auto' : 'smooth' });
+    });
+    const kurz = () => {
+      const sekunden = gewaehlt($('[data-was="zeit"]')).textContent.trim();
+      const schnell = gewaehlt($('[data-was="pausen"]')).textContent.trim() === 'Kurz';
+      $('small', auf).textContent = `${sekunden} s${schnell ? ', kurze Pausen' : ' Bedenkzeit'}, ${$('#passwort').value ? 'mit' : 'ohne'} Passwort`;
+    };
+    $('[data-was="zeit"]').addEventListener('wahl', kurz);
+    $('[data-was="pausen"]').addEventListener('wahl', kurz);
+    $('#passwort').addEventListener('input', kurz);
+  }
+
+  /* ----- Am Tisch: Betrag, Regler, Schnellwahl, Schließen ----- */
+  if (name === 'table') {
+    const MIN = 40;
+    const MAX = 1000;
+    let betrag = MIN;
+    const regler = $('.regler');
+    const griff = $('.griff');
+    const fuellung = $('.bahn i');
+    const pots = $('.pots');
+    const [minus, plus] = [$('[data-schritt="-1"]'), $('[data-schritt="1"]')];
+
+    /* Kleine Beträge bekommen mehr Weg, wie heute in betRounding.ts */
+    const anteil = (v) => Math.log(v / MIN) / Math.log(MAX / MIN);
+    const raster = (v) => (v >= 400 ? 20 : v >= 200 ? 10 : 5);
+    const ausAnteil = (f) => {
+      const roh = MIN * (MAX / MIN) ** f;
+      return Math.round(roh / raster(roh)) * raster(roh);
+    };
+    function setze(v, springt) {
+      betrag = Math.max(MIN, Math.min(MAX, v));
+      const breite = regler.offsetWidth;
+      const weg = anteil(betrag) * (breite - 30);
+      regler.classList.toggle('springt', springt);
+      griff.style.transform = `translateX(${weg}px)`;
+      fuellung.style.transform = `translateX(${weg + 15 - breite}px)`;
+      regler.setAttribute('aria-valuenow', betrag);
+      $('.betrag').textContent = zahl(betrag);
+      $('.raise b').textContent = zahl(betrag);
+      minus.disabled = betrag <= MIN;
+      plus.disabled = betrag >= MAX;
+      const treffer = $(`[data-betrag="${betrag}"]`, pots);
+      if (treffer !== gewaehlt(pots)) waehle(pots, treffer);
+    }
+    const schritt = (r) => setze(betrag + r * raster(r < 0 ? betrag - 1 : betrag), true);
+
+    const ziehe = (e) => {
+      const r = regler.getBoundingClientRect();
+      const halb = (15 / regler.offsetWidth) * r.width;
+      const f = (e.clientX - r.left - halb) / (r.width - 2 * halb);
+      setze(ausAnteil(Math.max(0, Math.min(1, f))), e.type === 'pointerdown');
+    };
+    let zieht = false;
+    regler.addEventListener('pointerdown', (e) => { zieht = true; regler.setPointerCapture(e.pointerId); ziehe(e); });
+    regler.addEventListener('pointermove', (e) => { if (zieht) ziehe(e); });
+    ['pointerup', 'pointercancel'].forEach((t) => regler.addEventListener(t, () => { zieht = false; }));
+    regler.addEventListener('keydown', (e) => {
+      const r = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
+      if (r) { e.preventDefault(); schritt(r); }
+    });
+    minus.addEventListener('click', () => schritt(-1));
+    plus.addEventListener('click', () => schritt(1));
+    pots.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (b) setze(Number(b.dataset.betrag), true);
+    });
+    $('.zu').addEventListener('click', () => screen.classList.remove('is-raise'));
+    $('.raise').addEventListener('click', () => screen.classList.add('is-raise'));
+    setze(MIN, false);
+  }
+});
+</script>
+<script src="buehne/buehne.js"></script>
+<script src="buehne/geruest.js"></script>
+</body>
+</html>

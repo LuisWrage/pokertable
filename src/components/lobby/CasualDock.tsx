@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { Component, createRef, useEffect, useRef, useState, type ReactNode } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
+import { DUR } from '../../config/motion';
 import { useLoadout } from '../../cosmetics/loadoutStore';
 import { introRoundFor } from '../../croupier/introRound';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import type { PlannedEvening } from '../../../shared/evening/types';
 import { splitInviteCode } from '../../../shared/utils/tableCodes';
 import { isUnknownTable } from '../../room/ownTable';
@@ -10,6 +12,7 @@ import { eveningPath } from '../../hooks/useRoute';
 import { useSocial } from '../../social/socialStore';
 import { companionsOf, listNames } from '../../social/socialWords';
 import { watchCasual } from '../../room/watchCasual';
+import { feel } from '../../utils/feel';
 import { recordRecentRoom } from '../../utils/recentRooms';
 import { createTable } from './createTable';
 import JoinByCode from './JoinByCode';
@@ -18,6 +21,7 @@ import TableReady from './TableReady';
 import { DEFAULT_SETUP, plannedStart, startOf, tableSkinFor, type TableSetup } from './tableSetup';
 import TableSetupForm from './TableSetupForm';
 import TodayList, { type TodayProps } from './TodayList';
+import { EASING, glidePane } from './trayGlide';
 
 interface Props {
   navigate: (path: string) => void;
@@ -31,6 +35,91 @@ interface Props {
 }
 
 type Step = 'start' | 'create' | 'ready' | 'join';
+
+/** How far into the menu a step lies: the way back plays the way there backwards. */
+const DEPTH: Record<Step, number> = { start: 0, create: 1, join: 1, ready: 2 };
+
+interface Leaving {
+  from: Step;
+  /** A still copy of the step that goes: nothing in it can be pressed, focused, read or found. */
+  ghost: HTMLElement;
+  /** How far its settings were scrolled; a copy starts at the top. */
+  scrolled: number;
+  opacity: string;
+  /** Upper edge of the pane as it stands, also in the middle of a glide. */
+  top: number;
+}
+
+/**
+ * One step gives way to the next: the old one fades out as a copy while the new one comes in, never both readable, and
+ * the pane glides from its old upper edge to the new one (`glidePane`). A class, because the copy has to be taken before
+ * React removes the old step.
+ */
+class StepStage extends Component<{ step: Step; children: ReactNode }> {
+  private content = createRef<HTMLDivElement>();
+
+  getSnapshotBeforeUpdate(before: { step: Step }): Leaving | null {
+    const content = this.content.current;
+    if (before.step === this.props.step || !content) return null;
+    const ghost = content.cloneNode(true) as HTMLElement;
+    for (const node of [ghost, ...ghost.querySelectorAll('[id], [data-qa]')]) {
+      node.removeAttribute('id');
+      node.removeAttribute('data-qa');
+    }
+    ghost.classList.add('lc-step-ghost');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.setAttribute('inert', '');
+    // It keeps its height, although the menu around it may get another one.
+    ghost.style.height = `${content.offsetHeight}px`;
+    const tray = content.closest('.lc-dock-wrap');
+    return {
+      from: before.step,
+      ghost,
+      scrolled: content.querySelector('.lc-set-list')?.scrollTop ?? 0,
+      opacity: getComputedStyle(content).opacity,
+      top: tray?.getBoundingClientRect().top ?? 0,
+    };
+  }
+
+  componentDidUpdate(_props: unknown, _state: unknown, leaving?: Leaving | null) {
+    const content = this.content.current;
+    const stage = content?.parentElement;
+    if (!leaving || !content || !stage) return;
+    const still = prefersReducedMotion();
+    const way = still ? 0 : DEPTH[this.props.step] < DEPTH[leaving.from] ? -8 : 8;
+    const leaveMs = (still ? DUR.still : DUR.leave) * 1000;
+
+    stage.querySelectorAll(':scope > .lc-step-ghost').forEach((old) => old.remove());
+    stage.append(leaving.ghost);
+    const list = leaving.ghost.querySelector('.lc-set-list');
+    if (list) list.scrollTop = leaving.scrolled;
+    // A copy would start its stylesheet movements from the beginning.
+    leaving.ghost.getAnimations({ subtree: true }).forEach((own) => own.cancel());
+    const gone = leaving.ghost.animate(
+      [{ opacity: leaving.opacity, transform: 'translateY(0)' }, { opacity: 0, transform: `translateY(${-way}px)` }],
+      { duration: leaveMs, easing: EASING, fill: 'forwards' },
+    );
+    gone.onfinish = () => leaving.ghost.remove();
+    // The new one waits until the old one is faint.
+    content.animate(
+      [{ opacity: 0, transform: `translateY(${way}px)` }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: (still ? DUR.still : DUR.slow) * 1000, delay: leaveMs / 2, easing: EASING, fill: 'backwards' },
+    );
+
+    const pane = content.closest('.lc-dock-wrap');
+    if (pane) glidePane(pane, leaving.top);
+  }
+
+  render() {
+    return (
+      <div className="lc-steps">
+        <div className="lc-step" key={this.props.step} ref={this.content}>
+          {this.props.children}
+        </div>
+      </div>
+    );
+  }
+}
 
 /**
  * Casual, one task at a time: the start offers the ways to a table, then "Tisch erstellen", the finished table with
@@ -90,10 +179,12 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
       if (asksName) onName(hostName);
       const answer = await planEvening({ code: inviteCode, startMs, seats, sb: stake.smallBlind, bb: stake.bigBlind, stack: stackBB * stake.bigBlind, name: hostName });
       setOpening(false);
+      feel(answer.kind === 'ok' ? 'done' : 'no');
       if (answer.kind === 'ok') return navigate(eveningPath((answer.body as PlannedEvening).id));
       return setPlanError(answer.kind === 'refused' && answer.code === 'FULL' ? 'Du hast schon zehn Abende geplant.' : 'Das hat gerade nicht geklappt. Versuch es gleich noch einmal.');
     }
     setOpening(false);
+    feel('done');
     setCreated(inviteCode);
     // Whoever went back in the meantime stays there: the table waits under "Mit Code beitreten".
     setStep((now) => (now === 'create' ? 'ready' : now));
@@ -113,59 +204,59 @@ export default function CasualDock({ navigate, active, name, onName, onPreview, 
     return true;
   };
 
-  // Whoever leads a party takes it along, to a table of their own as well as into a public round.
+  // Whoever leads a party takes it along, to a table of their own as well as into a public round: said once.
   const { party } = useSocial();
   const companions = party?.leads ? companionsOf(party) : [];
   const along = companions.length > 0 ? `${listNames(companions)} ${companions.length === 1 ? 'kommt' : 'kommen'} mit, sobald du sitzt.` : null;
 
-  if (step === 'start') {
-    return (
-      <section className="lc-dock lc-dock--casual" data-qa="casual-lobby" aria-label="Casual">
-        <div className="lc-paths">
-          {active && <TodayList {...today} navigate={navigate} />}
-          <div className="lc-pane">
-            <h2 className="lc-pane-title">Eigener Tisch</h2>
-            <p className="lc-pane-note">{along ?? 'Privat mit Freunden oder offen für alle.'}</p>
-            <div className="lc-paths-pair">
-              <button type="button" className="lc-ghost" data-qa="casual-create-open" disabled={finding} onClick={() => setStep('create')}>
-                Tisch erstellen
-              </button>
-              <button type="button" className="lc-ghost" data-qa="casual-join-open" disabled={finding} onClick={() => setStep('join')}>
-                Mit Code beitreten
+  return (
+    <section
+      className={`lc-dock lc-dock--casual${step === 'start' ? '' : ' lc-dock--step'}`}
+      data-qa="casual-lobby"
+      data-step={step === 'start' ? undefined : step}
+      aria-label="Casual"
+    >
+      <StepStage step={step}>
+        {step === 'start' && (
+          <div className="lc-paths">
+            {active && <TodayList {...today} navigate={navigate} />}
+            <div className="lc-pane">
+              <h2 className="lc-pane-title">Eigener Tisch</h2>
+              <div className="lc-paths-pair">
+                <button type="button" className="lc-ghost" data-qa="casual-create-open" disabled={finding} onClick={() => setStep('create')}>
+                  Tisch erstellen
+                </button>
+                <button type="button" className="lc-ghost" data-qa="casual-join-open" disabled={finding} onClick={() => setStep('join')}>
+                  Mit Code beitreten
+                </button>
+              </div>
+            </div>
+            <div className="lc-pane">
+              <p className="lc-pane-note">{along ?? 'Du schaust erst zu und steigst ein, wann du willst.'}</p>
+              {watchError && <p className="lc-error" role="alert">{watchError}</p>}
+              <button type="button" className="lc-cta" data-qa="casual-public" disabled={finding} aria-busy={finding} onClick={() => void watch()}>
+                {finding ? 'Tisch wird gesucht …' : 'Öffentlicher Runde beitreten'}
               </button>
             </div>
           </div>
-          <div className="lc-pane">
-            <h2 className="lc-pane-title">Öffentliche Runde</h2>
-            <p className="lc-pane-note">{along ?? 'Erst zuschauen, dann mit 100 BB einsteigen.'}</p>
-            {watchError && <p className="lc-error" role="alert">{watchError}</p>}
-            <button type="button" className="lc-cta" data-qa="casual-public" disabled={finding} onClick={() => void watch()}>
-              {finding ? 'Tisch wird gesucht …' : 'Öffentlicher Runde beitreten'}
-            </button>
-          </div>
-        </div>
-      </section>
-    );
-  }
-
-  return (
-    <section className="lc-dock lc-dock--casual lc-dock--step" data-qa="casual-lobby" data-step={step} aria-label="Casual">
-      {step === 'create' && (
-        <TableSetupForm
-          setup={setup}
-          tableSkin={tableSkin}
-          opening={opening}
-          hostName={hostName}
-          asksName={asksName}
-          onHostName={setTypedName}
-          problem={planError}
-          onChange={(patch) => setSetup((s) => ({ ...s, ...patch }))}
-          onBack={() => setStep('start')}
-          onCreate={() => void create()}
-        />
-      )}
-      {step === 'ready' && <TableReady code={created} setup={setup} onBack={() => setStep('create')} onEnter={() => navigate(`/room/${created}`)} />}
-      {step === 'join' && <JoinByCode onBack={() => setStep('start')} onJoin={join} />}
+        )}
+        {step === 'create' && (
+          <TableSetupForm
+            setup={setup}
+            tableSkin={tableSkin}
+            opening={opening}
+            hostName={hostName}
+            asksName={asksName}
+            onHostName={setTypedName}
+            problem={planError}
+            onChange={(patch) => setSetup((s) => ({ ...s, ...patch }))}
+            onBack={() => setStep('start')}
+            onCreate={() => void create()}
+          />
+        )}
+        {step === 'ready' && <TableReady code={created} setup={setup} onBack={() => setStep('create')} onEnter={() => navigate(`/room/${created}`)} />}
+        {step === 'join' && <JoinByCode onBack={() => setStep('start')} onJoin={join} />}
+      </StepStage>
     </section>
   );
 }

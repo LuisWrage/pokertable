@@ -1,11 +1,15 @@
 /* Konto: signing in, name, deleting. */
 
 /* ============================================================================ Konto (account) reading view */
-/* Same law as Rangliste / Shop: type and 1px hairlines in front of the dimmed room, no card, no box. */
+/* Words stand free in front of the dimmed room. What is operated shares one plate sunk into it. */
 /* The left edge of the other pages, lines as long as one can read. */
-.lc-account > * { max-width: 620px; }
-.lc-account-line { margin: 0 0 20px; font-size: var(--text-14); line-height: 1.45; color: var(--washi-ivory); }
-.lc-account-actions { display: flex; flex-wrap: wrap; gap: 12px; padding: 4px 0 24px; }
+/* A little wider than its words on both sides, so no focus ring is cut. */
+.lc-account { width: calc(min(var(--read-w, 820px), 100%) + 12px); padding-inline: var(--space-3); }
+.lc-account > * { flex: none; max-width: 620px; }
+.lc-account .lc-sheet-title { text-wrap: balance; }
+.lc-account .lc-sheet-sub { text-wrap: pretty; }
+.lc-account-line { margin: 0 0 var(--space-9); font-size: var(--text-body); line-height: 1.45; color: var(--washi-ivory); }
+.lc-account-actions { display: flex; flex-wrap: wrap; gap: var(--space-6); padding: var(--space-2) 0 var(--space-10); }
 /* Provider buttons wear the provider's own colours (Google white with the four-colour G, Discord blurple), not the washi
    CTA: players recognise them at a glance. Same size for both, so neither login stands out. */
 .lc-signin {
@@ -13,91 +17,135 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: var(--space-6);
   width: 240px;
-  height: 46px;
-  padding: 0 16px;
+  height: var(--size-row);
+  padding: 0 var(--space-8);
   border: 1px solid transparent;
-  border-radius: var(--radius-tag);
+  border-radius: var(--radius-round);
+  box-shadow: var(--shadow-glass-key);
   font-family: var(--font-ui);
-  font-size: var(--text-15);
-  font-weight: 600;
+  font-size: var(--text-lead);
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color var(--dur-fast) ease, transform var(--dur-press) ease;
+  touch-action: manipulation;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
 .lc-signin.is-google { background: var(--white); border-color: #747775; color: #1F1F1F; }
-.lc-signin.is-google:hover { background: #F2F2F2; }
 .lc-signin.is-apple { background: var(--white); color: #000000; }
-.lc-signin.is-apple:hover { background: #F2F2F2; }
 .lc-signin.is-discord { background: #5865F2; color: var(--white); }
-.lc-signin.is-discord:hover { background: #4752C4; }
-.lc-signin:active { transform: translateY(1px); }
-.lc-signin:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: 3px; }
+@media (hover: hover) {
+  .lc-signin.is-google:hover { background: #F2F2F2; }
+  .lc-signin.is-apple:hover { background: #F2F2F2; }
+  .lc-signin.is-discord:hover { background: #4752C4; }
+}
+.lc-signin.is-google:active { background: #E6E6E6; }
+.lc-signin.is-apple:active { background: #E6E6E6; }
+.lc-signin.is-discord:active { background: #3C45A5; }
+.lc-signin:active { transform: scale(0.975); }
 .lc-signin-mark { flex: none; width: 20px; height: 20px; }
-.lc-account-fine { margin: 0; padding-top: 16px; border-top: 1px solid var(--ivory-11); font-size: var(--text-12); line-height: 1.45; color: var(--ink-muted); }
-.lc-account-fine.is-plain { border-top: 0; }
-.lc-account-privacy { color: var(--ink-mid); text-underline-offset: 3px; }
-.lc-account-rows { display: flex; flex-direction: column; border-top: 1px solid var(--ivory-11); }
-.lc-account-row {
+.lc-account-fine { margin: 0; text-wrap: pretty; font-size: var(--text-small); line-height: 1.45; color: var(--washi-quiet); }
+/* A quiet deed on a line of its own, 44px to hit; its words stand at the edge of the text. */
+.lc-account-privacy {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 64px;
-  border-bottom: 1px solid var(--lc-hair-soft);
-  color: var(--ink-mid);
-  font-size: var(--text-14);
+  width: fit-content;
+  min-height: 44px;
+  margin-left: calc(-1 * var(--space-6));
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-round);
+  color: var(--washi-bright);
+  font-size: var(--text-note);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-account-confirm { display: inline-flex; gap: 10px; }
-.lc-ghost.is-danger { border-color: color-mix(in srgb, var(--signal-loss) 55%, transparent); color: var(--signal-loss-soft); }
-.lc-ghost.is-danger:hover { border-color: var(--signal-loss); }
-.lc-ghost:disabled { opacity: 0.5; cursor: default; }
+@media (hover: hover) {
+  .lc-account-privacy:hover { background: var(--glass-key-off); }
+}
+.lc-account-privacy:active { background: var(--glass-key-press); transform: scale(0.97); }
+.lc-account-privacy:focus-visible { outline-offset: -2px; }
+
+/* One plate for the lines of one topic. */
+.lc-account-rows,
+.lc-account-switches { border-radius: var(--radius-panel); background: var(--glass-well); }
+.lc-account-rows { display: flex; flex-direction: column; }
+.lc-account-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  min-height: 60px;
+  padding: var(--space-4) var(--space-8);
+  color: var(--washi-bright);
+  font-size: var(--text-body);
+}
+.lc-account-row + .lc-account-row { border-top: 1px solid var(--line); }
+/* The deed of a line is a capsule, what answers a finger reaches over its edge. */
+.lc-account-row .lc-ghost { position: relative; min-width: 112px; height: 36px; padding: 0 var(--space-7); font-size: var(--text-note); }
+.lc-account-row .lc-ghost::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0; }
+.lc-account-confirm { display: inline-flex; gap: var(--space-4); margin-left: auto; }
+.lc-ghost.is-danger { background-color: var(--accent-vermilion); background-image: var(--glass-sheen); color: var(--white); }
+@media (hover: hover) {
+  .lc-ghost.is-danger:hover:not(:disabled) { background-color: var(--accent-vermilion-hover); background-image: var(--glass-sheen); }
+}
+.lc-ghost.is-danger:active:not(:disabled) { background-color: color-mix(in srgb, var(--accent-vermilion) 80%, var(--shade)); }
+.lc-ghost.is-danger:disabled { opacity: 0.55; }
 /* The account word beside the name: plain small type, no pill. */
 .lc-account-link {
-  margin-left: 6px;
-  padding: 1px 0;
+  margin-left: calc(var(--group-gap) - var(--pair-gap));
+  padding: var(--space-1) 0;
   background: none;
   border: 0;
   border-radius: 0;
-  color: var(--ink-secondary);
+  color: var(--washi-quiet);
   font-family: var(--font-ui);
-  font-size: var(--text-13);
-  font-weight: 500;
+  font-size: var(--text-note);
+  font-weight: var(--weight-text);
   white-space: nowrap;
   cursor: pointer;
-  text-decoration: underline 1px transparent;
-  text-underline-offset: 5px;
-  transition: color var(--dur-fast) ease, text-decoration-color var(--dur-base) ease;
+  transition: color var(--dur-fast) ease;
 }
-.lc-account-link:hover, .lc-account-link.is-active { color: var(--washi-bright); text-decoration-color: var(--ivory-36); }
+@media (hover: hover) {
+  .lc-top .lc-account-link:hover { color: var(--washi-bright); }
+}
+.lc-top .lc-account-link.is-active { color: var(--washi-bright); }
+/* While the account is open its word lies on a quiet plate. The margin takes back the air of the plate, so nothing in
+   the line moves. */
+.lc-account-word { --air: var(--space-4); margin: 0 calc(-1 * var(--air)); padding: var(--space-2) var(--air); border-radius: var(--radius-round); }
+@media (max-width: 599px) {
+  .lc-account-word { --air: var(--space-2); }
+}
+.lc-account-link.is-active .lc-account-word { background: var(--glass-chosen); }
 @media (max-width: 900px) {
-  .lc-account-row { flex-wrap: wrap; padding: 10px 0; }
-  .lc-account-row .lc-ghost { min-width: 120px; min-height: 44px; }
-  .lc-account-link { min-width: 44px; min-height: 44px; text-align: right; }
+  /* The distance to the numbers belongs to its 44px target. */
+  .lc-account-link { min-width: 44px; min-height: 44px; margin-left: 0; padding-left: var(--group-gap); text-align: right; }
 }
 @media (max-width: 599px) {
-  .lc-signin { width: 100%; height: 48px; }
+  .lc-signin { width: 100%; }
   /* The account word needs the wordmark's room: the emblem alone stands for the club, the numbers stay clear. */
   .lc-top:has(.lc-account-link) :is(.lc-brand-name, .lc-identity-rank) { display: none; }
 }
-@media (max-width: 400px) {
-  .lc-top { column-gap: 4px; }
-  .lc-top:has(.lc-account-link) .lc-status { gap: 8px; }
-  .lc-top:has(.lc-account-link) .lc-identity { gap: 4px; }
+@media (max-width: 430px) {
+  .lc-top { column-gap: var(--space-2); }
+  .lc-top:has(.lc-account-link) .lc-status { --pair-gap: 5px; --group-gap: 12px; }
 }
 @media (max-width: 374px) {
   .lc-top:has(.lc-account-link) .lc-brand { display: none; }
-  /* First in the line now: its target reaches past the edge the picture stands at. */
-  .lc-friends { margin-left: -8px; }
+  /* First in the line now: the picture stands at the edge, its target reaches towards the numbers. */
+  .lc-friends { justify-content: flex-start; margin-right: 0; padding-right: 0; }
   /* What finds no room leaves as a whole: a number never stands here without its unit. */
   .lc-identity-rp { display: none; }
   .lc-top:has(.lc-account-link) .lc-status { grid-column: 1 / -1; justify-content: space-between; }
 }
 
 /* Notifications of this device: one line per kind. */
-.lc-account-push { padding: 16px 0 24px; }
-.lc-account-push h3 { margin: 0 0 4px; font-size: var(--text-15); font-weight: 600; color: var(--washi-bright); }
-.lc-account-push p { margin: 0 0 8px; font-size: var(--text-13); line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
-.lc-account-push .kyoto-switch-row { min-height: 60px; padding: 8px 0; border-width: 1px 0 0; border-color: var(--lc-hair-soft); border-radius: 0; background: none; }
+.lc-account-push { padding: var(--space-4) 0 var(--space-9); }
+.lc-account-push h3 { margin: 0 0 var(--space-2); font-size: var(--text-field); font-weight: var(--weight-title); color: var(--washi-bright); }
+.lc-account-push p { margin: 0 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--washi-soft); text-wrap: pretty; }
+.lc-account-switches { overflow: hidden; }
+.lc-account-switches .kyoto-switch-row { min-height: 60px; padding: var(--space-4) var(--space-8); border: 0; border-radius: 0; background: none; }
+.lc-account-switches .kyoto-switch-row + .kyoto-switch-row { border-top: 1px solid var(--line); }

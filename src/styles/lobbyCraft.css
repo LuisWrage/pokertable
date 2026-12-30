@@ -1,15 +1,6 @@
 /*
- * Fullscreen game lobby and post-match screen ("the room is the interface").
- *
- * Laws of the lobby files (luis, 2026-12-16):
- *   - Zero cards and zero bars: nothing sits in a box. The HUD floats on the room's own shadow (top and bottom
- *     vignette); structure comes from type, spacing and single 1px hairlines.
- *   - No blurred radial-gradient spot behind an icon or emblem. No full-width action button on desktop.
- *   - A number and its unit never share one monospace string: `.lc-qty` = mono number + smaller DM Sans unit.
- *   - No radius above 4px on any panel, bar, sheet or button (0-3px). Circles are real objects only (chips, stools).
- *   - No slate gradient, no generated noise. Deep basalt black, soft melts into the
- *     room behind it, hairlines in rgba(236, 228, 214, 0.10).
- *   - DM Sans Variable for every word, IBM Plex Mono + tabular-nums for every number. Sentence case, no blur.
+ * Fullscreen game lobby and post-match screen ("the room is the interface"): the room, the table in it and the way from
+ * here to a table. What the lobby looks like: .claude/rules/kyoto-visual-lock.md.
  */
 
 @property --tint {
@@ -42,6 +33,8 @@
 }
 
 .lc-lobby {
+  /* How tall a scale and the number on its line are (lobbyPhone.css makes both a target for the finger). */
+  --scale-h: 28px;
   position: fixed;
   inset: 0;
   width: 100vw;
@@ -52,21 +45,20 @@
 }
 .lc-lobby [hidden] { display: none !important; }
 .lc-lobby button { font-family: var(--font-ui); }
-.lc-lobby button:focus-visible,
-.lc-result button:focus-visible,
-.lc-scale-track:focus-visible { outline: 1px solid var(--lc-line); outline-offset: 3px; }
 
-.lc-num {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0;
-}
+.lc-num { letter-spacing: 0; }
+/* While a number counts, its end value holds the place unseen and the count runs over it (CountUp.tsx). */
+.lc-count { position: relative; }
+.lc-count-end { opacity: 0; }
+.lc-count-now { position: absolute; top: 0; right: 0; white-space: nowrap; }
+/* Codes of rooms are read letter by letter. */
+.lc-num.is-code { font-family: var(--font-mono); }
 .lc-num.is-pos { color: var(--signal-win); }
 .lc-num.is-neg { color: var(--signal-loss); }
-/* Number + unit: mono figure, then the unit as its own smaller DM Sans word. Never one monospace string. */
+/* Number and unit: the unit is a smaller word of its own, never one string with the number. */
 s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of its parent on its own */
-.lc-qty { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-.lc-qty-unit { font-family: var(--font-ui); font-size: 0.82em; font-weight: 500; letter-spacing: 0; }
+.lc-qty { display: inline-flex; align-items: baseline; gap: var(--space-2); white-space: nowrap; }
+.lc-qty-unit { font-family: var(--font-ui); font-size: 0.82em; font-weight: var(--weight-text); letter-spacing: 0; }
 .lc-visually-hidden {
   position: absolute;
   width: 1px;
@@ -77,38 +69,35 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 }
 
 /* ============================================================================ stage: the lit room */
+/* Where the table stands (--table-w, --table-y) is set for each of the three areas below. */
 .lc-stage {
-  /* The HUD floats over the room, so the table only has to keep its felt clear of it: the lower stools may dip
-     into the shadow under the dock. */
-  --dock-clear: calc(var(--dock-h) * 0.8);
-  --table-w: min(80vw, calc((var(--app-h) - var(--top-h) - var(--dock-clear) - 20px) / 0.64));
-  --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-clear)) / 2 - 6px);
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
-  transition: --tint 320ms ease;
+  transition: --tint var(--dur-card) var(--lc-ease);
 }
 .lc-room {
   position: absolute;
   inset: 0;
-  transform-origin: 50% 46%;
-  transition: filter 460ms ease, transform 460ms var(--lc-ease);
+  transition: filter var(--dur-lift) var(--lc-ease);
 }
-.lc-stage.is-dimmed .lc-room { filter: brightness(0.28); transform: scale(0.985); }
-/* Behind Rangliste / Shop / the post-match screen the bright pieces on the felt leave, so no white card shines
-   through a line of type. The room itself stays. */
-.lc-signet,
-.lc-felt-cards,
-.lc-felt-chips { transition: opacity 320ms ease; }
-.lc-stage.is-dimmed .lc-signet,
-.lc-stage.is-dimmed .lc-felt-cards,
-.lc-stage.is-dimmed .lc-felt-chips { opacity: 0; }
+.lc-stage.is-dimmed .lc-room { filter: brightness(0.46); }
+/* The picture is laid on the window, as under a table: on the way there the stone does not move. */
 .lc-floor {
   position: absolute;
-  inset: -3%;
+  inset: 0;
   background: var(--surface-sheet) url('/assets/raster/floor-stone.webp') center / cover;
 }
+/* The room rests under one even dark, so that the table shines. A dimmed room is darkened as a whole instead. */
+.lc-shade {
+  position: absolute;
+  inset: 0;
+  background: var(--well);
+  opacity: 0.45;
+  transition: opacity var(--dur-card) var(--lc-ease);
+}
+.lc-stage.is-dimmed .lc-shade { opacity: 0; }
 .lc-plane {
   position: absolute;
   inset: 0;
@@ -124,7 +113,6 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   aspect-ratio: 1920 / 924;
   translate: -50% -50%;
   container-type: inline-size;
-  transition: top 460ms var(--lc-ease), width 460ms var(--lc-ease);
 }
 .lc-table-img {
   position: absolute;
@@ -135,42 +123,37 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   filter: drop-shadow(0 28px 46px rgba(0, 0, 0, 0.77)) drop-shadow(0 6px 12px rgba(0, 0, 0, 0.55));
 }
 
+/* --x, --y: the centre in percent of the table box; a stool is a tenth of its width. Written as a share of the stool
+   itself, a stool only moves when its place at the table changes, not when the table changes its size. */
 .lc-stool {
   position: absolute;
+  left: 0;
+  top: 0;
   width: 10cqw;
   aspect-ratio: 1;
-  translate: -50% -50%;
+  translate: calc(var(--x) * 10% - 50%) calc(var(--y) * 4.8125% - 50%);
   filter: drop-shadow(0 1.2cqw 1.4cqw rgba(0, 0, 0, 0.6));
-  transition: left 460ms var(--lc-ease), top 460ms var(--lc-ease), opacity var(--dur-card) ease;
+  transition: translate var(--dur-lift) var(--lc-ease), opacity var(--dur-card) ease;
 }
 .lc-stool.is-away { opacity: 0; }
 
-/* Woven into the linen: tier name and blinds, no box, barely there. */
-.lc-signet {
+/* The blinds, where the pot stands during a game: the one large number of the lobby. */
+.lc-felt-blinds {
   position: absolute;
   left: 50%;
-  top: 37%;
+  top: 42%;
   translate: -50% -50%;
-  display: grid;
-  place-items: center;
-  opacity: 0.14;
-  white-space: nowrap;
-}
-.lc-signet-text {
-  grid-area: 1 / 1;
-  font-size: 4.6cqw;
-  font-weight: 700;
+  font-size: max(12px, min(7.9cqw, var(--text-figure-l)));
+  font-weight: var(--weight-title);
+  letter-spacing: var(--track-title);
   line-height: 1;
-  letter-spacing: -0.03em;
-  color: color-mix(in srgb, var(--tint) 30%, var(--ink-soft));
-  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.55);
-  animation: lc-signet-in 320ms ease-out;
+  white-space: nowrap;
+  color: var(--washi-soft);
+  animation: lc-blinds-in var(--dur-card) var(--lc-ease);
 }
-@keyframes lc-signet-in {
+@keyframes lc-blinds-in {
   from { opacity: 0; }
 }
-.lc-signet-text .lc-num { font-weight: 600; letter-spacing: -0.04em; }
-.lc-signet-dot { opacity: 0.7; }
 
 /* Two washi cards in front of the player's place. */
 .lc-felt-cards { position: absolute; left: 44%; top: 69%; width: 0; height: 0; }
@@ -182,7 +165,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   aspect-ratio: 140 / 196;
   translate: -50% -50%;
   perspective: 70cqw;
-  transition: transform 480ms var(--lc-ease);
+  transition: transform var(--dur-lift) var(--lc-ease);
 }
 .lc-stage.is-casual .lc-card--a { transform: translate(-2.7cqw, 0) rotate(-10deg); }
 .lc-stage.is-casual .lc-card--b { transform: translate(2.3cqw, 0.5cqw) rotate(7deg); }
@@ -194,7 +177,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   position: absolute;
   inset: 0;
   transform-style: preserve-3d;
-  transition: transform 520ms var(--lc-ease);
+  transition: transform var(--dur-lift) var(--lc-ease);
 }
 .lc-stage.is-locked .lc-card-flip { transform: rotateY(180deg); }
 .lc-card-face,
@@ -259,27 +242,23 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
     0 calc(2.9 * var(--s)) 0 var(--edge-shadow),
     0 calc(3 * var(--s)) calc(4 * var(--s)) rgba(0, 0, 0, 0.45);
 }
-.lc-felt-chips .kyoto-chip-disc { animation: kyoto-chip-in 180ms ease-out; }
+.lc-felt-chips .kyoto-chip-disc { animation: kyoto-chip-in var(--dur-base) var(--lc-ease); }
 @keyframes kyoto-chip-in { from { opacity: 0; } }
 .lc-felt-chips .kyoto-chip-disc img,
 .lc-exhibit-chips .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
-/* Overhead lamp with a breath of the tier colour, then the room falls off to the edges. */
+/* Overhead lamp with a breath of the tier colour: it hangs over the table and goes where the table goes. */
 .lc-light {
   position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 46% 40% at 50% var(--table-y), color-mix(in srgb, var(--tint) 11%, transparent) 0%, transparent 100%),
-    radial-gradient(ellipse 78% 74% at 50% var(--table-y), transparent 42%, color-mix(in srgb, var(--vignette) 50%, transparent) 72%, color-mix(in srgb, var(--shade) 86%, transparent) 100%);
+  inset: -60% -14%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 11%, transparent), transparent);
 }
-/* Overhead vignette: the room falls into shadow towards the upper and lower edge, and the HUD floats on exactly
-   that shadow. No bar, no edge, no line anywhere. */
+/* The floor runs on behind the glass of the menu, a little brighter than elsewhere, so that the glass has something to
+   show; only the head of the lobby lies in shadow. */
 .lc-melt {
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, color-mix(in srgb, var(--vignette) 90%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 120px)),
-    linear-gradient(0deg, color-mix(in srgb, var(--vignette) 97%, transparent) 0, color-mix(in srgb, var(--vignette) 90%, transparent) calc(var(--dock-h) * 0.5), color-mix(in srgb, var(--vignette) 50%, transparent) var(--dock-h), transparent calc(var(--dock-h) + 150px));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--vignette) 86%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 100px));
 }
 
 /* Rangliste / Shop: no dock in front, so the room only falls off softly towards the lower edge. */
@@ -287,21 +266,78 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   background:
     linear-gradient(180deg, color-mix(in srgb, var(--vignette) 90%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 120px)),
     linear-gradient(0deg, color-mix(in srgb, var(--vignette) 72%, transparent) 0, transparent 160px),
-    linear-gradient(color-mix(in srgb, var(--vignette) 40%, transparent), color-mix(in srgb, var(--vignette) 40%, transparent));
+    linear-gradient(color-mix(in srgb, var(--vignette) 25%, transparent), color-mix(in srgb, var(--vignette) 25%, transparent));
 }
 
+/* The whole table with every stool stands free between the top line and the pane at the foot. With its stools it is
+   0.63 of its width tall; 16px of floor stay above and below. */
 @media (max-width: 767px) and (orientation: portrait) {
-  /* Phone: the whole table with every stool stands in the room that is left above the menu. Nothing runs off the
-     sides (the stools reach 7 % beyond the wood on each side, 10 % above and below). */
   .lc-stage {
-    --dock-clear: var(--dock-h);
-    --table-w: min(84vw, calc((var(--app-h) - var(--top-h) - var(--dock-h) - 28px) * 1.66));
+    --table-w: min(84vw, calc((var(--app-h) - var(--top-h) - var(--dock-h) - 32px) / 0.63));
     --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-h)) / 2);
   }
   .lc-table { --s: 0.135cqw; }
-  .lc-signet-text { font-size: 4.4cqw; }
 }
-/* No room for the picture: it steps out, the lit floor stays. */
-.lc-stage.is-cramped .lc-plane { opacity: 0; }
-/* Rangliste and Shop in front: the table falls back to a faint outline, so rows and numbers read first. */
-.lc-stage.is-dimmed .lc-plane { opacity: 0.3; }
+/* Wide: the pane floats, so the air under it (--pane-bottom, lobbyMenu.css) belongs to the foot as well. */
+@media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
+  .lc-stage {
+    --table-w: min(80vw, calc((var(--app-h) - var(--top-h) - var(--dock-h) - var(--pane-bottom) - 32px) / 0.63));
+    --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-h) - var(--pane-bottom)) / 2);
+  }
+}
+/* A phone low on its side: no pane, the menu lies on the room, which falls into shadow under it. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .lc-stage {
+    --dock-clear: var(--dock-h);
+    --table-w: min(80vw, calc((var(--app-h) - var(--top-h) - var(--dock-clear) - 20px) / 0.64));
+    --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-clear)) / 2 - 6px);
+  }
+  .lc-shade { opacity: 0.6; }
+  .lc-melt {
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--vignette) 90%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 120px)),
+      linear-gradient(0deg, color-mix(in srgb, var(--vignette) 97%, transparent) 0, color-mix(in srgb, var(--vignette) 90%, transparent) calc(var(--dock-h) * 0.5), color-mix(in srgb, var(--vignette) 50%, transparent) var(--dock-h), transparent calc(var(--dock-h) + 150px));
+  }
+}
+/* No room for the picture, or a page of lines is read in front of the room: the table steps out, the floor stays. */
+.lc-stage:is(.is-cramped, .is-dimmed) .lc-plane { opacity: 0; }
+
+/* ============================================================================ from the lobby to a table
+   components/hud/TableArrival.tsx: a picture of the lobby that was left lies above the room, its table goes to the
+   place of the room's table and turns with it. */
+.table-arrival {
+  position: fixed;
+  inset: 0;
+  z-index: var(--layer-popover);
+  overflow: hidden;
+  pointer-events: none;
+}
+.table-arrival .lc-lobby { background: none; }
+/* The room waits unseen under the picture, already usable, and comes when the table has arrived. */
+.table-arrival.is-flying ~ .m-room > :not(.m-floor),
+.table-arrival.is-flying ~ .hud-room > :not([data-room-floor]),
+.table-arrival.is-flying ~ .hud-room [data-room-table] { opacity: 0; }
+.table-arrival.is-landing ~ .m-room > :not(.m-floor),
+.table-arrival.is-landing ~ .hud-room > :not([data-room-floor]),
+.table-arrival.is-landing ~ .hud-room [data-room-table] { transition: opacity var(--dur-base) var(--ease-glide); }
+/* The table on its way: two round ends and a straight run cut from the same picture, so it stays a table while it
+   grows longer. The ends keep their shape, only the run is stretched. */
+.lc-table-flight { position: absolute; }
+.lc-table-slice,
+.lc-table-shadow {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+.lc-table-slice { background-repeat: no-repeat; }
+.lc-table-shadow {
+  left: 0;
+  width: 100%;
+  border-radius: 100vmax;
+  box-shadow: 0 28px 46px rgba(0, 0, 0, 0.6), 0 6px 12px rgba(0, 0, 0, 0.55);
+}
+.lc-stool-flight {
+  position: absolute;
+  aspect-ratio: 1;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.6));
+}

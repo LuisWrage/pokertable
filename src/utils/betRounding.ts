@@ -95,7 +95,7 @@ export function stepBetAmount(value: number, dir: 1 | -1, minBet: number, maxBet
   return clampInt(down, minBet, maxBet);
 }
 
-type DraggedBetActionType = 'call' | 'bet' | 'raise' | 'allin';
+export type DraggedBetActionType = 'call' | 'bet' | 'raise' | 'allin';
 
 export interface DraggedBetParams {
   /** Chips the hero adds this street (staged / dragged amount). */

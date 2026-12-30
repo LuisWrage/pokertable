@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type FormEvent } from 'react';
 import { canEquip, catalogItem, TABLE_SKIN_IDS, type TableSkinId } from '../../../shared/cosmetics/loadout';
 import { PLAN_AHEAD_MS } from '../../../shared/evening/types';
 import { LEVEL_MINUTES, PRESET_LEVEL_MINUTES } from '../../../shared/tournament/rules';
 import { fmtInt } from '../../../shared/utils/format';
+import { DUR, EASE_GLIDE } from '../../config/motion';
 import { toLocalInput, usualStart } from '../../evening/words';
+import { prefersReducedMotion } from '../../hooks/useReducedMotion';
+import { feel } from '../../utils/feel';
 import { MAX_PLAYER_NAME } from './lobbyState';
-import { ChoiceRail, SetupRow, StepHead, withNumbers } from './SetupRows';
+import { ChoiceRail, SetupRow, StepHead, StepIcon, withNumbers } from './SetupRows';
+import { glidePane } from './trayGlide';
 import { blindsLabel, foldedSummary, MAX_PASSWORD, SEAT_OPTIONS, STAKES, stepStack, TIMER_OPTIONS, tournamentOf, type TableSetup } from './tableSetup';
 
 interface Props {
@@ -38,14 +42,74 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
   const { stake, seats, stackBB, timer, password, isPublic, threeCards, fast, runTwice, start } = setup;
   const tournament = tournamentOf(setup);
   const [moreOpen, setMoreOpen] = useState(false);
+  /** The folded rows are on their way out. */
+  const [leaving, setLeaving] = useState(false);
+  /** Each opening draws the rows anew, so their rails measure themselves while they can be seen. */
+  const [openings, setOpenings] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
   // On a short screen the opened options start below the visible rows.
   useEffect(() => {
-    if (moreOpen) listRef.current?.scrollTo({ top: listRef.current.scrollHeight });
+    const list = listRef.current;
+    if (moreOpen) list?.scrollTo({ top: list.scrollHeight, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
   }, [moreOpen]);
+  // The keyboard makes the list shorter: the field being typed in stays on view, above the soft edge of the foot.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(() => {
+      const field = document.activeElement;
+      if (!(field instanceof HTMLInputElement) || !list.contains(field)) return;
+      const at = field.getBoundingClientRect();
+      const view = list.getBoundingClientRect();
+      if (at.bottom + 8 > view.bottom) list.scrollTop += at.bottom + 8 - view.bottom;
+      else if (at.top < view.top) list.scrollTop -= view.top - at.top;
+    });
+    ro.observe(list);
+    return () => ro.disconnect();
+  }, []);
   const skins = TABLE_SKIN_IDS.filter((id) => canEquip(id));
   const less = stepStack(stackBB, -1);
   const more = stepStack(stackBB, 1);
+
+  const setStack = (to: number | null) => {
+    if (to === null) return;
+    feel('step');
+    onChange({ stackBB: to });
+  };
+
+  /** Upper edge of the pane before the rows came; where they make it taller it glides up from there. */
+  const stoodAt = useRef<number | null>(null);
+  const pane = () => listRef.current?.closest('.lc-dock-wrap');
+  useLayoutEffect(() => {
+    const from = stoodAt.current;
+    const around = pane();
+    stoodAt.current = null;
+    if (from !== null && around) glidePane(around, from);
+  }, [moreOpen]);
+
+  const toggleMore = () => {
+    if (!moreOpen) stoodAt.current = pane()?.getBoundingClientRect().top ?? null;
+    setLeaving(moreOpen);
+    setMoreOpen(!moreOpen);
+    if (!moreOpen) setOpenings((n) => n + 1);
+  };
+
+  /** The rows have faded. Where the list jumps back without them, what stays glides there. */
+  const gone = (e: AnimationEvent<HTMLDivElement>) => {
+    const list = listRef.current;
+    if (!list || moreOpen || e.target !== e.currentTarget) return;
+    const before = list.scrollTop;
+    const around = pane();
+    const top = around?.getBoundingClientRect().top ?? 0;
+    e.currentTarget.hidden = true;
+    if (around) glidePane(around, top);
+    const moved = list.scrollTop - before;
+    setLeaving(false);
+    if (moved >= 0 || prefersReducedMotion()) return;
+    for (const row of list.children) {
+      row.animate([{ transform: `translateY(${moved}px)` }, { transform: 'none' }], { duration: DUR.base * 1000, easing: `cubic-bezier(${EASE_GLIDE.join(', ')})` });
+    }
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -90,7 +154,7 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
           )}
           {!isPublic && start && asksName && (
             <SetupRow label="Dein Name" id="setup-host-label" htmlFor="setup-host" note="für die Einladung">
-              <input className="lc-set-input" id="setup-host" type="text" required autoComplete="nickname" maxLength={MAX_PLAYER_NAME} value={hostName} onChange={(e) => onHostName(e.target.value)} placeholder="Wie heißt du?" />
+              <input className="lc-set-input" id="setup-host" type="text" required autoComplete="nickname" autoCapitalize="words" enterKeyHint="done" maxLength={MAX_PLAYER_NAME} value={hostName} onChange={(e) => onHostName(e.target.value)} placeholder="Wie heißt du?" />
             </SetupRow>
           )}
 
@@ -132,22 +196,22 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
           {!tournament && (
           <SetupRow label="Startstack" id="setup-stack" note={withNumbers(`${fmtInt(stackBB)} Big Blinds`)}>
             <div className="lc-stepper" role="group" aria-labelledby="setup-stack">
-              <button type="button" className="lc-stepper-btn" data-qa="stack-less" aria-label="Weniger Chips" disabled={less === null} onClick={() => less !== null && onChange({ stackBB: less })}>
-                −
+              <button type="button" className="lc-stepper-btn" data-qa="stack-less" aria-label="Weniger Chips" disabled={less === null} onClick={() => setStack(less)}>
+                <StepIcon name="less" />
               </button>
               <output className="lc-qty lc-stepper-value" aria-live="polite">
                 <span className="lc-num" data-qa="stack-value">{fmtInt(stackBB * stake.bigBlind)}</span>
                 <span className="lc-qty-unit">Chips</span>
               </output>
-              <button type="button" className="lc-stepper-btn" data-qa="stack-more" aria-label="Mehr Chips" disabled={more === null} onClick={() => more !== null && onChange({ stackBB: more })}>
-                +
+              <button type="button" className="lc-stepper-btn" data-qa="stack-more" aria-label="Mehr Chips" disabled={more === null} onClick={() => setStack(more)}>
+                <StepIcon name="more" />
               </button>
             </div>
           </SetupRow>
           )}
 
           {skins.length > 1 && (
-            <SetupRow label="Tisch" id="setup-skin" note="für alle">
+            <SetupRow label="Tisch" id="setup-skin">
               <ChoiceRail
                 labelledBy="setup-skin"
                 value={tableSkin}
@@ -168,57 +232,65 @@ export default function TableSetupForm({ setup, tableSkin, opening, hostName, as
             </SetupRow>
           )}
 
-          <button type="button" className={`lc-set lc-set--fold${moreOpen ? ' is-open' : ''}`} data-qa="setup-more" aria-expanded={moreOpen} aria-controls="setup-more" onClick={() => setMoreOpen((v) => !v)}>
-            <span className="lc-set-name">Weitere Optionen</span>
-            <span className="lc-set-summary">{!moreOpen && withNumbers(foldedSummary(setup))}</span>
-            <span className="kyoto-ui-icon kyoto-ui-icon--chevron-down" aria-hidden="true" />
+          <button type="button" className={`lc-set lc-set--fold${moreOpen ? ' is-open' : ''}`} data-qa="setup-more" aria-expanded={moreOpen} aria-controls="setup-more" onClick={toggleMore}>
+            <span className="lc-fold-text">
+              <span className="lc-set-name">Weitere Optionen</span>
+              <span className="lc-set-summary">{withNumbers(foldedSummary(setup))}</span>
+            </span>
+            <StepIcon name="down" />
           </button>
 
-          <div id="setup-more" hidden={!moreOpen}>
-            <SetupRow label="Zug-Timer" id="setup-timer" note="in Sekunden">
-              <ChoiceRail labelledBy="setup-timer" value={timer} onChange={(n) => onChange({ timer: n })} options={TIMER_OPTIONS.map(number)} />
-            </SetupRow>
-            {!isPublic && (
-              <SetupRow label="Tempo" id="setup-pace" note="der Pausen">
-                <ChoiceRail
-                  labelledBy="setup-pace"
-                  value={fast}
-                  onChange={(on) => onChange({ fast: on })}
-                  options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Schneller' }]}
-                />
+          <div id="setup-more" className={`lc-setup-more${leaving ? ' is-leaving' : ''}`} hidden={!moreOpen && !leaving} onAnimationEnd={gone}>
+            <Fragment key={openings}>
+              <SetupRow label="Bedenkzeit" id="setup-timer" note="in Sekunden">
+                <ChoiceRail labelledBy="setup-timer" value={timer} onChange={(n) => onChange({ timer: n })} options={TIMER_OPTIONS.map(number)} />
               </SetupRow>
-            )}
-            {!isPublic && !tournament && (
-              <SetupRow label="Bei All-In" id="setup-twice" note="auf Wunsch">
-                <ChoiceRail
-                  labelledBy="setup-twice"
-                  value={runTwice}
-                  onChange={(on) => onChange({ runTwice: on })}
-                  options={[{ value: false, qa: 'twice-off', label: 'Einmal' }, { value: true, qa: 'twice-on', label: 'Auch zweimal' }]}
-                />
-              </SetupRow>
-            )}
-            {!isPublic && (
-              <SetupRow label="Passwort" id="setup-pw-label" htmlFor="setup-pw">
-                <input
-                  className="lc-set-input"
-                  id="setup-pw"
-                  type="text"
-                  autoComplete="off"
-                  maxLength={MAX_PASSWORD}
-                  value={password}
-                  onChange={(e) => onChange({ password: e.target.value })}
-                  placeholder="Ohne Passwort"
-                />
-              </SetupRow>
-            )}
+              {!isPublic && (
+                <SetupRow label="Pausen" id="setup-pace">
+                  <ChoiceRail
+                    labelledBy="setup-pace"
+                    value={fast}
+                    onChange={(on) => onChange({ fast: on })}
+                    options={[{ value: false, qa: 'pace-normal', label: 'Normal' }, { value: true, qa: 'pace-fast', label: 'Kurz' }]}
+                  />
+                </SetupRow>
+              )}
+              {!isPublic && !tournament && (
+                <SetupRow label="Bei All-In" id="setup-twice">
+                  <ChoiceRail
+                    labelledBy="setup-twice"
+                    value={runTwice}
+                    onChange={(on) => onChange({ runTwice: on })}
+                    options={[{ value: false, qa: 'twice-off', label: 'Einmal' }, { value: true, qa: 'twice-on', label: 'Auch zweimal' }]}
+                  />
+                </SetupRow>
+              )}
+              {!isPublic && (
+                <SetupRow label="Passwort" id="setup-pw-label" htmlFor="setup-pw">
+                  <input
+                    className="lc-set-input"
+                    id="setup-pw"
+                    type="text"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    enterKeyHint="done"
+                    maxLength={MAX_PASSWORD}
+                    value={password}
+                    onChange={(e) => onChange({ password: e.target.value })}
+                    placeholder="Ohne Passwort"
+                  />
+                </SetupRow>
+              )}
+            </Fragment>
           </div>
         </div>
 
         <div className="lc-setup-actions">
           {problem && <p className="lc-error" role="alert">{problem}</p>}
-          <button type="submit" className="lc-cta" data-qa="casual-create" disabled={opening}>
-            {start && !isPublic ? (opening ? 'Wird geplant …' : 'Abend planen') : opening ? 'Wird eröffnet …' : 'Tisch eröffnen'}
+          <button type="submit" className="lc-cta" data-qa="casual-create" disabled={opening} aria-busy={opening}>
+            <span>{start && !isPublic ? (opening ? 'Wird geplant …' : 'Abend planen') : opening ? 'Wird eröffnet …' : 'Tisch eröffnen'}</span>
           </button>
         </div>
       </div>

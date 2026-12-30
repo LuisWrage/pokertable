@@ -1,0 +1,9 @@
+/* The figures 0 to 9 of DM Sans, all ten equally wide (scripts/build-figure-font.py). DM Sans has none of its own, so
+   clocks would tremble and columns stand ragged. Everything around the figures comes from DM Sans itself (--font-figure). */
+@font-face {
+  font-family: 'DM Sans Figures';
+  src: url('/assets/fonts/dm-sans-figures.woff2') format('woff2');
+  font-weight: 100 1000;
+  font-display: swap;
+  unicode-range: U+30-39;
+}

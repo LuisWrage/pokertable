@@ -55,6 +55,8 @@ export const HOLE_GEOMETRY = {
 } as const;
 /** Step (cqw) between the own cards while there are three of them: close together, but never less than a finger (44px). */
 export const heroThreeStep = (stageWidth = 1000): number => Math.max(4.4, 4400 / stageWidth);
+/** Way (cqw) of the three own cards to the left, so that the turned outer one keeps clear of the grab handles of the own chips. */
+export const heroThreeShift = (step: number, cardsX: number, chipsFrom: number): number => Math.min(0, chipsFrom - (cardsX + step + HOLE_GEOMETRY.hero.width * 0.57));
 
 const SPRING = { type: 'spring', stiffness: 300, damping: 28 } as const;
 /** Soft return of cards dropped outside the centre. */

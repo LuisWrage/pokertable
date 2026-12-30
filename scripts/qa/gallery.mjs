@@ -3,12 +3,15 @@
  *   node scripts/qa/gallery.mjs [WxH,...|all] [scene,...|all] [tag] [read]   scene "blueprint": the drawn benchmark
  * "read" also measures every text against what lies behind it and looks for buttons without a name (contrast.mjs).
  * Pictures land in <QA_OUT>/<tag>/<scene>/<WxH>.png. A page error or a missing screen fails the run.
+ * The iPhone sizes keep the room of notch, Dynamic Island and home bar free as in the app (harness.mjs, IPHONE_EDGES);
+ * QA_SAFE=off shows them as in a browser.
  * QA_LANES (default 3) pages work side by side; QA_DPR=2 takes the desktop sizes sharp, for pictures a person looks at.
  */
 import { launch, openPage, MockRoom, BASE, SHARED_ID, riggedDeck, raiseThenFold, defaultPolicy, settle, shot } from './harness.mjs';
 import { hardToRead } from './contrast.mjs';
 import { CAREER, FRIENDS, ME, member, mockSocial, NOBODY, SIGNED_IN } from './social-mock.mjs';
 
+process.env.QA_SAFE ??= 'iphone';
 const ALL_SIZES = '360x740,375x667,393x852,402x874,440x956,667x375,844x390,852x393,956x440,768x1024,1024x768,1280x720,1366x768,1440x900,1920x1080,2560x1440';
 const arg = (i, all) => (!process.argv[i] || process.argv[i] === 'all' ? all : process.argv[i]);
 const sizes = arg(2, ALL_SIZES).split(',').map((s) => s.split('x').map(Number));
@@ -67,7 +70,7 @@ async function table(ctx, { seats = 6, room: o = {}, hero = true, fill = seats -
   await room.attach(page);
   if (social) await mockSocial(page, social);
   await page.goto(`${BASE}${path}`);
-  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage', { timeout: 15000 });
+  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])', { timeout: 15000 });
   await room.fill(0, fill);
   if (hero) await room.seatHero(0, o.heroName ?? 'LayoutTest');
   if (before) before(room);
@@ -194,7 +197,9 @@ const SCENES = {
   'lobby-own-week': async (ctx) => {
     const weeks = { last: { hands: 210, won: 40, played: 46, showdowns: 21, showdownsWon: 14, folds: 20, goodFolds: 14 }, before: { hands: 180, won: 32, played: 62, showdowns: 24, showdownsWon: 9, folds: 18, goodFolds: 12 } };
     const page = await lobby(ctx, { account: SIGNED_IN, challenges: { ...CHALLENGES(), weeks }, social: { state: NOBODY, profile: () => ({ name: 'Layouttest', weeks }) } });
-    await press(page, '[data-qa="today-week"]');
+    // Where "Heute" has room for one line only, the own numbers stand with the friends.
+    if (await page.locator('[data-qa="today-week"]').isVisible()) await press(page, '[data-qa="today-week"]');
+    else { await press(page, '[data-qa="friends-open"]'); await settle(page, 900); await press(page, '[data-qa="my-numbers"]'); }
     await settle(page, 600);
     return page;
   },
@@ -228,6 +233,12 @@ const SCENES = {
   },
   'lobby-rim-tryon': async (ctx) => { const page = await SCENES['lobby-rims'](ctx); await press(page, '[data-qa="equip-rim-rim_diamant"]'); await settle(page, 900); return page; },
   'lobby-account': async (ctx) => { const page = await lobby(ctx, { account: GUEST }); await press(page, '[data-qa="account"]'); await settle(page, 900); return page; },
+  'lobby-account-in': async (ctx) => {
+    const page = await lobby(ctx, { account: { ...SIGNED_IN, providers: ['apple', 'google', 'discord'] }, seed: () => Object.defineProperty(Notification, 'permission', { get: () => 'default' }) });
+    await press(page, '[data-qa="account"]');
+    await settle(page, 900);
+    return page;
+  },
   'lobby-summary': async (ctx) => {
     const page = await lobby(ctx, { seed: () => sessionStorage.setItem('kyoto_comp_summary', JSON.stringify({
       settlement: { roomCode: 'COMP-BASALT-QA234', tierId: 'basalt', reason: 'leave', buyInTotal: 1500, payoutChips: 2380, netChips: 880, activeHandsPlayed: 24, requiredActiveHands: 18, commitmentFulfilled: true, escrowRp: 18, escrowForfeited: 0, rpDeduction: 0, rpDelta: 18, penaltyApplied: false, severity: 'none', strikeCount: 0, newLockDurationMs: 0 },
@@ -260,6 +271,32 @@ const SCENES = {
   'table-2': (ctx) => table(ctx, { seats: 2 }).then((t) => t.page),
   'table-6': (ctx) => table(ctx, { seats: 6 }).then((t) => t.page),
   'table-ranked-watch': (ctx) => table(ctx, { hero: false, fill: 5, policy: null, room: { patch: (s) => { Object.assign(s.config, { mode: 'competitive', competitiveTierId: 'basalt' }); return s; } } }).then((t) => t.page),
+  /** The own seat at a table of Competitive, with the count of the hands that are due. */
+  'table-ranked': async (ctx) => {
+    const { page } = await table(ctx, { room: { patch: (s) => {
+      Object.assign(s.config, { mode: 'competitive', competitiveTierId: 'basalt' });
+      if (s.seats[0]) s.seats[0].competitive = { sessionBuyInTotal: 1000, sessionBestNetChips: 0, activeHandsPlayed: 7, requiredActiveHands: 18, commitmentFulfilled: false, escrowRp: 4, kickVotes: [] };
+      return s;
+    } } });
+    await press(page, '[data-qa="orbit-status"]');
+    await settle(page, 300);
+    return page;
+  },
+  /** A tournament says beside the blinds when they rise. */
+  'table-tournament': async (ctx) => {
+    const { room, page } = await table(ctx);
+    room.patch = (st) => ({ ...st, tournament: { level: 3, nextLevelAt: room.clock + 260_000, field: 6, places: [], over: false } });
+    room.resend();
+    await settle(page, 600);
+    return page;
+  },
+  'table-paused': async (ctx) => {
+    const { room, page } = await table(ctx);
+    room.patch = (st) => ({ ...st, isPaused: true });
+    room.resend();
+    await settle(page, 600);
+    return page;
+  },
   'table-9': (ctx) => table(ctx, { seats: 9 }).then((t) => t.page),
   /** Every league rim around one table, one with a frame and one with a badge on top. */
   'table-rims': async (ctx) => {
@@ -354,7 +391,7 @@ const SCENES = {
     await page.addInitScript(() => localStorage.setItem('pokerclub:croupier', JSON.stringify({ hands: 0, understood: false, seen: [], on: true })));
     await room.attach(page);
     await page.goto(`${BASE}/room/CLUB-QA234`);
-    await page.waitForSelector('.kyoto-stage, [data-qa="portrait-table"]', { timeout: 15000 });
+    await page.waitForSelector('.kyoto-stage:not([data-bare]), [data-qa="portrait-table"]', { timeout: 15000 });
     await room.fill(0, 5);
     await room.seatHero(0, 'Pia');
     await room.start();
@@ -402,7 +439,7 @@ const SCENES = {
 /** The drawn benchmark of the table (.claude/rules/kyoto-visual-lock.md), to lay beside the real one. Not part of "all". */
 const blueprint = async (ctx) => {
   const page = await ctx.open();
-  await page.goto(new URL('../../preview/kyoto-indigo-live-blueprint.html', import.meta.url).href);
+  await page.goto(new URL('../../preview/modernisierung/entwurf-b.html', import.meta.url).href);
   await settle(page, 400);
   return page;
 };

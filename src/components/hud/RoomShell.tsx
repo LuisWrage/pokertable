@@ -4,11 +4,11 @@ import { lazy, Suspense, useCallback, useEffect, useEffectEvent, useMemo, useRef
 import { AnimatePresence } from 'framer-motion';
 import { useStagedTableState } from '../../utils/showdownStages';
 import { soundEngine } from '../../audio/soundEngine';
-import { setTurnVibration, useTurnVibration } from '../../hooks/useTurnVibration';
+import { feel, setFeelsOn, useFeelsOn } from '../../utils/feel';
 import { requestRebuy } from '../../room/rebuy';
 import { useTimeReserve } from '../../hooks/useTimeReserve';
 import { useHeroTimerTicks } from '../../hooks/useHeroTimerTicks';
-import { useRoomConnection } from '../../hooks/useRoomConnection';
+import { useRoomConnection, type RoomConnection } from '../../hooks/useRoomConnection';
 import { useCompetitiveSession } from '../../hooks/useCompetitiveSession';
 import { useNextTable } from '../../hooks/useNextTable';
 import { useSwipeArrival } from '../../room/tableSwipe';
@@ -35,6 +35,7 @@ import { LiveHandReadout } from './HandReadout';
 import { dealOrder, useDealLead } from '../../config/cardMotion';
 import { preloadTables, preloadTableSprites } from '../../utils/assetPreloader';
 import HeroMicroBar from './HeroMicroBar';
+import HudIcon from './HudIcon';
 import JoinDialog from './JoinDialog';
 import ShowCardsBar from './ShowCardsBar';
 import StagingBar from './StagingBar';
@@ -91,9 +92,21 @@ interface Props {
   navigate: Navigate;
 }
 
+/** A table and its connection. The question for the password lies above whatever the room shows, so it can go while the table is already there. */
+export default function RoomShell(props: Props) {
+  const conn = useRoomConnection(props.roomCode, props.inviteKey);
+  return (
+    <>
+      <Room {...props} conn={conn} />
+      <AnimatePresence>
+        {conn.passwordPrompt && <PasswordGate key="password" prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} onLobby={() => props.navigate('/')} />}
+      </AnimatePresence>
+    </>
+  );
+}
+
 /** Page frame of a table: table stage, floating corner HUD, console, drawers, dialogs. */
-export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
-  const conn = useRoomConnection(roomCode, inviteKey);
+function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConnection }) {
   /** Code people share: with its key at a public table, so whoever uses it counts as invited. */
   const inviteCode = inviteKey ? `${roomCode}-${inviteKey}` : roomCode;
   const search = useNextTable(roomCode, conn.disconnect, navigate);
@@ -108,6 +121,10 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const threeCards = useThreeCardHand(state, me, send);
   const [showBB, setShowBB] = useState(false);
+  const toggleBB = () => {
+    feel('step');
+    setShowBB((v) => !v);
+  };
   useWornFloor();
   const stickers = useStickers(me !== null, send);
   const { soundOn, toggleSound } = useTableSounds(state, mySeatIndex, emojiEvents, stickers.on);
@@ -143,7 +160,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const myComp = competitive ? me?.competitive ?? null : null;
   const tournament = state?.tournament;
-  const cornerStatus = myComp ? <OrbitStatus comp={myComp} compact={mobilePortrait} /> : tournament ? <TournamentStatus tournament={tournament} compact={mobilePortrait || layoutMode === 'landscape'} /> : null;
+  const phone = mobilePortrait || layoutMode === 'landscape';
+  const cornerStatus = myComp ? <OrbitStatus comp={myComp} compact={phone} /> : tournament ? <TournamentStatus tournament={tournament} compact={phone} /> : null;
   const competitiveDrawer = competitive
     ? {
         onLeaveTable: () => {
@@ -207,6 +225,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           onToggle={() => {
             soundEngine.unlock();
             stickers.setOpen(false);
+            feel('step');
             tomato.setAiming((v) => !v);
           }}
           onExpire={tomato.expire}
@@ -243,8 +262,8 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   // ---- derived UI ----
   const heroTurn = !!state && !!me && computeActionOptions(state, me).isMyTurn;
   const offersTime = useTimeReserve(state, me);
-  useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn);
-  const vibrates = useTurnVibration(heroTurn && state ? `${state.handId}:${state.actionSeq}` : null);
+  useHeroTimerTicks(state?.turnDeadlineTs ?? null, heroTurn && !betDraft.decided);
+  const vibrates = useFeelsOn();
 
   // ---- back to the lobby (ledger drawer): remember the room, close the socket, client-side route to "/" ----
   const exitToLobby = useCallback(() => {
@@ -283,13 +302,11 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
     sitDown(seatIndex);
   };
   const watchControls = state && tournament && (!me || me.place) ? (
-    <div className="casual-watch" role="status" data-qa="tournament-out">
-      <span>{tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}</span>
-    </div>
+    <p className="hud-line" role="status" data-qa="tournament-out">
+      {tournament.over ? 'Das Turnier ist vorbei.' : me ? `Du bist raus: Platz ${me.place} von ${tournament.field}. Schau zu, wer gewinnt.` : 'Das Turnier läuft. Du schaust zu.'}
+    </p>
   ) : competitive && !me && !readJoinIntent(roomCode) ? (
-    <div className="casual-watch" role="status" data-qa="competitive-watch">
-      <span>Du schaust zu. Mitspielen geht nur über die Lobby.</span>
-    </div>
+    <p className="hud-line" role="status" data-qa="competitive-watch">Du schaust zu. Mitspielen geht nur über die Lobby.</p>
   ) : state && !tournament && (busted || (publicTable && !me)) ? (
     <WatchControls
       state={state}
@@ -340,6 +357,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   }, [seatedHere]);
   const croupierAway =
     !!state?.dealChoice || !!state?.discard || !!state?.twiceOffer || offersTime || stickersOpen || ledgerOpen || adminOpen || rankingOpen || exitOpen || !!afkTarget || !!playerWindow || !!inviteFriends || sharing.open || joinSeat !== null || busted || (mobilePortrait && (raiseOpen || !!tomato.charge));
+  const offersShare = !!me && sharing.offers(state);
   const croupier = state && me && (
     <ErrorBoundary instead={null}>
       <Suspense fallback={null}>
@@ -351,6 +369,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           intro={introRound}
           ranked={introRound && introFromRanked()}
           away={croupierAway}
+          sharing={offersShare}
           lifted={croupierSpeaks}
           onLift={setCroupierSpeaks}
           onNextTable={introFromRanked() ? exitToLobby : () => void search.next()}
@@ -362,7 +381,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   );
   const croupierSwitch = me && <KyotoSwitchRow checked={croupierOn} onChange={progress.switchOn} label={CROUPIER_NAME} note="Der kleine Croupier erklärt dir das Spiel" />;
   const cardColors = (
-    <div className="kd-card" data-qa="card-colors">
+    <div className="kd-colors" data-qa="card-colors">
       <p className="kd-card-title">Kartenfarben</p>
       <SuitColorChoice />
     </div>
@@ -392,7 +411,6 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   );
 
   /** What stands beside the own stool, in the dock or in the column once a hand is over. */
-  const offersShare = !!me && sharing.offers(state);
   const afterHand = (
     <div className="after-hand">
       {heroOverlay}
@@ -411,27 +429,30 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   // Table settings inside the menu (phone layouts: the top line stays free for the table).
   const menuSettings = (
-    <section className="hud-section m-menu-settings">
+    <section className="hud-section">
       <h3>Einstellungen</h3>
-      <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
-      {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setTurnVibration} label="Vibrieren" note="Kurz, wenn du dran bist" />}
-      <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Würfe" />
-      {croupierSwitch}
-      {cardColors}
-      {mobile.canRequestFullscreen && <KyotoSwitchRow checked={mobile.isFullscreen} onChange={toggleFullscreen} label="Vollbild" />}
-      {me?.isHost && (
-        <button
-          type="button"
-          className="m-menu-link"
-          data-qa="mobile-host"
-          onClick={() => {
-            setLedgerOpen(false);
-            setAdminOpen(true);
-          }}
-        >
-          Host-Steuerung
-        </button>
-      )}
+      <div className="kd-card kd-rows">
+        <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
+        {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setFeelsOn} label="Vibrieren" note="Wenn du dran bist, spielst oder gewinnst" />}
+        <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Würfe" />
+        {croupierSwitch}
+        {cardColors}
+        {mobile.canRequestFullscreen && <KyotoSwitchRow checked={mobile.isFullscreen} onChange={toggleFullscreen} label="Vollbild" />}
+        {me?.isHost && (
+          <button
+            type="button"
+            className="kd-row-link"
+            data-qa="mobile-host"
+            onClick={() => {
+              setLedgerOpen(false);
+              setAdminOpen(true);
+            }}
+          >
+            Host-Steuerung
+            <HudIcon name="more" size={18} stroke={1.5} />
+          </button>
+        )}
+      </div>
     </section>
   );
 
@@ -452,11 +473,9 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   if (!state && nextTableOnItsWay) return null;
   if (!state) {
     return conn.passwordPrompt ? (
-      <RoomGate>
-        <PasswordGate roomCode={roomCode} prompt={conn.passwordPrompt} onSubmit={conn.submitPassword} onLobby={() => navigate('/')} />
-      </RoomGate>
+      <RoomGate />
     ) : (
-      <TableGate roomCode={roomCode} fatal={conn.fatal} onRetry={conn.retry} onLobby={() => navigate('/')} />
+      <TableGate fatal={conn.fatal} onRetry={conn.retry} onLobby={() => navigate('/')} />
     );
   }
 
@@ -464,6 +483,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
   const askNameFor = joinSeat ?? conn.nameRefusal?.seatIndex ?? null;
   const joinDialog = askNameFor !== null && (
     <JoinDialog
+      key="join"
       seatIndex={askNameFor}
       problem={conn.nameRefusal?.message}
       startingStack={state.config.startingStack}
@@ -480,12 +500,12 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
 
   const windows = (
     <>
-      {joinDialog}
+      <AnimatePresence>{joinDialog}</AnimatePresence>
       {competitiveLayer}
       {inviteFriends}
       {sharing.window}
       {playerWindow}
-      {qrOpen && <QrWindow code={inviteCode} onClose={() => setQrOpen(false)} />}
+      <AnimatePresence>{qrOpen && <QrWindow key="qr" code={inviteCode} onClose={() => setQrOpen(false)} />}</AnimatePresence>
       {evening.recap}
     </>
   );
@@ -509,7 +529,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
           lost={lost}
           blindsLabel={blinds}
           showBB={showBB}
-          onToggleBB={() => setShowBB((v) => !v)}
+          onToggleBB={toggleBB}
           copied={inviteCopied}
           onInvite={invite}
           onRanking={() => setRankingOpen(true)}
@@ -645,7 +665,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         showBB={showBB}
         copied={inviteCopied}
         onInvite={invite}
-        onToggleBB={() => setShowBB((v) => !v)}
+        onToggleBB={toggleBB}
         status={cornerStatus}
         hideInvite={hideInvite}
       />
@@ -677,7 +697,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
       )}
       {watchControls}
       {!me && !competitive && !publicTable && !tournament && (
-        <p className="hud-spectator">
+        <p className="hud-line">
           {pickQuickSeat(state.seats) === null ? 'Alle Plätze sind besetzt. Du schaust zu.' : 'Du schaust zu. Wähle einen freien Platz.'}
         </p>
       )}
@@ -696,7 +716,7 @@ export default function RoomShell({ roomCode, inviteKey, navigate }: Props) {
         note={flat ? undefined : (
           <section className="hud-section">
             <h3>Einstellungen</h3>
-            <div className="kd-stack">
+            <div className="kd-card kd-rows">
               {croupierSwitch}
               {cardColors}
             </div>

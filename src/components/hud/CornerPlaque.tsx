@@ -15,8 +15,8 @@ interface Props {
 }
 
 /**
- * Borderless top-left corner info lying directly on the basalt floor.
- * Line 1: blinds + BB toggle. Line 2: borderless "Freunde einladen · CODE" button for friends and the invite link.
+ * The capsule in the top left corner, one line: blinds, the BB key, "Freunde einladen · CODE" for friends and the
+ * invite link. Below 1200px of width the invitation is its sign alone (hud.css).
  */
 export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, onInvite, onToggleBB, status, hideInvite = false }: Props) {
   return (
@@ -49,11 +49,11 @@ export default function CornerPlaque({ roomCode, blindsLabel, showBB, copied, on
           <span className="kyoto-ui-icon kyoto-ui-icon--user-plus" aria-hidden="true" />
           <span>Freunde einladen</span>
           <span className="kyoto-hud-invite-dot" aria-hidden="true">·</span>
-          <span className="kyoto-hud-code tabular-nums">{roomCode}</span>
+          <span className="kyoto-hud-code">{roomCode}</span>
         </span>
         <span className="kyoto-hud-invite-face is-done" aria-hidden={!copied} aria-live="polite">
           <span className="kyoto-ui-icon kyoto-ui-icon--check" aria-hidden="true" />
-          {copied ? <span>Link kopiert</span> : null}
+          {copied ? <span className="kyoto-hud-invite-done">Link kopiert</span> : null}
         </span>
       </button>
       )}

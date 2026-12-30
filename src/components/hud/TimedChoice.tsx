@@ -1,5 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
+import { feel } from '../../utils/feel';
 
 /** Time that runs out, as a line that gets shorter. It stands still while the table is paused (`deadlineTs` null). */
 export function TimeLine({ deadlineTs, totalMs }: { deadlineTs: number | null; totalMs: number }) {
@@ -45,6 +46,7 @@ export default function TimedChoice({ label, qa, answers, deadlineTs, totalMs, p
               disabled={paused}
               onClick={() => {
                 soundEngine.unlock();
+                feel('done');
                 answer.choose();
               }}
             >

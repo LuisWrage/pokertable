@@ -67,6 +67,8 @@ export function tableArt(skin: TableSkinId | undefined): TableArt {
   const piece = (name: string) => `${own ?? '/assets/raster/table'}-portrait-${name}.webp`;
   return { full: own ? `${own}.webp` : TABLE_SRC, top: piece('top'), mid: piece('mid'), bottom: piece('bottom') };
 }
+/** The same piece for screens with three pixels to a point (scripts/build-portrait-table.py). */
+export const fineSrcSet = (piece: string): string => `${piece} 2x, ${piece.replace('.webp', '-3x.webp')} 3x`;
 export const CHIP_SKIN_SRC: Record<ChipSkinId, string> = {
   chips_pearl: '/assets/chips/skin-pearl.svg',
   chips_sumi_lacquer: '/assets/chips/skin-sumi-lacquer.svg',

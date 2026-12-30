@@ -94,8 +94,8 @@ const answers = {
   'PokerClub.features': () => ({ apple: false, push: false, links: false, sandbox: true }),
 };
 const METHODS = {
-  PokerClub: ['getSecret', 'setSecret', 'webSignIn', 'appleSignIn', 'keepAwake', 'pictureFile', 'features'],
-  App: [], PushNotifications: [], Haptics: ['impact'], Share: ['share'],
+  PokerClub: ['getSecret', 'setSecret', 'webSignIn', 'appleSignIn', 'keepAwake', 'uncover', 'pictureFile', 'features'],
+  App: [], PushNotifications: [], Haptics: ['impact', 'notification', 'selectionStart', 'selectionChanged'], Share: ['share'],
 };
 
 async function startApp() {
@@ -106,12 +106,18 @@ async function startApp() {
   });
   await context.addInitScript((methods) => {
     const listeners = {};
+    /** Where every word and picture of the screen stands. */
+    window.places = () => [...document.querySelectorAll('#root img, #root button, #root span')].map((el) => {
+      const b = el.getBoundingClientRect();
+      return [el.tagName, el.textContent, ...[b.x, b.y, b.width, b.height].map(Math.round)].join(' ');
+    });
     window.webkit = { messageHandlers: { bridge: {} } };
     window.Capacitor = {
       PluginHeaders: Object.entries(methods).map(([name, own]) => ({
         name, methods: [...own.map((m) => ({ name: m, rtype: 'promise' })), { name: 'addListener' }, { name: 'removeListener', rtype: 'promise' }],
       })),
       nativePromise: async (plugin, method, options) => {
+        if (method === 'uncover') window.uncoveredAt = window.places();
         const answer = await window.nativeCall(plugin, method, options ?? {});
         if (answer.refused) throw Object.assign(new Error('refused'), { code: answer.refused });
         return answer;
@@ -144,7 +150,7 @@ offline = true;
 let app = await startApp();
 await shows(qa(app, 'lobby'), 'without a network the lobby opens');
 await app.goto(`${pages}/room/CLUB-QAZZZ`);
-await shows(app.getByText('Der Tisch antwortet gerade nicht. Wir versuchen es weiter …'), 'a table says that it does not answer', 20_000);
+await shows(app.getByText('Der Tisch antwortet noch nicht …'), 'a table says that it does not answer', 20_000);
 offline = false;
 await shows(qa(app, 'mobile-room'), 'and opens by itself once the network is back', 20_000);
 await app.context().close();
@@ -152,7 +158,15 @@ await app.context().close();
 // ---- a guest opens a table, somebody on the website joins ----
 app = await startApp();
 await shows(qa(app, 'lobby'), 'the lobby of the app opens');
+await app.waitForFunction(() => window.uncoveredAt, null, { timeout: 5000 }).catch(() => undefined);
+await settle(app, 1500);
+const moved = await app.evaluate(() => {
+  const now = window.places();
+  return window.uncoveredAt ? [...now.filter((p) => !window.uncoveredAt.includes(p)), ...window.uncoveredAt.filter((p) => !now.includes(p))] : ['the logo never left'];
+});
+check(moved.length === 0, `the logo of the start leaves a finished lobby, nothing moves afterwards ${moved.slice(0, 4).join(' | ')}`);
 await press(app, 'Tisch erstellen');
+await app.getByRole('radio', { name: '10/20' }).click();
 await press(app, 'Tisch eröffnen');
 await press(app, 'Link teilen');
 await settle(app, 300);
@@ -165,6 +179,7 @@ await qa(app, 'quick-seat').click();
 await shows(app.locator('[data-qa="seat"].is-hero, [data-qa="hero-seat"]').or(app.getByText('Handy', { exact: true })), 'and sits down');
 check(!lastSocket(code).includes('_ticket'), 'a guest brings no ticket');
 check(native.calls.some((c) => c.call === 'PokerClub.keepAwake' && c.options.on), 'the screen stays on at the table');
+check(native.calls.some((c) => c.call === 'Haptics.selectionChanged'), 'the choices in the lobby are felt');
 
 const web = await (await browser.newContext({ viewport: { width: 1366, height: 768 } })).newPage();
 await web.addInitScript(() => localStorage.setItem('pokerclub:name', 'Web'));
@@ -199,6 +214,8 @@ await openLink(app, 'pokerclub://room/CLUB-QAZZZ');
 await shows(qa(app, 'link-question'), 'a link to another table asks first');
 await shot(app, `${tag}/393x852-link`);
 await press(app, 'Hier bleiben');
+// The window fades out before it is gone.
+await qa(app, 'link-question').waitFor({ state: 'detached', timeout: 2000 }).catch(() => undefined);
 check(app.url().endsWith(code) && (await qa(app, 'link-question').count()) === 0, 'whoever stays, stays');
 await openLink(app, 'pokerclub://room/CLUB-QAZZZ');
 await press(app, 'Wechseln');

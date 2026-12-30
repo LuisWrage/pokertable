@@ -75,6 +75,18 @@ function subscribe(fn: () => void): () => void {
   return sync.subscribe(fn);
 }
 
+/** Until the server has said who is here (or did not answer), on a screen that asked: what stands there depends on it. */
+export const accountKnown = (): Promise<void> =>
+  new Promise((done) => {
+    const known = () => !started || sync.get().status !== 'loading';
+    if (known()) return done();
+    const stop = sync.subscribe(() => {
+      if (!known()) return;
+      stop();
+      done();
+    });
+  });
+
 export const useAccount = (): AccountState => useSyncExternalStore(subscribe, sync.get, sync.get);
 
 /** On the website the page leaves for the provider, in the app the answer comes back here. */

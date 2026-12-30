@@ -29,14 +29,29 @@ export async function askProgress(
   }
 }
 
+const retries = new Set<() => void>();
+/** "Erneut versuchen": asks once more after an answer that did not come. */
+export const askProgressAgain = () => retries.forEach((retry) => retry());
+
 /**
- * RP and challenges of this player for the lobby; the profile takes them over. Asked again with every `view` and when
- * the day is over. Undefined while the first answer is on its way, null when there is none to show. Guests have none.
+ * RP and challenges of this player for the lobby; the profile takes them over. Asked again with every `view`, when the
+ * day is over and on askProgressAgain(). Undefined while an answer is on its way and nothing is known, null when there
+ * is none to show. Guests have none.
  */
 export function useAccountProgress(status: AccountState['status'], view: string, settled: string | undefined): AccountProgress | null | undefined {
   const [progress, setProgress] = useState<AccountProgress | null | undefined>(undefined);
   const dayEndsAt = progress?.dayEndsAt ?? 0;
   const [today, setToday] = useState(0);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    const retry = () => {
+      setProgress((known) => known ?? undefined);
+      setAttempt((n) => n + 1);
+    };
+    retries.add(retry);
+    return () => void retries.delete(retry);
+  }, []);
 
   useEffect(() => {
     if (status === 'guest') {
@@ -52,7 +67,7 @@ export function useAccountProgress(status: AccountState['status'], view: string,
       if (next) updateProfile((p) => adoptStanding(p, next, Date.now()));
     });
     return () => stop.abort();
-  }, [status, view, settled, today]);
+  }, [status, view, settled, today, attempt]);
 
   useEffect(() => {
     if (!dayEndsAt) return;

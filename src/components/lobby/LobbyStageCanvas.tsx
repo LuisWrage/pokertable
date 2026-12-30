@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, type CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type RefObject } from 'react';
 import { soundEngine } from '../../audio/soundEngine';
 import { STOOL_SRC, cardBackSrc } from '../../../shared/config/assets';
+import { DUR, EASE_GLIDE } from '../../config/motion';
 import { prefersReducedMotion } from '../../hooks/useReducedMotion';
 import { useTableArt } from '../../hooks/useTableArt';
 import CardFace from '../common/CardFace';
@@ -23,17 +24,59 @@ const MAX_SHIFT_PX = 4;
 const TICK_GAP_MS = 55;
 /** Every stool the table can show; a scene lights up as many as it seats. */
 const MAX_STOOLS = 9;
+const GLIDE_ID = 'lc-table-glide';
 
 type VarStyle = CSSProperties & Record<`--${string}`, string | number>;
 
 /**
+ * The table is placed by layout (`top`, `width`), which jumps. One transform carries it from where it is seen at that
+ * moment to its new place, so a new menu height can interrupt a movement that is still running. Nothing moves before
+ * the lobby has been painted once, nor when the window changes (turning the phone).
+ */
+function useGlidingTable(table: RefObject<HTMLDivElement | null>) {
+  const last = useRef<{ x: number; y: number; w: number; view: string } | null>(null);
+  const painted = useRef(false);
+
+  useEffect(() => {
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        painted.current = true;
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  useLayoutEffect(() => {
+    const el = table.current;
+    if (!el) return;
+    // The layout place of the centre (`translate: -50% -50%`), free of any transform.
+    const next = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, view: `${window.innerWidth}x${window.innerHeight}` };
+    const was = last.current;
+    last.current = next;
+    if (!was || (was.x === next.x && was.y === next.y && was.w === next.w)) return;
+    const running = el.getAnimations().find((a) => a.id === GLIDE_ID);
+    const offset = running ? new DOMMatrix(getComputedStyle(el).transform) : new DOMMatrix();
+    running?.cancel();
+    if (!painted.current || was.view !== next.view || !was.w || !next.w || prefersReducedMotion()) return;
+    const from = `translate(${was.x + offset.m41 - next.x}px, ${was.y + offset.m42 - next.y}px) scale(${(was.w * offset.m11) / next.w})`;
+    el.animate([{ transform: from }, { transform: 'translate(0px, 0px) scale(1)' }], {
+      id: GLIDE_ID,
+      duration: DUR.sheet * 1000,
+      easing: `cubic-bezier(${EASE_GLIDE.join(', ')})`,
+    });
+  });
+}
+
+/**
  * The whole lobby is this room: basalt floor, the real hinoki table, stools, two washi cards and a clay chip pile in
- * front of the player's place. It is not decoration. The felt signet, the cards and the chips follow the selection in
+ * front of the player's place. It is not decoration. The blinds on the felt, the cards and the chips follow the selection in
  * the dock below (tier, buy-in, blinds), and the room steps back when Rangliste or Shop are in front.
  */
 export default function LobbyStageCanvas({ scene, dockHeight, topHeight, parallax, cramped = false }: Props) {
   const table = useTableArt(scene.tableSkin);
   const planeRef = useRef<HTMLDivElement>(null);
+  const tableRef = useRef<HTMLDivElement>(null);
+  useGlidingTable(tableRef);
 
   // Mouse parallax: the table plane drifts at most 4px against the floor. Written straight to the node (no re-render).
   useEffect(() => {
@@ -74,7 +117,6 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
   }, [signature, scene.focus]);
 
   const slots = useMemo(() => stoolSlots(scene.seats), [scene.seats]);
-  const signet = `${scene.signetName} · ${scene.signetBlinds}`;
   const rootStyle: VarStyle = {
     '--dock-h': `${Math.max(0, Math.round(dockHeight))}px`,
     '--top-h': `${Math.max(0, Math.round(topHeight))}px`,
@@ -87,30 +129,27 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
       style={rootStyle}
       data-qa="lobby-stage"
       data-stage-mode={scene.mode}
-      data-stage-signet={signet}
+      data-stage-blinds={scene.blinds}
       data-stage-cards={scene.cards}
       data-stage-chips={signature}
       aria-hidden
     >
       <div className="lc-room">
         <div className="lc-floor" />
+        <div className="lc-shade" />
         <div className="lc-plane" ref={planeRef}>
-          <div className="lc-table">
+          <div className="lc-table" ref={tableRef}>
             <img className="lc-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
 
             {Array.from({ length: MAX_STOOLS }, (_, i) => {
               const slot = slots[i];
-              const style: CSSProperties = slot ? { left: `${slot.x}%`, top: `${slot.y}%` } : { left: '50%', top: '50%' };
+              const style: VarStyle = { '--x': slot?.x ?? 50, '--y': slot?.y ?? 50 };
               return <img key={i} className={`lc-stool${slot ? '' : ' is-away'}`} src={STOOL_SRC} alt="" draggable={false} style={style} />;
             })}
 
-            <div className="lc-signet" aria-hidden="true">
-              <span className="lc-signet-text" key={signet}>
-                {scene.signetName}
-                <span className="lc-signet-dot"> · </span>
-                <span className="lc-num">{scene.signetBlinds}</span>
-              </span>
-            </div>
+            <span className="lc-felt-blinds" key={scene.blinds}>
+              {scene.blinds}
+            </span>
 
             <div className="lc-felt-cards">
               {(['AS', 'KD'] as const).map((card, i) => (
@@ -126,9 +165,10 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
             <div className="lc-felt-chips">
               <ChipStack variant="playerStack" columns={scene.chips} />
             </div>
+
+            <span className="lc-light" />
           </div>
         </div>
-        <div className="lc-light" />
       </div>
       <div className="lc-melt" />
     </div>

@@ -6,6 +6,7 @@ import { fmtInt } from '../../shared/utils/format';
 import { soundEngine } from '../audio/soundEngine';
 import { adoptStanding, claimDailyReload, dropRefill, openRefill, type CompetitiveProfile } from '../competitive/profileStore';
 import Qty from '../components/lobby/Qty';
+import { feel } from '../utils/feel';
 import { askServer, type ServerAnswer } from '../utils/ownServer';
 import { updateProfile } from './useCompetitiveProfile';
 
@@ -40,6 +41,8 @@ export interface ChipRefill {
   /** The question before RP are taken, or what went wrong. */
   line: ReactNode;
   cancel: (() => void) | null;
+  /** The RP are on their way: the question stays as it is until the answer is there. */
+  busy: boolean;
 }
 
 /** New chips for the chosen tier: the first press asks, the second one pays. */
@@ -54,15 +57,16 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
     const claim = () => {
       soundEngine.unlock();
       updateProfile((p) => claimDailyReload(p, Date.now()));
+      feel('done');
     };
     const line = offer.waitMs ? (
       <>
-        Sofort geht es mit <Qty value={fmtInt(offer.price)} unit="RP" />. Challenges an Casual-Tischen bringen welche.
+        Sofort geht es mit <span className="lc-num">{fmtInt(offer.price)}</span> RP. Challenges an Casual-Tischen bringen RP.
       </>
     ) : null;
-    return { offer, action: offer.waitMs ? null : 'Kostenlos auffüllen', run: offer.waitMs ? null : claim, line: said ?? line, cancel: null };
+    return { offer, action: offer.waitMs ? null : 'Kostenlos auffüllen', run: offer.waitMs ? null : claim, line: said ?? line, cancel: null, busy: false };
   }
-  if (offer?.kind !== 'paid') return { offer, action: null, run: null, line: offer ? said : null, cancel: null };
+  if (offer?.kind !== 'paid') return { offer, action: null, run: null, line: offer ? said : null, cancel: null, busy: false };
 
   const { price } = offer;
   // The question belongs to one tier and one price: when either changes it has to be asked anew.
@@ -73,7 +77,7 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
       setTrouble(null);
       setAsked({ tierId: tier.id, price });
     };
-    return { offer, action: 'Chips auffüllen', run: question, line: said, cancel: null };
+    return { offer, action: 'Chips auffüllen', run: question, line: said, cancel: null, busy: false };
   }
 
   const pay = () => {
@@ -82,6 +86,7 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
     setTrouble(null);
     void payForChips(tier.id, price).then((what) => {
       setPaying(false);
+      feel(what ? 'no' : 'done');
       if (what !== 'silent') setAsked(null);
       setTrouble(what && { tierId: tier.id, what });
     });
@@ -91,7 +96,7 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
   const falls = league.id !== getRankForRp(profile.rp).id;
   const question = (
     <>
-      Danach hast du <Qty value={fmtInt(left)} unit="RP" />
+      Danach hast du <span className="lc-num">{fmtInt(left)}</span> RP
       {falls ? ` und bist wieder in ${league.name}.` : '. Das nächste Mal heute kostet mehr.'}
     </>
   );
@@ -101,5 +106,6 @@ export function useChipRefill(tier: CompetitiveTier, profile: CompetitiveProfile
     run: pay,
     line: said ?? question,
     cancel: paying ? null : () => { setAsked(null); setTrouble(null); },
+    busy: paying,
   };
 }

@@ -36,7 +36,7 @@ const scenes = {
     await page.goto(`${BASE}/`);
     await page.waitForSelector('[data-qa="lobby"]');
     await page.goto(`${BASE}/room/${ROOM}`);
-    await until(async () => (await page.locator('[data-qa="seat"], [data-qa="mobile-room"], .kyoto-stage').count()) > 0);
+    await until(async () => (await page.locator('[data-qa="seat"], [data-qa="mobile-room"], .kyoto-stage:not([data-bare])').count()) > 0);
     await room.seatHero(2, 'Luis');
     check(await until(async () => (await seatNames(page)).includes('Luis')), `${id} the player sits`);
     room.pageConns.get(room.pageConnId).close({ code: 1012 });
@@ -145,7 +145,7 @@ const scenes = {
     await gate(page).waitFor();
     check((await gate(page).textContent()).includes('wird geladen'), `${id} loading is announced`);
     await page.clock.fastForward(7000);
-    check(await until(async () => (await gate(page).textContent()).includes('antwortet gerade nicht')), `${id} a table that does not answer is named`);
+    check(await until(async () => (await gate(page).textContent()).includes('antwortet noch nicht')), `${id} a table that does not answer is named`);
     await shot(page, `connection/${size.w}-silent`);
     await page.locator('[data-qa="gate-lobby"]').click();
     check(await until(async () => (await page.locator('[data-qa="lobby"]').count()) === 1), `${id} there is a way back to the lobby`);
@@ -160,7 +160,7 @@ const scenes = {
     const field = page.locator('input[type="password"]');
     await field.fill('sommer');
     const same = await field.elementHandle();
-    await page.getByRole('button', { name: 'Tisch öffnen' }).click();
+    await page.getByRole('button', { name: 'Beitreten' }).click();
     check(await until(async () => (await page.getByRole('alert').textContent({ timeout: 100 }).catch(() => ''))?.includes('stimmt nicht')), `${id} a wrong password is named`);
     check((await field.inputValue()) === 'sommer' && (await same.evaluate((el) => el.isConnected)), `${id} the typed password stays`);
     await shot(page, `connection/${size.w}-password`);
@@ -186,7 +186,7 @@ const scenes = {
     await page.locator('.hud-modal input').fill('Luis');
     await page.locator('.hud-modal button[type="submit"]').click();
     check(await until(() => room.state().seats.some((s) => s?.name === 'Luis')), `${id} the new name gets the seat`);
-    check((await page.locator('.hud-modal').count()) === 0, `${id} and the dialog is gone`);
+    check(await until(async () => (await page.locator('.hud-modal').count()) === 0), `${id} and the dialog is gone`);
   },
 
   /** The device clock is seven minutes ahead: the turn clock still counts the server's seconds. */

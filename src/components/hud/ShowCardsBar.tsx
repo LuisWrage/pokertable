@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { CardCode, ClientMessage } from '../../../shared/types/protocol';
+import { feel } from '../../utils/feel';
 import CardFace from '../common/CardFace';
+import { DUR, EASE_GLIDE } from '../../config/motion';
 
 interface Props {
   handId: string;
@@ -39,10 +41,12 @@ export default function ShowCardsBar({ handId, cards, shown, send, onDone }: Pro
 
   const showOne = (cardIndex: 0 | 1) => {
     if (isShown(cardIndex)) return;
+    feel('place');
     setPicked((p) => [...p, cardIndex]);
     send({ type: 'game:showCards', handId, mode: 'one', cardIndex });
   };
   const showBoth = () => {
+    feel('deal');
     setPicked([0, 1]);
     send({ type: 'game:showCards', handId, mode: 'both' });
   };
@@ -56,8 +60,8 @@ export default function ShowCardsBar({ handId, cards, shown, send, onDone }: Pro
       data-qa="reveal-menu"
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, transition: { duration: 0.18 } }}
-      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+      exit={{ opacity: 0, transition: { duration: DUR.base } }}
+      transition={{ duration: DUR.window, ease: EASE_GLIDE }}
     >
       <span className="kyoto-reveal-title">Zeigen</span>
       <div className="kyoto-reveal-row">

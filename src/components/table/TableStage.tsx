@@ -22,10 +22,10 @@ import HeroStickerCircles, { useStickerHoverIntent } from './HeroStickerCircles'
 import { useBetDraft } from '../../hooks/useBetDraft';
 import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
 import ThreeCards from './ThreeCards';
-import HoleCards, { heroThreeStep, HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
+import HoleCards, { heroThreeShift, heroThreeStep, HOLE_GEOMETRY, type FoldDrag } from './HoleCards';
 import TableShowCards from './TableShowCards';
 import MuckPeek from './MuckPeek';
-import { pauseNotice } from '../../utils/pauseNotice';
+import { settlementNotice } from '../../utils/settlementNotice';
 import { heroHandOf, heroMuckKey, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded, rememberHeroHand } from '../../utils/heroMuck';
 import { nextMuckedHand, shouldShowMuck, type MuckedHand } from '../../utils/dragFold';
 import WinPlus from './WinPlus';
@@ -152,15 +152,16 @@ export default function TableStage({
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
-  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
+  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null, felt: !!betDraft });
   const { smallBlind, bigBlind } = state.config;
   const chipSet = useMemo(() => tableChips(smallBlind, bigBlind), [smallBlind, bigBlind]);
   const stageW = useStageWidth(stageRef);
   const compactRow = stageW < COMPACT_STAGE_PX;
   /** The own stack as a row of grab handles: on a small table three closer ones, clear of dealer puck and staged pile. */
   const columnPitch = Math.max((30 * stageW) / 1440, compactRow ? 20 : 24);
+  const heroColumns = compactRow ? 3 : 4;
   const heroRow = (available: number, stack: number, seatIndex: number) =>
-    buildHeroRow(available, stack, chipSet, seatIndex, { columns: compactRow ? 3 : 4, pitch: (columnPitch * 1440) / stageW });
+    buildHeroRow(available, stack, chipSet, seatIndex, { columns: heroColumns, pitch: (columnPitch * 1440) / stageW });
   const { flights, winLabels, betHold, stackHold, betChips, potPile, potSkin, potPulse, removeFlight } = useChipFlights(state, events, slotOf, center, {
     ownGlide: betDraft?.ownGlideRef,
     stackPile: (seatIndex, stack) => (seatIndex === mySeatIndex ? heroRow(stack, stack, seatIndex) : undefined),
@@ -183,6 +184,8 @@ export default function TableStage({
   const puckAt = threeCards && state.dealerSeatIndex === mySeatIndex ? PUCK_OVER_THREE : dealerSlot?.dealerButton;
   const heroSeat = mySeatIndex !== null ? state.seats[mySeatIndex] ?? null : null;
   const heroSlot = slots[0];
+  const threeStep = heroThreeStep(stageW);
+  const threeShift = heroSlot ? heroThreeShift(threeStep, heroSlot.cards.x, heroSlot.stackChips.x - (heroColumns * columnPitch * 50) / stageW) : 0;
   // Floor between the own stool and the next stool to its left on the bottom row (centre to centre, cqw): the
   // phone landscape layout sets the hand strength there and wraps it inside this room.
   const handRoomCqw = useMemo(() => {
@@ -217,7 +220,7 @@ export default function TableStage({
   useEffect(() => followFold(), [state.handId, heroStatus, heroCardsKey, muckKeyStr]);
   const showMuck = shouldShowMuck(muckedHeroHand, state.handId, heroStatus);
 
-  const pause = pauseNotice(state);
+  const halt = settlementNotice(state);
 
   // ---- drag the hole cards into the centre to fold ----
   const [foldHover, setFoldHover] = useState(false);
@@ -317,12 +320,7 @@ export default function TableStage({
           betsBeside={betsBeside}
         />
 
-        {pause && (
-          <div className={`kyoto-pause${pause.alert ? ' is-alert' : ''}`} style={at(PAUSE_ANCHOR)}
-            {...(pause.alert ? { role: 'alert' } : {})}>
-            {pause.text}
-          </div>
-        )}
+        {halt && <div className="kyoto-pause" role="alert" style={at(PAUSE_ANCHOR)}>{halt}</div>}
 
       {/* Seats */}
       {Array.from({ length: n }, (_, seatIndex) => {
@@ -387,7 +385,7 @@ export default function TableStage({
             {/* Hole cards (hero in front of the stool, opponents behind it) */}
             <div className={`pt-at ${isMe ? 'kyoto-z-hero-cards' : mask.some(Boolean) ? 'kyoto-z-shown' : 'kyoto-z-cards'}`} style={at(slot.cards)} data-cards-seat={isMe ? undefined : seat.seatIndex}>
               {isMe && threeCards ? (
-                <ThreeCards hand={threeCards} seat={seat} handId={state.handId} width={geo.width} step={heroThreeStep(stageRef.current?.clientWidth)} pairStep={geo.fan} dealFrom={dealFrom} deckScale={0.7} order={slotFor(seat.seatIndex, hero, n)} dealLead={dealLead} />
+                <ThreeCards hand={threeCards} seat={seat} handId={state.handId} width={geo.width} step={threeStep} shift={threeShift} pairStep={geo.fan} dealFrom={dealFrom} deckScale={0.7} order={slotFor(seat.seatIndex, hero, n)} dealLead={dealLead} />
               ) : (
               <HoleCards
                 seat={seat}
@@ -501,7 +499,7 @@ export default function TableStage({
             {label && !isMe && (
               <div className="pt-at kyoto-z-win" style={at(slot.stackChips)}>
                 <motion.span
-                  className="kyoto-win tabular-nums"
+                  className="kyoto-win"
                   data-qa="win-amount"
                   initial={{ opacity: 0, y: '-1.2cqw' }}
                   animate={{
@@ -571,6 +569,7 @@ export default function TableStage({
           stageRef={stageRef}
           stoolOf={(i) => slotOf(i)?.stool}
           sound={tomatoSound}
+          ownSeat={mySeatIndex}
         />
       )}
 

@@ -22,6 +22,11 @@ const cramped = ([scope, least]) => [...document.querySelectorAll(`${scope} butt
   if (el.scrollWidth > el.clientWidth + 1) out.push(`${name} is cut`);
   return out;
 });
+/** Floppy stands beside the button, never on it. */
+const floppyCovers = () => {
+  const [he, button] = ['[data-qa="croupier-tap"]', '[data-qa="share-hand"]'].map((q) => document.querySelector(q)?.getBoundingClientRect());
+  return Math.min(he.right, button.right) - Math.max(he.left, button.left) > 1 && Math.min(he.bottom, button.bottom) - Math.max(he.top, button.top) > 1;
+};
 /** What the replay's own buttons lie on. */
 const covers = () => {
   const dock = document.querySelector('[data-qa="replay-dock"]').getBoundingClientRect();
@@ -68,7 +73,7 @@ async function playHand(browser, w, h, hidden) {
   await noServer(page);
   await room.attach(page);
   await page.goto(`${BASE}/room/CLUB-QA234`);
-  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage');
+  await page.waitForSelector('[data-qa="seat"], [data-qa="portrait-table"], .kyoto-stage:not([data-bare])');
   await room.fill(0);
   await room.seatHero(0, 'Luis');
   await room.start();
@@ -98,6 +103,8 @@ async function run([w, h], hidden) {
   await shot(page, `share-hand/${id}-${hidden ? 'hidden' : 'flush'}-table`);
   const tight = await page.evaluate(cramped, ['.after-hand', touch ? 44 : 32]);
   check(tight.length === 0, `${what}: the buttons after the hand have room ${tight.join(', ')}`);
+  await page.waitForSelector('[data-qa="croupier-tap"]');
+  check(!(await page.evaluate(floppyCovers)), `${what}: Floppy leaves the button free`);
   await press('[data-qa="share-hand"]');
   await page.waitForSelector('[data-qa="share-window"].is-placed');
   const open = await page.locator('[data-qa="share-sentence"]').textContent();

@@ -24,7 +24,7 @@
   transition: opacity var(--dur-slow) var(--ease-glide), transform var(--dur-slow) var(--ease-glide);
 }
 /* Outside the turn ring, which reaches 8% over the rim. */
-.kyoto-stage .kyoto-seat:focus-visible { outline: 2px solid var(--washi-ivory); outline-offset: calc(2px + 0.8cqw); border-radius: 50%; }
+.kyoto-stage .kyoto-seat:focus-visible { outline-offset: calc(2px + 0.8cqw); border-radius: 50%; }
 .kyoto-stage .kyoto-seat-body { position: absolute; inset: 0; }
 .kyoto-stage .kyoto-seat .kyoto-stool-img { transition: filter var(--dur-slow) var(--ease-glide); }
 /* A layer of its own below the turn ring: the stool lies on the ring and must not darken it. */
@@ -49,7 +49,6 @@
   pointer-events: none;
 }
 .kyoto-stage .kyoto-seat.is-active .kyoto-seat-contact { opacity: 1; }
-.kyoto-stage .kyoto-seat.is-away { opacity: 0.4; filter: grayscale(0.8); }
 /* Folded: solid and dimmed, never see-through (the hinoki rail must not shine through the stool). */
 .kyoto-stage .kyoto-seat.is-folded { transform: scale(0.96); opacity: 1; filter: none; }
 .kyoto-stage .kyoto-seat.is-folded .kyoto-stool-img { filter: brightness(0.56) saturate(0.35); }
@@ -78,8 +77,10 @@
   transition: box-shadow var(--dur-slow) var(--ease-glide);
 }
 /* Closed: a quiet click hint only (pointer cursor + a slightly lighter hinoki rim), hover never opens anything. */
-.kyoto-stage .kyoto-seat.can-open:hover::after,
-.kyoto-stage .kyoto-seat.is-hero:not(.is-sticker-open):hover::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 20%, transparent); }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-seat.can-open:hover::after,
+  .kyoto-stage .kyoto-seat.is-hero:not(.is-sticker-open):hover::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 20%, transparent); }
+}
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open { transform: scale(1.085); filter: drop-shadow(0 7px 12px rgba(0, 0, 0, 0.5)); }
 .kyoto-stage .kyoto-seat.is-hero.is-sticker-open::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 42%, transparent); }
 .kyoto-stage .kyoto-seat.is-shown::after { box-shadow: 0 0 0 1px color-mix(in srgb, var(--hinoki-pale) 42%, transparent); }
@@ -114,7 +115,7 @@
 }
 .kyoto-stage .kyoto-host {
   font-size: var(--seat-host);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   letter-spacing: 0;
   color: color-mix(in srgb, var(--wood-hinoki) 72%, transparent);
   line-height: 1;
@@ -128,7 +129,7 @@
   white-space: nowrap;
   font-family: var(--font-ui);
   font-size: var(--seat-name);
-  font-weight: 600;
+  font-weight: var(--weight-strong);
   letter-spacing: 0;
   line-height: 1.1;
   /* Room for the tail of a g inside the box that cuts long names. */
@@ -143,10 +144,8 @@
   padding: 0;
   border: 0;
   background: none;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
   font-size: var(--seat-stack);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   line-height: 1.1;
   color: var(--wood-hinoki);
   white-space: nowrap;
@@ -162,12 +161,12 @@
   margin-top: calc(var(--seat-d) * 0.01);
   font-family: var(--font-ui);
   font-size: var(--seat-state);
-  font-weight: 500;
+  font-weight: var(--weight-text);
   letter-spacing: 0;
   line-height: 1.1;
   color: var(--ink-secondary);
 }
-.kyoto-stage .kyoto-player-action-tag.tabular-nums { font-size: var(--seat-time); letter-spacing: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.kyoto-stage .kyoto-player-action-tag.tabular-nums { font-size: var(--seat-time); letter-spacing: 0; font-family: var(--font-figure); }
 .kyoto-stage .kyoto-player-action-tag.is-raise,
 .kyoto-stage .kyoto-player-action-tag.is-allin,
 .kyoto-stage .kyoto-player-action-tag.is-urgent { color: var(--accent-vermilion-hover); }
@@ -177,9 +176,8 @@
 /* The widest words of the state line ("Kurz abwesend", "Str. Flush") step down like a long stack. */
 .kyoto-stage .kyoto-player-action-tag:is(.is-muted, .is-hand, .kc-afk-line) { font-size: var(--seat-state-wide); }
 .kyoto-stage .kyoto-flag-short { display: none; }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-host { color: var(--ink-muted); }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-name { color: var(--ink-muted); }
-.kyoto-stage .kyoto-seat.is-folded .kyoto-player-stack { color: var(--ink-muted); }
+/* Folded or not there: the words go down to the darkest ink that still reads, the stool stays solid. */
+.kyoto-stage .kyoto-seat:is(.is-folded, .is-away) :is(.kyoto-host, .kyoto-player-name, .kyoto-player-stack) { color: var(--ink-muted); }
 .kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag,
 .kyoto-stage .kyoto-seat.is-folded .kyoto-player-action-tag.is-fold { color: var(--ink-muted); }
 .kyoto-stage .kyoto-seat.is-hero.is-folded.is-sticker-open .kyoto-player-name { color: var(--ink-mid); }
@@ -203,13 +201,12 @@
   left: 50%;
   top: 100%;
   transform: translate(-50%, 4px);
-  padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 26%, transparent);
-  border-radius: var(--radius-ui);
+  padding: var(--space-1) var(--space-4);
+  border-radius: var(--radius-tag);
   background: var(--surface-0);
   font-family: var(--font-ui);
   font-size: clamp(8px, 0.72cqw, 11px);
-  font-weight: 400;
+  font-weight: var(--weight-soft);
   letter-spacing: 0;
   color: color-mix(in srgb, var(--wood-hinoki) 90%, transparent);
   white-space: nowrap;
@@ -218,9 +215,11 @@
   transition: opacity var(--dur-fast) ease;
   z-index: 2;
 }
-.kyoto-stage .kyoto-seat.can-take:hover .kyoto-takeover-hint,
 .kyoto-stage .kyoto-seat.can-take:focus-visible .kyoto-takeover-hint,
 .kyoto-stage .kyoto-takeover-hint.is-reserved { opacity: 1; }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-seat.can-take:hover .kyoto-takeover-hint { opacity: 1; }
+}
 .kyoto-stage .kyoto-takeover-hint.is-reserved { color: var(--ink-muted); border-color: color-mix(in srgb, var(--ink-muted) 30%, transparent); }
 
 /* Worn badge: a small washi seal pinned on the stool rim (upper right). The turn ring and the action lights run behind it. */
@@ -552,7 +551,7 @@
   display: block;
   font-family: var(--font-ui);
   font-size: clamp(13px, 1.12cqw, max(16px, 0.833cqw));
-  font-weight: 700;
+  font-weight: var(--weight-title);
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--white);
@@ -634,7 +633,7 @@
   left: 0;
   top: 0;
   translate: -50% -50%;
-  width: 6cqw;
+  width: var(--seat-d);
   aspect-ratio: 1 / 1;
   display: grid;
   place-items: center;
@@ -645,26 +644,30 @@
   color: var(--hinoki-72);
   pointer-events: none;
 }
-/* Solid, so neither rail nor floor shows through. */
-.kyoto-stage .kyoto-empty-ring {
+/* The stool of the players, standing in the shade: darker than a folded one, whose name can still be read. */
+.kyoto-stage .kyoto-empty-stool {
   position: absolute;
-  inset: 9%;
-  border: 1px solid color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
+  inset: 0;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
-  background: var(--surface-0);
-  box-shadow: var(--shadow-low);
-  transition: border-color var(--dur-fast) ease;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.5);
+  filter: brightness(0.4) saturate(0.4);
+  transition: filter var(--dur-base) var(--ease-glide);
 }
 .kyoto-stage .kyoto-empty-word {
   position: relative;
   color: var(--wood-hinoki);
   font-family: var(--font-ui);
   font-size: clamp(10.5px, 0.83cqw, max(13px, 0.68cqw));
-  font-weight: 600;
+  font-weight: var(--weight-strong);
 }
 .kyoto-stage .kyoto-empty-plus { position: relative; width: clamp(18px, 1.4cqw, 34px); aspect-ratio: 1 / 1; color: var(--hinoki-72); }
 .kyoto-stage .kyoto-empty:not(:disabled) { pointer-events: auto; cursor: pointer; }
-.kyoto-stage .kyoto-empty:not(:disabled):is(:hover, :active) .kyoto-empty-ring { border-color: var(--wood-hinoki); }
+.kyoto-stage .kyoto-empty:not(:disabled):active .kyoto-empty-stool { filter: brightness(0.62) saturate(0.6); }
+@media (hover: hover) {
+  .kyoto-stage .kyoto-empty:not(:disabled):hover .kyoto-empty-stool { filter: brightness(0.62) saturate(0.6); }
+}
 
 /* ---------- Dealer puck ---------- */
 .kyoto-stage .kyoto-dealer-puck {

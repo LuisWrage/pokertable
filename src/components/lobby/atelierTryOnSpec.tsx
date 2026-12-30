@@ -40,7 +40,7 @@ export function buildTryOn(
         <>
           <Qty value={eurNumber(b.priceCents)} unit="€" />
           <span>für {items.length} Stücke</span>
-          {!wait && <span className="is-gold">gratis in der Vorschau</span>}
+          {!wait && <span className="is-gold">im Moment kostenlos</span>}
         </>
       ),
       pieces: items.map((id) => {

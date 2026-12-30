@@ -24,8 +24,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
   // New players do not know "BB": spell it out once, quietly, under the button that uses it.
   const bigBlindHint = (
     <small className="casual-bb" data-qa="bb-hint">
-      Big Blind: <span className="tabular-nums">{fmtInt(bigBlind)}</span>
-      <img src="/assets/ui/icons/coin.svg" width={12} height={12} alt="" draggable={false} />
+      Big Blind: {fmtInt(bigBlind)}
     </small>
   );
   if (busted) {
@@ -50,7 +49,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
   return (
     <div className="casual-watch" data-qa="watch-controls">
       <span role="status">{search.error || (invited && empty ? 'Dein Tisch ist offen. Setz dich, dann geht es los.' : 'Du schaust zu.')}</span>
-      <button className="hud-btn hud-btn--call" type="button" data-qa="casual-play" disabled={search.searching || !connected} onClick={onPlay}>
+      <button className="hud-btn hud-btn--call" type="button" data-qa="casual-play" disabled={search.searching || !connected} aria-busy={search.searching} onClick={onPlay}>
         Mitspielen · {stackBB} BB
       </button>
       {invited ? (
@@ -58,7 +57,7 @@ export default function WatchControls({ state, busted, invited, connected, searc
           {inviteCopied ? 'Link kopiert' : 'Freunde einladen'}
         </button>
       ) : (
-        <button className="hud-btn" type="button" data-qa="next-table" disabled={search.searching} onClick={() => void search.next()}>
+        <button className="hud-btn" type="button" data-qa="next-table" disabled={search.searching} aria-busy={search.searching} onClick={() => void search.next()}>
           {search.searching ? 'Suche …' : 'Nächster Tisch'}
         </button>
       )}

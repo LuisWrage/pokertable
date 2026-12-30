@@ -64,10 +64,14 @@ describe('a line on the Challenges page', () => {
     return html.split('data-qa="').find((part) => part.startsWith(`line-${id}"`))!;
   };
   it('has a bar that stands where the count stands, also after a full stage', () => {
-    expect(row('fullHouse', 0)).toMatch(/Stufe 1 von 4.*width:0%/);
-    expect(row('fullHouse', 1)).toMatch(/Stufe 2 von 4.*width:0%/);
-    expect(row('pair', 21)).toMatch(/Stufe 4 von 5.*width:16\.6/);
-    expect(row('fullHouse', 19)).toMatch(/width:100%.*Geschafft/);
+    expect(row('fullHouse', 1)).toMatch(/Stufe 2 von 4.*width:0%.*lc-goal-count/);
+    expect(row('pair', 21)).toMatch(/Stufe 4 von 5.*width:16\.6.*lc-goal-count/);
+  });
+  it('has neither bar nor count while one win is enough or when it is finished', () => {
+    expect(row('fullHouse', 0)).toContain('Stufe 1 von 4');
+    expect(row('fullHouse', 0)).not.toMatch(/lc-goal-bar|lc-goal-count/);
+    expect(row('fullHouse', 19)).toContain('Geschafft');
+    expect(row('fullHouse', 19)).not.toMatch(/lc-goal-bar|lc-goal-count/);
   });
   it('is ticked off once every stage is full, not before', () => {
     expect(row('quads', 3)).toContain('lc-done-mark');

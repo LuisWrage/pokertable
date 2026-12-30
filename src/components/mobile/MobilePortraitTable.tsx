@@ -16,7 +16,6 @@ import {
   ROOMY_SHOW,
   SEAT_D,
   STAGE_AIR_TOP,
-  TABLE_CORNER,
   betChipsAt,
   cssAt,
   minStageH,
@@ -31,11 +30,10 @@ import { useBetDraft } from '../../hooks/useBetDraft';
 import { useReducedMotion } from '../../hooks/useReducedMotion';
 import type { EmojiEvent, TomatoEvent } from '../../hooks/useRoomConnection';
 import { useBoardLead, useSeatActionEvents, type SeatActionEvent } from '../../hooks/useSeatActionEvents';
-import { useTableArt } from '../../hooks/useTableArt';
 import type { ThreeCardHand } from '../../hooks/useThreeCardHand';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import { heroHandOf, heroMuckLanded, keepOnlyHeroHand, markHeroMuckLanded } from '../../utils/heroMuck';
-import { pauseNotice } from '../../utils/pauseNotice';
+import { settlementNotice } from '../../utils/settlementNotice';
 import { boxAt } from '../../utils/handNamePlace';
 import { potWord } from '../../utils/potLine';
 import type { SentSticker } from '../../utils/stickerRow';
@@ -59,6 +57,7 @@ import MobileHeroCards, { HERO_LAND, HERO_THROW_S } from './MobileHeroCards';
 import MobileStickerBubble from './MobileStickerBubble';
 import { MobileStickerTrigger, type StickerRowHandle } from './MobileStickerRow';
 import PortraitOppCards from './PortraitOppCards';
+import PortraitTableTop from './PortraitTableTop';
 import { boardGeom, stickerSpot, toSlotLayout, useStageFit, useStageLift } from './portraitStage';
 
 /** Stage width (px) at which one chip unit (--s) is 1px. */
@@ -117,7 +116,6 @@ export default function MobilePortraitTable({
 }: MobilePortraitTableProps) {
   const zoneRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const table = useTableArt(state.config.tableSkinId);
   const n = Math.min(9, Math.max(2, state.config.maxSeats));
   const fit = useStageFit(zoneRef, minStageH(n));
   const g = useMemo(() => portraitGeometry(fit.h, n), [fit.h, n]);
@@ -157,7 +155,7 @@ export default function MobilePortraitTable({
   const showdown = useMemo(() => computeShowdown(state, mySeatIndex), [state, mySeatIndex]);
   const lookOf = (code: CardCode) => lookFor(showdown, code);
 
-  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null });
+  const events = useSeatActionEvents(state, { heroPlayerId: mySeatIndex !== null ? state.seats[mySeatIndex]?.playerId ?? null : null, felt: !!betDraft });
   // No `ownGlide` here: only the 16:9 table draws the hero's own commit glide (HeroChipBetting). On the phone the
   // own bet flies like every other one.
   const { flights, winLabels, betHold, stackHold, betChips, potPile, potSkin, removeFlight } = useChipFlights(state, events, flightSlotOf, POT_CENTER);
@@ -228,7 +226,7 @@ export default function MobilePortraitTable({
     };
   }, [g]);
   const canDragFold = !!betDraft?.opts.isMyTurn && live && !state.isPaused;
-  const pause = pauseNotice(state);
+  const halt = settlementNotice(state);
 
   const t = g.table;
   const seated = state.seats.flatMap((s) => (s ? [{ s, slot: slotOf(s.seatIndex) }] : [])).filter((x) => !!x.slot);
@@ -253,24 +251,9 @@ export default function MobilePortraitTable({
           ['--opp-show' as string]: g.roomy ? ROOMY_SHOW.scale : OPP_SHOW.scale,
         }}
       >
-        {/* The desktop table on its long axis: upper cap, straight run (as long as the oval needs), lower cap */}
-        <div
-          className={`m-table${state.config.tableSkinId ? ' has-skin' : ''}`}
-          style={{
-            left: `${t.left}cqw`,
-            top: `${t.top}cqw`,
-            width: `${t.right - t.left}cqw`,
-            height: `${t.bottom - t.top}cqw`,
-            borderRadius: `${TABLE_CORNER.rx}cqw`,
-          }}
-          aria-hidden
-        >
-          <img className="m-table-piece is-mid" src={table.art.mid} onError={table.onError} alt="" draggable={false} style={{ top: `calc(${TABLE_CORNER.ry}cqw - 2px)`, height: `calc(${t.bottom - t.top - 2 * TABLE_CORNER.ry}cqw + 4px)` }} />
-          <img className="m-table-piece is-top" src={table.art.top} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
-          <img className="m-table-piece is-bottom" src={table.art.bottom} onError={table.onError} alt="" draggable={false} style={{ height: `${TABLE_CORNER.ry}cqw` }} />
-          <span className="m-table-light" />
+        <PortraitTableTop table={t} skin={state.config.tableSkinId}>
           {heroWinLabel && <span key={`rim-${heroWinLabel.id}`} className="m-table-jade" />}
-        </div>
+        </PortraitTableTop>
 
         <BoardSlots
           board={state.board}
@@ -308,7 +291,7 @@ export default function MobilePortraitTable({
               <motion.div className="m-pot-fade" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
                 <div className="m-pot" data-qa="pot">
                   <span className="m-pot-label">{potWord(state.sidePots)}</span>
-                  <span className="m-pot-value tabular-nums">
+                  <span className="m-pot-value">
                     <AmountText text={fmt(state.potTotal)} />
                   </span>
                 </div>
@@ -317,10 +300,10 @@ export default function MobilePortraitTable({
           </AnimatePresence>
         </div>
 
-        {/* The host's break is named in the status line; only a halt that needs attention lies on the cloth. */}
-        {pause?.alert && (
+        {/* The host's break stands in the status line; only a halt that needs attention lies on the cloth. */}
+        {halt && (
           <div className="pt-at kyoto-z-win-plus" style={cssAt({ x: 50, y: g.pot.y + 11 })}>
-            <div className="m-pause is-alert" role="alert">{pause.text}</div>
+            <div className="m-pause" role="alert">{halt}</div>
           </div>
         )}
 
@@ -410,7 +393,7 @@ export default function MobilePortraitTable({
               {label && !isMe && (
                 <div className={`pt-at kyoto-z-win m-win-at is-${winAt.side}`} style={cssAt(winAt.at)}>
                   <motion.span
-                    className="kyoto-win m-win tabular-nums"
+                    className="kyoto-win m-win"
                     data-qa="win-amount"
                     initial={{ opacity: 0, y: 0 }}
                     animate={{ opacity: [0, 1, 1, 0], y: reduce ? [0, 0, 0, 0] : [3, 0, 0, 0] }}
@@ -530,6 +513,7 @@ export default function MobilePortraitTable({
             }}
             stoolSize={SEAT_D}
             sound={tomatoSound}
+            ownSeat={mySeatIndex}
           />
         )}
 

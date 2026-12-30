@@ -15,6 +15,7 @@ import { COMMIT_GLIDE_MS, useBetDraft, type BetDraftApi, type PendingCommit, typ
 import { betResolutionText } from '../../utils/betRounding';
 import type { ChipSkinId } from '../../../shared/cosmetics/loadout';
 import { pointInBetZone } from '../../utils/betZone';
+import { feel } from '../../utils/feel';
 import { addChips, betSeed, pileColumns, type ChipColumn, type ChipCount, type ChipDenomination } from '../../utils/chipBreakdown';
 import { actionCase, fmtInt } from '../../../shared/utils/format';
 import { EASE_GLIDE, betPileMax } from './ChipFlightLayer';
@@ -97,10 +98,13 @@ const anchorPx = (stage: HTMLElement | null, p: Pt) => {
   const r = stage?.getBoundingClientRect();
   return r ? { x: (p.x / 100) * r.width, y: (p.y / 100) * r.height } : { x: 0, y: 0 };
 };
-const overZone = (zone: HTMLElement | null, clientX: number, clientY: number) => {
+/** `beyond`: px around the line that still count. */
+const overZone = (zone: HTMLElement | null, clientX: number, clientY: number, beyond = 0) => {
   const r = zone?.getBoundingClientRect();
-  return !!r && pointInBetZone(r, clientX, clientY);
+  return !!r && pointInBetZone({ left: r.left - beyond, top: r.top - beyond, width: r.width + 2 * beyond, height: r.height + 2 * beyond }, clientX, clientY);
 };
+/** What is felt lets go of the zone this far outside it: chips held on the line do not rattle. */
+const FELT_BEYOND_PX = 12;
 
 export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch, betChips, stageRef, stagingBar }: Props) {
   const ctl = useBetDraft();
@@ -113,6 +117,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
   const zoneRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<Press | null>(null);
   const dragRef = useRef<Drag | null>(null);
+  const zoneFelt = useRef(false);
   const [drag, setDragState] = useState<Drag | null>(null);
   const gx = useMotionValue(0);
   const gy = useMotionValue(0);
@@ -175,6 +180,8 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
           toPile: false,
         };
         document.body.classList.add('is-chip-dragging');
+        feel('step');
+        zoneFelt.current = false;
         setDrag(d);
       }
       if (d.phase !== 'drag') return;
@@ -182,6 +189,9 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
       gy.set(pt.px.y);
       const over = overZone(zoneRef.current, e.clientX, e.clientY - lift);
       if (over !== d.over) setDrag({ ...d, over });
+      const holds = overZone(zoneRef.current, e.clientX, e.clientY - lift, zoneFelt.current ? FELT_BEYOND_PX : 0);
+      if (holds !== zoneFelt.current) feel(holds ? 'armed' : 'step');
+      zoneFelt.current = holds;
     },
     [gx, gy, setDrag, pileOf, stageRef],
   );
@@ -326,7 +336,7 @@ export default function HeroChipBetting({ seat, slot, stack, rowOf, columnPitch,
         </svg>
       </div>
       <div className="pt-at kyoto-z-plaque" style={at(DROP_PLAQUE)}>
-        <div className={`kyoto-drop-plaque tabular-nums is-${tone} ${zoneOver ? 'is-on' : ''}`} data-qa="drop-plaque" aria-hidden={!zoneOver}>
+        <div className={`kyoto-drop-plaque is-${tone} ${zoneOver ? 'is-on' : ''}`} data-qa="drop-plaque" aria-hidden={!zoneOver}>
           {plaque}
         </div>
       </div>

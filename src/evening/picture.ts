@@ -34,10 +34,10 @@ export async function eveningPicture(recap: Recap, colors: SuitColors): Promise<
   const css = getComputedStyle(document.documentElement);
   const token = (name: string) => css.getPropertyValue(name).trim();
   const words = (size: number, weight: number) => `${weight} ${size}px ${token('--font-ui')}`;
-  const numbers = (size: number) => `600 ${size}px ${token('--font-mono')}`;
+  const numbers = (size: number) => `600 ${size}px ${token('--font-figure')}`;
   const ink = { bright: token('--washi-bright'), quiet: token('--ink-muted'), text: token('--washi-ivory'), win: token('--signal-win-soft') };
   const [best, bluff] = await Promise.all([recap.best, recap.bluff].map((told) => Promise.all((told?.cards ?? []).map((c) => cardPicture(c, colors)))));
-  await Promise.all([words(40, 400), words(40, 600), words(64, 700), numbers(40)].map((font) => document.fonts.load(font)));
+  await Promise.all([words(40, 400), words(40, 600), words(64, 700), numbers(40)].map((font) => document.fonts.load(font, 'a0')));
 
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;

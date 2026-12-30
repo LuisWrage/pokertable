@@ -136,7 +136,8 @@ for (const [w, h] of [[pw, ph], [lw, lh]]) {
     await shot(page, `flows/${pw}x${ph}-host-drawer`);
     const small = await page.evaluate(() => [...document.querySelectorAll('.kyoto-drawer-panel button, .kyoto-drawer-panel input')]
       .filter((el) => !el.disabled)
-      .map((el) => ({ r: el.getBoundingClientRect(), t: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), sw: el.getAttribute('role') === 'switch' }))
+      // A small capsule in a row is painted lower than the target around it (::after).
+      .map((el) => ({ r: ((box, reach) => ({ width: box.width - 2 * (parseFloat(reach.left) || 0), height: box.height - 2 * (reach.position === 'absolute' ? parseFloat(reach.top) || 0 : 0), top: box.top }))(el.getBoundingClientRect(), getComputedStyle(el, '::after')), t: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 24), sw: el.getAttribute('role') === 'switch' }))
       .filter((x) => x.r.width > 0 && !x.sw && (x.r.width < 43.5 || x.r.height < 43.5) && x.r.top < window.innerHeight)
       .map((x) => `${Math.round(x.r.width)}x${Math.round(x.r.height)} "${x.t}"`));
     check(small.length === 0, `host drawer targets >= 44px${small.length ? '\n     ' + small.join('\n     ') : ''}`);

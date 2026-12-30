@@ -8,21 +8,32 @@ import type { ServerAnswer } from '../src/utils/ownServer';
 const request = (id: string) => ({ id, name: `Name ${id}`, rp: 0, league: null });
 const invited = (id: string) => ({ id, from: 'Mina', names: ['Mina'], table: null, duel: false });
 
-function setup(answer: ServerAnswer = { kind: 'ok', body: { state: NOBODY } }) {
+function setup(answer: ServerAnswer | Promise<ServerAnswer> = { kind: 'ok', body: { state: NOBODY } }) {
   const ask = vi.fn(async () => answer);
   const said: unknown[] = [];
-  const line = { push: (_: SocialPush) => {}, open: () => {}, closed: 0 };
+  const line = { push: (_: SocialPush) => {}, open: () => {}, lost: () => {}, woken: 0, closed: 0 };
   const social = createSocial({
     ask,
-    connect: (onMessage, onOpen) => {
+    connect: (onMessage, onOpen, onLost) => {
       line.push = onMessage;
       line.open = onOpen;
-      return { say: (hello) => said.push(hello), close: () => { line.closed += 1; } };
+      line.lost = onLost;
+      return { say: (hello) => said.push(hello), again: () => { line.woken += 1; }, close: () => { line.closed += 1; } };
     },
   });
   const brings = (state: Partial<SocialState>) => line.push({ type: 'state', state: { ...NOBODY, ...state } });
   return { ask, said, line, social, brings };
 }
+
+/** A question whose answer the test gives when it wants to. */
+function later() {
+  let answer: (a: ServerAnswer) => void = () => {};
+  const promise = new Promise<ServerAnswer>((resolve) => { answer = resolve; });
+  return { promise, answer: (a: ServerAnswer) => answer(a) };
+}
+
+const no: ServerAnswer = { kind: 'refused', status: 409, code: 'GONE' };
+const friend = (id: string) => ({ ...request(id), presence: 'online' as const, plays: null, busy: false, inParty: false });
 
 describe('the live connection', () => {
   it('is opened once, says where somebody is after every reconnection, and forgets everything at the end', () => {
@@ -62,6 +73,112 @@ describe('what somebody does', () => {
       expect(await social.leaveParty()).toBe(problem);
       expect(social.get().ready).toBe(false);
     }
+  });
+});
+
+describe('a friendship step', () => {
+  it('is seen before the server has answered', async () => {
+    const reply = later();
+    const { social, brings } = setup(reply.promise);
+    social.start();
+    brings({ requests: [request('a')], friends: [friend('f')] });
+    const accepted = social.answerFriend('a', true);
+    const removed = social.removeFriend('f');
+    const asked = social.askFriend({ season: 'Kenji' }, 'Kenji');
+    expect(social.get().requests).toEqual([]);
+    expect(social.get().friends).toMatchObject([{ id: 'a', fresh: true }]);
+    expect(social.get().asked).toMatchObject([{ id: '', name: 'Kenji' }]);
+    reply.answer({ kind: 'ok', body: { state: { ...NOBODY, friends: [friend('a')] } } });
+    await Promise.all([accepted, removed, asked]);
+    expect(social.get().friends).toEqual([friend('a')]);
+    expect(social.get()).toMatchObject({ asked: [], refused: null });
+  });
+
+  it('is taken back when the server says no, and says about whom', async () => {
+    const reply = later();
+    const { social, brings } = setup(reply.promise);
+    social.start();
+    brings({ friends: [friend('f')] });
+    const removed = social.removeFriend('f');
+    expect(social.get().friends).toEqual([]);
+    reply.answer(no);
+    expect(await removed).toBe('GONE');
+    expect(social.get().friends).toEqual([friend('f')]);
+    expect(social.get().refused).toEqual({ name: 'Name f', problem: 'GONE' });
+  });
+
+  it('keeps what came in meanwhile when it is taken back', async () => {
+    const reply = later();
+    const { social, brings } = setup(reply.promise);
+    social.start();
+    brings({ requests: [request('a')] });
+    const declined = social.answerFriend('a', false);
+    brings({ requests: [request('a'), request('b')] });
+    expect(social.get().requests.map((r) => r.id)).toEqual(['b']);
+    reply.answer(no);
+    await declined;
+    expect(social.get().requests.map((r) => r.id)).toEqual(['a', 'b']);
+  });
+});
+
+describe('a step whose answer got lost', () => {
+  const lost: ServerAnswer = { kind: 'unreachable' };
+
+  it('is said until the server shows that it worked', async () => {
+    const { social, brings } = setup(lost);
+    social.start();
+    brings({ friends: [friend('f')] });
+    expect(await social.removeFriend('f')).toBe('UNREACHABLE');
+    expect(social.get().refused).toEqual({ name: 'Name f', problem: 'UNREACHABLE' });
+    brings({ friends: [friend('f')] });
+    expect(social.get().refused).toEqual({ name: 'Name f', problem: 'UNREACHABLE' });
+    brings({});
+    expect(social.get().refused).toBeNull();
+    // Forgotten for good: the same state as before the step does not bring the message back.
+    brings({ friends: [friend('f')] });
+    expect(social.get()).toMatchObject({ friends: [{ id: 'f' }], refused: null });
+  });
+
+  it('counts the same for a request sent and a request accepted', async () => {
+    const { social, brings } = setup(lost);
+    social.start();
+    await social.askFriend({ season: 'Kenji' }, 'Kenji');
+    expect(social.get().refused?.name).toBe('Kenji');
+    brings({ asked: [{ ...request('k'), name: 'Kenji' }] });
+    expect(social.get().refused).toBeNull();
+    brings({ requests: [request('a')] });
+    await social.answerFriend('a', true);
+    expect(social.get().refused?.name).toBe('Name a');
+    brings({ friends: [friend('a')] });
+    expect(social.get().refused).toBeNull();
+  });
+
+  it('did work when the server has shown it before the answer was given up', async () => {
+    const reply = later();
+    const { social, brings } = setup(reply.promise);
+    social.start();
+    brings({ friends: [friend('f')] });
+    const removed = social.removeFriend('f');
+    brings({});
+    reply.answer(lost);
+    expect(await removed).toBeNull();
+    expect(social.get().refused).toBeNull();
+  });
+});
+
+describe('a list that did not come', () => {
+  it('is said, can be asked for again, and is forgotten once it is there', async () => {
+    const { social, line } = setup({ kind: 'unreachable' });
+    social.start();
+    line.lost();
+    expect(social.get()).toMatchObject({ ready: false, failed: true });
+    await social.retry();
+    expect(line.woken).toBe(1);
+    expect(social.get().failed).toBe(true);
+    line.push({ type: 'state', state: NOBODY });
+    expect(social.get()).toMatchObject({ ready: true, failed: false });
+    line.lost();
+    expect(social.get().failed).toBe(false);
   });
 });
 
