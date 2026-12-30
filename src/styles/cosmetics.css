@@ -377,7 +377,7 @@
 .lc-try-wear:active:not(:disabled) { background: var(--action-next-press); transform: scale(0.985); }
 .lc-try-wear:disabled { background: var(--glass-key-off); color: var(--washi-quiet); font-size: var(--text-body); font-weight: var(--weight-strong); cursor: default; }
 
-/* ---------- Phones: the pane floats at the foot, as the menu of the lobby does ---------- */
+/* ---------- Phones: the pane floats at the foot ---------- */
 @media (max-width: 680px) {
   .lc-try {
     --try-corner: var(--radius-float);
