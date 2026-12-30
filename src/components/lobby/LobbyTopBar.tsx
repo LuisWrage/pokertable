@@ -1,30 +1,25 @@
-import { feel } from '../../utils/feel';
-import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent } from 'react';
 import { EMBLEM_SRC } from '../../../shared/config/assets';
 import type { SeasonRank } from '../../../shared/competitive/tiers';
 import { fmtInt } from '../../../shared/utils/format';
-import { LOBBY_VIEWS, MAX_PLAYER_NAME, type LobbyView } from './lobbyState';
-import { LineIcon } from '../competitive/CompIcon';
+import { KYOTO_CLAY_CHIPS } from '../../utils/chipBreakdown';
+import type { LobbyView } from './lobbyState';
 import CountUp from '../ui/CountUp';
-import GlideMark from '../ui/GlideMark';
+import LobbyIcon from './LobbyIcons';
+import LobbyNav from './LobbyNav';
 import Qty from './Qty';
 
 interface Props {
   view: LobbyView;
   onNavigate: (view: LobbyView) => void;
+  /** The destinations of the rail, none where the line stands without one. */
+  nav: ReadonlyArray<{ id: LobbyView; label: string }>;
   /** Chips for the Competitive tables. */
   bankroll: number;
   rank: SeasonRank;
   /** Ranking Points of the account, null for a guest: without an account there are none, so none are shown. */
   rp: number | null;
   name: string;
-  /** Receives the raw edit; the lobby cleans it and saves it for Casual and Competitive at once. */
-  onCommitName: (raw: string) => void;
-  /** Counts up whenever something else needs the name (e.g. "Platz nehmen" without one): opens the inline edit. */
-  editRequest?: number;
-  /** Opens in edit mode (first paint); mainly for tests. */
-  initialEditing?: boolean;
-  /** Account word beside the name: 'Anmelden' for a guest, 'Konto' when signed in, absent while accounts are off. */
+  /** 'Anmelden' for a guest, 'Konto' when signed in, absent while accounts are off. A guest reads it on the chip. */
   accountLabel?: string | null;
   /** Friends who are around, and whether somebody waits for an answer: that mark goes first. Absent while accounts are off. */
   friends?: { online: number; waiting: boolean } | null;
@@ -32,99 +27,39 @@ interface Props {
   lockedView?: LobbyView | null;
 }
 
-/** Two heads, filled: at this size a line drawing of friends would read as noise. */
-function FriendsGlyph() {
-  return (
-    <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <g fill="currentColor">
-        <circle cx="9" cy="8" r="3.4" />
-        <path d="M2.8 19.6a6.2 6.2 0 0 1 12.4 0z" />
-      </g>
-      <path d="M15.6 4.8a3.6 3.6 0 0 1 0 6.4M18 14.4a6.4 6.4 0 0 1 3.2 5.2" />
-    </svg>
-  );
+/** What the profile chip says to a screen reader: where a press leads, who plays and how they stand. */
+function profileWords(name: string, rank: SeasonRank, rp: number | null): string {
+  if (rp === null) return `Anmelden. ${name ? `${name}, du` : 'Du'} spielst als Gast`;
+  return `Konto: ${name || 'Name wählen'}, ${fmtInt(rp)} RP, Liga ${rank.name}`;
 }
 
 /**
- * The top of the lobby, on the room itself: club mark, friends, chips and identity in one line, and the five views as
- * a rail (below the line where it gets narrow, in its middle where there is room).
- * Every number here carries its unit at every size ("4.940 Chips", "96 RP").
- * The player name is plain type; only a click turns it into an underlined inline edit (Enter / blur saves, Escape
- * cancels).
+ * The top of the lobby, on the room itself: at the left the club sign, the chips and the friends, at the right the player
+ * as one button to "Konto", where the name is changed. The rail of views stands between them, or below the line where
+ * that gets narrow. The chip picture stands for the unit of the number beside it, the word is read out.
  */
-export default function LobbyTopBar({ view, onNavigate, bankroll, rank, rp, name, onCommitName, editRequest = 0, initialEditing = false, accountLabel = null, friends = null, lockedView = null }: Props) {
-  const [editing, setEditing] = useState(initialEditing);
-  const [draft, setDraft] = useState(name);
-  const inputRef = useRef<HTMLInputElement>(null);
-  const cancelled = useRef(false);
-
-  const openEdit = () => {
-    cancelled.current = false;
-    setDraft(name);
-    setEditing(true);
-  };
-
-  /** Only the request counter opens the edit; `name` is read at that moment. */
-  const onRequest = useEffectEvent(openEdit);
-  useEffect(() => {
-    if (editRequest > 0) onRequest();
-  }, [editRequest]);
-
-  useEffect(() => {
-    if (!editing) return;
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  }, [editing]);
-
-  const commit = () => {
-    if (!cancelled.current) onCommitName(draft);
-    setEditing(false);
-  };
-
-  const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      e.currentTarget.blur();
-    } else if (e.key === 'Escape') {
-      cancelled.current = true;
-      e.currentTarget.blur();
-    }
-  };
+export default function LobbyTopBar({ view, onNavigate, nav, bankroll, rank, rp, name, accountLabel = null, friends = null, lockedView = null }: Props) {
+  const guest = rp === null;
+  const shownName = name || (guest ? '' : 'Name wählen');
 
   return (
-    <header className={`lc-top${editing ? ' is-editing' : ''}`} data-qa="lobby-top">
+    <header className="lc-top" data-qa="lobby-top">
       <div className="lc-brand">
         <img className="lc-brand-mark" src={EMBLEM_SRC} width={28} height={28} alt="" draggable={false} />
         <span className="lc-brand-name">Poker Club</span>
       </div>
 
-      <nav className="lc-nav rail" aria-label="Lobby">
-        {/* A lock that comes or goes moves the cells too. */}
-        <GlideMark at={`${view} ${lockedView}`} />
-        {LOBBY_VIEWS.map((v) => (
-          <button
-            type="button"
-            key={v.id}
-            className={`lc-nav-item${v.id === view ? ' is-active' : ''}${v.id === lockedView ? ' is-locked' : ''}`}
-            aria-current={v.id === view ? 'page' : undefined}
-            data-qa={`mode-${v.id}`}
-            onClick={() => {
-              if (v.id !== view) feel('step');
-              onNavigate(v.id);
-            }}
-          >
-            <span className="lc-nav-word">{v.label}</span>
-            {v.id === lockedView && (
-              <>
-                <LineIcon name="lock" size={11} />
-                <span className="lc-visually-hidden">nur mit Konto</span>
-              </>
-            )}
-          </button>
-        ))}
-      </nav>
+      {nav.length > 0 && <LobbyNav view={view} views={nav} onNavigate={onNavigate} lockedView={lockedView} />}
 
       <div className="lc-status">
+        <Qty
+          className={`lc-bankroll${fmtInt(bankroll).length > 6 ? ' is-long' : ''}`}
+          mark={<img className="lc-bankroll-chip" src={KYOTO_CLAY_CHIPS[5].webpSrc} width={18} height={18} alt="" draggable={false} />}
+          value={<CountUp value={bankroll} />}
+          unit="Chips"
+          qa="bankroll"
+          tabular
+        />
         {friends && (
           <button
             type="button"
@@ -135,52 +70,39 @@ export default function LobbyTopBar({ view, onNavigate, bankroll, rank, rp, name
             onClick={() => onNavigate('freunde')}
           >
             <span className={`lc-friends-icon${friends.waiting ? ' is-waiting' : friends.online ? ' has-online' : ''}`}>
-              <FriendsGlyph />
+              <LobbyIcon name="friends" />
             </span>
             <span className="lc-friends-word">Freunde</span>
             {friends.online > 0 && <span className="lc-num lc-friends-online">{friends.online}</span>}
           </button>
         )}
-        <Qty className={`lc-bankroll${fmtInt(bankroll).length > 6 ? ' is-long' : ''}`} value={<CountUp value={bankroll} />} unit="Chips" qa="bankroll" />
-        <span className="lc-identity">
-          {rp !== null && <img className="lc-identity-rank" src={rank.iconPath} width={22} height={22} alt={rank.name} draggable={false} />}
-          {editing ? (
-            <input
-              ref={inputRef}
-              className="lc-name-edit"
-              value={draft}
-              maxLength={MAX_PLAYER_NAME}
-              size={Math.max(4, Math.min(MAX_PLAYER_NAME, draft.length + 1))}
-              onChange={(e) => setDraft(e.target.value)}
-              onBlur={commit}
-              onKeyDown={onKey}
-              placeholder="Dein Name"
-              aria-label="Spielername"
-              spellCheck={false}
-              inputMode="text"
-              enterKeyHint="done"
-              autoCapitalize="words"
-              autoComplete="nickname"
-              data-qa="name-edit"
-            />
+        <button
+          type="button"
+          className={`lc-profile${guest ? ' is-guest' : ''}${view === 'konto' ? ' is-active' : ''}`}
+          aria-current={view === 'konto' ? 'page' : undefined}
+          aria-label={profileWords(name, rank, rp)}
+          data-qa="account"
+          onClick={() => onNavigate('konto')}
+        >
+          {guest ? (
+            <LobbyIcon name="person" size={18} className="lc-profile-person" />
           ) : (
-            <button type="button" className={`lc-name${name ? '' : ' is-empty'}`} onClick={openEdit} title="Namen ändern" data-qa="name">
-              {name || 'Name wählen'}
-            </button>
+            <img className="lc-profile-rank" src={rank.iconPath} width={22} height={22} alt={rank.name} draggable={false} />
           )}
-          {rp !== null && <Qty className="lc-identity-rp" value={<CountUp value={rp} />} unit="RP" qa="rp" />}
-          {accountLabel && (
-            <button
-              type="button"
-              className={`lc-account-link${view === 'konto' ? ' is-active' : ''}`}
-              aria-current={view === 'konto' ? 'page' : undefined}
-              onClick={() => onNavigate('konto')}
-              data-qa="account"
-            >
-              <span className="lc-account-word">{accountLabel}</span>
-            </button>
+          {shownName && (
+            <span className={`lc-profile-name${name ? '' : ' is-empty'}`} data-qa="name">
+              {shownName}
+            </span>
           )}
-        </span>
+          {shownName && (!guest || accountLabel) && (
+            <span className="lc-profile-dot" aria-hidden="true">·</span>
+          )}
+          {rp === null ? (
+            accountLabel && <span className="lc-profile-way">{accountLabel}</span>
+          ) : (
+            <Qty className="lc-profile-rp" value={<CountUp value={rp} />} unit="RP" qa="rp" tabular />
+          )}
+        </button>
       </div>
     </header>
   );

@@ -1,7 +1,7 @@
-/* Konto: signing in, name, deleting. */
+/* Konto: the name, signing in, notifications, deleting. */
 
 /* ============================================================================ Konto (account) reading view */
-/* Words stand free in front of the dimmed room. What is operated shares one plate sunk into it. */
+/* Words and lines stand free in front of the dimmed room, on the one edge of the page. */
 /* The left edge of the other pages, lines as long as one can read. */
 /* A little wider than its words on both sides, so no focus ring is cut. */
 .lc-account { width: calc(min(var(--read-w, 820px), 100%) + 12px); padding-inline: var(--space-3); }
@@ -22,7 +22,7 @@
   height: var(--size-row);
   padding: 0 var(--space-8);
   border: 1px solid transparent;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   box-shadow: var(--shadow-glass-key);
   font-family: var(--font-ui);
   font-size: var(--text-lead);
@@ -68,9 +68,7 @@
 .lc-account-privacy:active { background: var(--glass-key-press); transform: scale(0.97); }
 .lc-account-privacy:focus-visible { outline-offset: -2px; }
 
-/* One plate for the lines of one topic. */
-.lc-account-rows,
-.lc-account-switches { border-radius: var(--radius-panel); background: var(--glass-well); }
+/* The lines of one topic, parted by hairlines. */
 .lc-account-rows { display: flex; flex-direction: column; }
 .lc-account-row {
   display: flex;
@@ -79,13 +77,13 @@
   justify-content: space-between;
   gap: var(--space-4) var(--space-8);
   min-height: 60px;
-  padding: var(--space-4) var(--space-8);
+  padding: var(--space-4) 0;
   color: var(--washi-bright);
   font-size: var(--text-body);
 }
 .lc-account-row + .lc-account-row { border-top: 1px solid var(--line); }
 /* The deed of a line is a capsule, what answers a finger reaches over its edge. */
-.lc-account-row .lc-ghost { position: relative; min-width: 112px; height: 36px; padding: 0 var(--space-7); font-size: var(--text-note); }
+.lc-account-row .lc-ghost { position: relative; min-width: 112px; height: 36px; padding: 0 var(--space-7); border-radius: var(--radius-round); font-size: var(--text-note); }
 .lc-account-row .lc-ghost::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0; }
 .lc-account-confirm { display: inline-flex; gap: var(--space-4); margin-left: auto; }
 .lc-ghost.is-danger { background-color: var(--accent-vermilion); background-image: var(--glass-sheen); color: var(--white); }
@@ -94,58 +92,18 @@
 }
 .lc-ghost.is-danger:active:not(:disabled) { background-color: color-mix(in srgb, var(--accent-vermilion) 80%, var(--shade)); }
 .lc-ghost.is-danger:disabled { opacity: 0.55; }
-/* The account word beside the name: plain small type, no pill. */
-.lc-account-link {
-  margin-left: calc(var(--group-gap) - var(--pair-gap));
-  padding: var(--space-1) 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  color: var(--washi-quiet);
-  font-family: var(--font-ui);
-  font-size: var(--text-note);
-  font-weight: var(--weight-text);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--dur-fast) ease;
-}
-@media (hover: hover) {
-  .lc-top .lc-account-link:hover { color: var(--washi-bright); }
-}
-.lc-top .lc-account-link.is-active { color: var(--washi-bright); }
-/* While the account is open its word lies on a quiet plate. The margin takes back the air of the plate, so nothing in
-   the line moves. */
-.lc-account-word { --air: var(--space-4); margin: 0 calc(-1 * var(--air)); padding: var(--space-2) var(--air); border-radius: var(--radius-round); }
-@media (max-width: 599px) {
-  .lc-account-word { --air: var(--space-2); }
-}
-.lc-account-link.is-active .lc-account-word { background: var(--glass-chosen); }
-@media (max-width: 900px) {
-  /* The distance to the numbers belongs to its 44px target. */
-  .lc-account-link { min-width: 44px; min-height: 44px; margin-left: 0; padding-left: var(--group-gap); text-align: right; }
-}
 @media (max-width: 599px) {
   .lc-signin { width: 100%; }
-  /* The account word needs the wordmark's room: the emblem alone stands for the club, the numbers stay clear. */
-  .lc-top:has(.lc-account-link) :is(.lc-brand-name, .lc-identity-rank) { display: none; }
 }
-@media (max-width: 430px) {
-  .lc-top { column-gap: var(--space-2); }
-  .lc-top:has(.lc-account-link) .lc-status { --pair-gap: 5px; --group-gap: 12px; }
-}
-@media (max-width: 374px) {
-  .lc-top:has(.lc-account-link) .lc-brand { display: none; }
-  /* First in the line now: the picture stands at the edge, its target reaches towards the numbers. */
-  .lc-friends { justify-content: flex-start; margin-right: 0; padding-right: 0; }
-  /* What finds no room leaves as a whole: a number never stands here without its unit. */
-  .lc-identity-rp { display: none; }
-  .lc-top:has(.lc-account-link) .lc-status { grid-column: 1 / -1; justify-content: space-between; }
-}
+/* The player's name, the first line of the page in every state. Its field takes the room beside the words, and a line of
+   its own where there is none. */
+.lc-account-name { cursor: text; }
+.lc-account-name .lc-set-input { flex: 1 1 160px; max-width: 280px; background-color: var(--glass-chosen); }
+.lc-account > .lc-account-you + * { margin-top: var(--space-9); }
 
 /* Notifications of this device: one line per kind. */
 .lc-account-push { padding: var(--space-4) 0 var(--space-9); }
 .lc-account-push h3 { margin: 0 0 var(--space-2); font-size: var(--text-field); font-weight: var(--weight-title); color: var(--washi-bright); }
 .lc-account-push p { margin: 0 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--washi-soft); text-wrap: pretty; }
-.lc-account-switches { overflow: hidden; }
-.lc-account-switches .kyoto-switch-row { min-height: 60px; padding: var(--space-4) var(--space-8); border: 0; border-radius: 0; background: none; }
+.lc-account-switches .kyoto-switch-row { min-height: 60px; }
 .lc-account-switches .kyoto-switch-row + .kyoto-switch-row { border-top: 1px solid var(--line); }

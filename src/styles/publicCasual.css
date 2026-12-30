@@ -13,7 +13,7 @@
 .hud-room:not(.is-mobile-landscape) > .casual-watch {
   box-sizing: border-box;
   padding: var(--space-7) var(--space-6) var(--space-6);
-  border-radius: var(--radius-float);
+  border-radius: var(--radius-console);
   background: var(--glass-tray);
   box-shadow: var(--shadow-glass-tray);
   -webkit-backdrop-filter: var(--glass-blur);

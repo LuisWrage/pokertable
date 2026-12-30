@@ -145,14 +145,15 @@ for (const [w, h] of sizes) {
   await hit(page.locator('.lc-recent-row').last());
   await step('unknown-recent', 'casual-join', await saysUnknown('CLUB-7HM3T-AB2CDE'));
 
-  // Name edit with the longest name.
-  await hit(page.locator('[data-qa="name"]'));
-  await settle(page, 300);
-  await page.locator('[data-qa="name-edit"]').pressSequentially('Maximilian-Alexander', { delay: 5 });
+  // The longest name, written in "Konto" and read on the chip above.
+  await hit(page.locator('[data-qa="account"]'));
+  await settle(page, 500);
+  await page.locator('[data-qa="name-edit"]').fill('Maximilian-Alexander');
+  await page.keyboard.press('Enter');
   await settle(page, 300);
   const nameProblems = await page.evaluate(() => {
     const vw = innerWidth; const out = [];
-    const boxes = ['.lc-brand-name', '[data-qa="bankroll"]', '[data-qa="name-edit"]', '.lc-identity-rank'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && e.getBoundingClientRect().width > 1 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden');
+    const boxes = ['.lc-brand-name', '[data-qa="bankroll"]', '.lc-nav', '[data-qa="account"]', '[data-qa="name-edit"]', '.lc-tabs'].map((s) => [s, document.querySelector(s)]).filter(([, e]) => e && e.getBoundingClientRect().width > 1 && getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden');
     for (let i = 0; i < boxes.length; i++) {
       const a = boxes[i][1].getBoundingClientRect();
       if (a.left < -0.5 || a.right > vw + 0.5) out.push(`${boxes[i][0]} leaves the screen`);

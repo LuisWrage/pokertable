@@ -15,9 +15,11 @@
   flex-direction: column;
 }
 
-/* Host-Steuerung, Menü und Abrechnung: a pane of glass that floats, beside the table or (below) above the foot of the
-   upright phone. Groups are sunk into it, keys lie raised on it. Words and numbers in DM Sans, in the washi inks. */
+/* Host-Steuerung, Menü und Abrechnung: a pane of glass that floats beside the table, or (below) a sheet docked to the
+   foot of the upright phone. Everything on it stands on one left and one right edge (--drawer-edge): titles, lines parted
+   by hairlines, keys. No box in the box. Words and numbers in DM Sans, in the washi inks. */
 .hud-drawer.kyoto-drawer-panel {
+  --drawer-edge: var(--space-9);
   color: var(--washi-bright);
   font-family: var(--font-ui);
 }
@@ -27,13 +29,13 @@
   position: absolute;
   z-index: -1;
   inset: var(--float) calc(var(--float) + env(safe-area-inset-right, 0px)) var(--float) 0;
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-float);
   background: var(--glass-window);
   box-shadow: var(--shadow-glass-tray);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-.kyoto-drawer-panel .hud-drawer-body:last-child { border-radius: 0 0 var(--radius-window) var(--radius-window); }
+.kyoto-drawer-panel .hud-drawer-body:last-child { border-radius: 0 0 var(--radius-float) var(--radius-float); }
 
 /* Wide: it stands on the lines of the corner capsules it covers, and is only as tall as what it holds. */
 @media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
@@ -49,8 +51,8 @@
   justify-content: space-between;
   gap: var(--space-6);
   flex: none;
-  padding: var(--space-6) var(--space-7) var(--space-4) var(--space-9);
-  border-bottom: none;
+  /* The cross ends on the edge, its 44px target reaches past it. */
+  padding: var(--space-6) calc(var(--drawer-edge) - var(--space-7)) var(--space-4) var(--drawer-edge);
 }
 .kyoto-drawer-panel .kd-title {
   margin: 0;
@@ -81,21 +83,19 @@
 .kd-close:active { background: var(--glass-key-press); color: var(--washi-bright); transform: scale(0.94); }
 .kd-close:focus-visible { outline-offset: -2px; }
 
-/* ---------- Body rhythm: 20px between sections, no hard rules ---------- */
+/* ---------- Body rhythm: 24px between sections, hairlines only between the lines of one ---------- */
 .kyoto-drawer-panel .hud-drawer-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--space-2) var(--space-9) var(--space-10);
+  padding: var(--space-2) var(--drawer-edge) var(--space-10);
   display: flex;
   flex-direction: column;
-  gap: var(--space-9);
+  gap: var(--space-10);
   /* What goes on below fades out instead of being cut through. */
   -webkit-mask-image: linear-gradient(to top, transparent, #000 22px);
   mask-image: linear-gradient(to top, transparent, #000 22px);
 }
-.kyoto-drawer-panel .hud-section { padding: 0; }
-.kyoto-drawer-panel .hud-section + .hud-section { border-top: none; }
 .kyoto-drawer-panel .hud-section h3 {
   margin: 0 0 var(--space-4);
   font-family: var(--font-ui);
@@ -105,34 +105,17 @@
   color: var(--washi-bright);
 }
 
-/* ---------- Surfaces ---------- */
-.kd-card {
-  margin: 0;
-  padding: var(--space-6) var(--space-7);
-  list-style: none;
-  background: var(--glass-well);
-  border-radius: var(--radius-panel);
-}
-.kd-card--flush { padding: 0; overflow: hidden; }
-.kd-card-title { margin: 0 0 var(--space-4); font-size: var(--text-body); font-weight: var(--weight-text); color: var(--washi-bright); }
-.kd-empty { font-size: var(--text-note); color: var(--washi-quiet); }
-.kd-row-note { padding: 0 var(--space-5); font-size: var(--text-note); color: var(--washi-quiet); }
+/* ---------- Groups: lines on the glass itself ---------- */
+.kd-group { margin: 0; padding: 0; list-style: none; }
+.kd-group-title { margin: 0 0 var(--space-4); font-size: var(--text-body); font-weight: var(--weight-text); color: var(--washi-bright); }
+.kd-empty { padding-block: var(--space-2); font-size: var(--text-note); color: var(--washi-quiet); }
 .kd-hint { margin: var(--space-4) 0 0; font-size: var(--text-small); line-height: 1.4; color: var(--washi-quiet); }
 .kd-num {
   font-family: var(--font-figure);
   font-weight: var(--weight-text);
   letter-spacing: 0;
 }
-.kd-tag {
-  flex: none;
-  margin-left: var(--space-3);
-  font-family: var(--font-ui);
-  font-size: var(--text-mini);
-  font-weight: var(--weight-text);
-  color: var(--washi-quiet);
-}
-
-/* ---------- Buttons: keys of glass with round ends; one light one goes on ---------- */
+/* ---------- Buttons: keys of glass; one light one goes on ---------- */
 .kd-btn {
   display: inline-flex;
   align-items: center;
@@ -142,20 +125,20 @@
   min-width: 0;
   padding: 0 var(--space-7);
   border: none;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background-color: var(--glass-key);
   box-shadow: var(--shadow-glass-key);
   color: var(--washi-bright);
   font-family: var(--font-ui);
   font-size: var(--text-body);
-  font-weight: var(--weight-strong);
+  font-weight: var(--weight-text);
   letter-spacing: 0;
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color var(--dur-press) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-glide);
 }
-.kd-btn.is-primary { background-color: var(--action-next); color: var(--action-next-ink); font-weight: var(--weight-title); }
+.kd-btn.is-primary { background-color: var(--action-next); box-shadow: none; color: var(--action-next-ink); font-weight: var(--weight-title); }
 /* Green and red are solid, with a breath of light from above. */
 .kd-btn.is-jade { background-color: var(--action-friend); background-image: var(--glass-sheen); color: var(--white); }
 .kd-btn.is-alarm { background-color: var(--accent-vermilion); background-image: var(--glass-sheen); color: var(--white); }
@@ -163,7 +146,7 @@
 .kd-btn.is-exit:not(:disabled) { color: color-mix(in srgb, var(--signal-loss-soft) 60%, var(--washi-bright)); }
 .kd-btn.is-ghost { background-color: transparent; box-shadow: none; color: var(--washi-soft); }
 /* A small deed in a line: a capsule painted 32px high, hit on 44px. */
-.kd-btn.is-sm { position: relative; height: 32px; min-width: 44px; padding: 0 var(--space-5); font-size: var(--text-note); }
+.kd-btn.is-sm { position: relative; height: 32px; min-width: 44px; padding: 0 var(--space-6); border-radius: var(--radius-round); font-size: var(--text-note); }
 .kd-btn.is-sm::after { content: ''; position: absolute; inset: calc(-1 * var(--space-3)) 0; }
 .kd-btn.is-sm.is-ghost { background-color: var(--glass-key); box-shadow: var(--shadow-glass-key); color: var(--washi-bright); }
 @media (hover: hover) {
@@ -177,28 +160,28 @@
 .kd-btn.is-jade:active:not(:disabled) { background-color: var(--action-friend-press); }
 .kd-btn.is-alarm:active:not(:disabled) { background-color: color-mix(in srgb, var(--accent-vermilion) 80%, var(--shade)); }
 .kd-btn.is-ghost:active:not(:disabled) { background-color: var(--glass-key-press); color: var(--washi-bright); }
-/* Switched off, every kind of button is the same key in the shade. Its words can still be read. */
+/* Switched off: a key in the shade, the light one without its light. The words can still be read. */
 .kd-btn:disabled { background-color: var(--glass-key-off); background-image: none; box-shadow: none; color: var(--washi-quiet); cursor: default; }
+.kd-btn.is-primary:disabled { background-color: var(--action-next-off); color: var(--washi-soft); }
 .kd-btn.is-wide { width: 100%; }
 .kd-btn .kyoto-ui-icon { width: 15px; height: 15px; vertical-align: 0; }
 
 .kd-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
 /* Half a narrow sheet: a long pair of words takes a second line. */
 .kd-grid2 > .kd-btn { padding: 0 var(--space-4); line-height: 1.2; white-space: normal; text-align: center; text-wrap: balance; }
-.kd-grid2 + .kd-card { margin-top: var(--space-4); }
+.kd-grid2 + .kd-group { margin-top: var(--space-4); }
 .kd-stack { display: flex; flex-direction: column; gap: var(--space-4); }
 
-/* ---------- Blinds: two sunk fields + primary, one row ---------- */
-.kd-blinds { display: flex; align-items: flex-end; gap: var(--space-4); }
-.kd-blinds .kd-btn { flex: none; }
-.kd-field { flex: 1; min-width: 0; display: grid; gap: var(--space-2); }
-.kd-field > span { padding-left: var(--space-6); font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--washi-quiet); }
+/* ---------- Blinds: two fields and the button, equally tall, one row ---------- */
+.kd-blinds { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: end; gap: var(--space-4); }
+.kd-field { min-width: 0; display: grid; gap: var(--space-2); }
+.kd-field > span { font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--washi-quiet); }
 .kd-field input {
   width: 100%;
   height: var(--size-rail);
   padding: 0 var(--space-6);
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background: var(--glass-well);
   box-shadow: var(--shadow-glass-well);
   color: var(--washi-bright);
@@ -215,19 +198,14 @@
 .kd-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .kd-field input:focus { outline-color: var(--washi-bright); }
 
-/* ---------- Rows of one group in its well (settings, players, rebuy requests) ---------- */
-.kd-rows { padding: 0; overflow: hidden; }
+/* ---------- Lines of one group (settings, players, rebuy requests) ---------- */
 .kd-rows > * + * { border-top: 1px solid var(--line); }
-/* Names, small buttons and numbers stand on one line of type, which is as tall as the row. */
 .kd-row {
-  /* As high as the target of a small deed in it. */
-  --row-h: 44px;
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: var(--space-5);
-  padding: 0 var(--space-7);
-  line-height: var(--row-h);
+  min-height: 52px;
 }
 /* The way to another drawer, as a row between the switches. */
 .kd-row-link {
@@ -236,7 +214,7 @@
   justify-content: space-between;
   width: 100%;
   min-height: 52px;
-  padding: var(--space-5) var(--space-7);
+  padding: var(--space-5) 0;
   border: 0 solid var(--line);
   background: none;
   color: var(--washi-bright);
@@ -245,60 +223,54 @@
   font-weight: var(--weight-text);
   text-align: left;
   cursor: pointer;
-  transition: background-color var(--dur-press) ease;
+  transition: color var(--dur-press) ease;
 }
 @media (hover: hover) {
-  .kd-row-link:hover { background: var(--wash-1); }
+  .kd-row-link:hover { color: var(--washi-soft); }
 }
-.kd-row-link:active { background: var(--glass-key-press); }
-.kd-row-link:focus-visible { outline-offset: -2px; }
+.kd-row-link:active { color: var(--washi-quiet); }
 .kd-row-link .hud-icon { margin-right: calc(-1 * var(--space-2)); color: var(--washi-quiet); }
-.kd-colors { padding: var(--space-6) var(--space-5) var(--space-5); }
-.kd-colors .kd-card-title { padding-inline: var(--space-2); }
-.kd-row-name { display: flex; align-items: baseline; min-width: 0; font-size: var(--text-body); font-weight: var(--weight-text); color: var(--washi-bright); }
+.kd-colors { padding: var(--space-6) 0 var(--space-5); }
+/* The name, and under it what belongs to the player. */
+.kd-row-name { display: grid; gap: var(--space-odd-1); min-width: 0; font-size: var(--text-body); font-weight: var(--weight-text); line-height: 1.3; color: var(--washi-bright); }
 .kd-row-label { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.kd-row-amount { margin-left: var(--space-4); font-size: var(--text-note); color: var(--washi-soft); }
-.kd-row-end { display: flex; align-items: baseline; gap: var(--space-4); flex: none; }
-.kd-row-actions { display: flex; align-items: baseline; gap: var(--space-2); }
-.kd-row-stack { min-width: 56px; text-align: right; font-size: var(--text-note); color: var(--washi-soft); }
-/* The narrowest phones: the names keep their room. */
-@media (max-width: 359px) {
-  .kd-row { padding: 0 var(--space-6); }
-  .kd-btn.is-sm { padding: 0 var(--space-3); font-size: var(--text-small); }
-  .kd-row-stack { min-width: 44px; }
-}
+.kd-row-sub { font-size: var(--text-small); font-weight: var(--weight-soft); color: var(--washi-quiet); white-space: nowrap; }
+.kd-row-actions { flex: none; display: flex; align-items: center; gap: var(--space-4); }
 
 /* ---------- Ledger table ---------- */
-/* Separate borders, so the own line can lie on a plate with round ends. */
-.kd-ledger { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
-.kd-card--flush:has(> .kd-ledger) { padding: 0 var(--space-2) var(--space-2); }
+/* Separate borders, so the own line can lie on a plate with round corners. The numbers end on the right edge, the names
+   begin on the left one, and so do the hairlines; only that plate reaches past both. */
+.kd-ledger { --rule: linear-gradient(var(--line), var(--line)); width: 100%; border-collapse: separate; border-spacing: 0; table-layout: auto; }
+.kd-group--wide { margin-inline: calc(-1 * var(--space-4)); }
 .kd-ledger th {
-  height: 34px;
-  padding: 0 var(--space-5);
+  height: 32px;
+  padding: 0 var(--space-4);
   text-align: right;
   font-family: var(--font-ui);
   font-size: var(--text-mini);
   font-weight: var(--weight-text);
   letter-spacing: 0;
   color: var(--washi-quiet);
-  border-bottom: 1px solid var(--line);
+  background: var(--rule) bottom / 100% 1px no-repeat;
   white-space: nowrap;
 }
 .kd-ledger td {
   height: 38px;
-  padding: 0 var(--space-5);
+  padding: 0 var(--space-4);
   text-align: right;
   font-size: var(--text-note);
   color: var(--washi-soft);
   white-space: nowrap;
 }
-.kd-ledger tbody tr + tr td { border-top: 1px solid var(--line); }
+.kd-ledger tbody tr + tr td { background: var(--rule) top / 100% 1px no-repeat; }
+.kd-ledger :is(th, td):first-child { background-size: calc(100% - var(--space-4)) 1px; background-position-x: right; }
+.kd-ledger :is(th, td):last-child { background-size: calc(100% - var(--space-4)) 1px; background-position-x: left; }
 .kd-ledger td:first-child { max-width: 0; width: 40%; font-family: var(--font-ui); font-size: var(--text-note); font-weight: var(--weight-text); color: var(--washi-bright); }
 .kd-ledger th:first-child, .kd-ledger td:first-child { text-align: left; }
 .kd-ledger-name { display: flex; align-items: baseline; min-width: 0; }
 .kd-ledger tr.is-me td { background: var(--glass-chosen); }
 /* No hairline runs into the round ends of the own plate. */
-.kd-ledger tbody tr.is-me td, .kd-ledger tbody tr.is-me + tr td { border-top-color: transparent; }
+.kd-ledger tbody tr.is-me + tr td { background: none; }
 .kd-ledger tr.is-me td:first-child { border-radius: var(--radius-panel) 0 0 var(--radius-panel); font-weight: var(--weight-strong); color: var(--white); }
 .kd-ledger tr.is-me td:last-child { border-radius: 0 var(--radius-panel) var(--radius-panel) 0; }
 .kd-ledger td.is-pos { color: var(--signal-win); }
@@ -307,7 +279,7 @@
 .kd-ledger td.kd-ledger-empty { text-align: left; color: var(--washi-quiet); font-size: var(--text-note); }
 
 /* ---------- Letzte Hand ---------- */
-.kd-last { padding: var(--space-7); display: flex; flex-direction: column; gap: var(--space-6); }
+.kd-last { display: flex; flex-direction: column; gap: var(--space-6); }
 .kd-last-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-6); }
 .kd-last-head + .kd-last-head { margin-top: calc(-1 * var(--space-3)); }
 .kd-last-title {
@@ -333,19 +305,17 @@
 .kyoto-drawer-panel .kyoto-ledger-hand.is-winner .kyoto-ledger-card.is-hole { box-shadow: var(--shadow-print-won); }
 .kyoto-drawer-panel .kyoto-ledger-rank { font-size: var(--text-mini); color: var(--washi-quiet); }
 
-/* ---------- Footer: Zur Lobby ---------- */
+/* ---------- Footer: Zur Lobby. A hairline ends what scrolls ---------- */
 .kyoto-drawer-panel .kyoto-drawer-foot {
-  margin-top: auto;
-  padding: var(--space-7) var(--space-9);
+  margin: auto var(--drawer-edge) 0;
+  padding: var(--space-2) 0 var(--space-9);
 }
 .kd-exit-question { margin: 0 0 var(--space-4); font-size: var(--text-note); color: var(--washi-soft); }
 
-/* ---------- Phone bottom sheet: the pane floats above the foot of the screen, taken by the head and pulled away
+/* ---------- Phone bottom sheet: docked to the foot like the one of the lobby, taken by the head and pulled away
    ---------- */
-/* As at the side, the box reaches the foot of the screen and keeps the gap inside itself. */
 .hud-drawer.kyoto-drawer-panel.is-sheet {
-  --pane-side: var(--space-6);
-  --sheet-foot: max(var(--space-2), env(safe-area-inset-bottom, 0px) - var(--float) - var(--space-6));
+  --drawer-edge: var(--edge);
   top: auto;
   left: 0;
   right: 0;
@@ -354,29 +324,22 @@
   max-width: none;
   height: auto;
   max-height: calc(var(--app-h) - var(--space-10) - env(safe-area-inset-top, 0px));
-  padding: 0 var(--float) calc(var(--float) + var(--sheet-foot));
+  padding: 0 0 max(0px, env(safe-area-inset-bottom, 0px) - var(--space-4));
   overscroll-behavior: contain;
 }
+/* The line runs round the upper corners; at the sides it lies just outside the screen. */
 .hud-drawer.kyoto-drawer-panel.is-sheet::before {
-  inset: 0 var(--float) var(--float);
-  border-radius: var(--radius-float);
-  /* Parallel to the round corners of the screen, where it has them. */
-  border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
-  border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+  inset: 0 -1px;
+  border: solid var(--line);
+  border-width: 1px 1px 0;
+  border-radius: var(--radius-dock) var(--radius-dock) 0 0;
+  box-shadow: var(--shadow-dock);
 }
-/* The finger pulls here; inside the sheet it only scrolls. The cross stands flush right. */
-.kyoto-drawer-panel.is-sheet .hud-drawer-head { padding: var(--space-7) var(--space-2) var(--space-2) var(--space-8); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+/* The finger pulls here; inside the sheet it only scrolls. */
+.kyoto-drawer-panel.is-sheet .hud-drawer-head { padding-top: var(--space-9); touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .kyoto-drawer-panel.is-sheet .hud-drawer-head:active { cursor: grabbing; }
 .kd-grip { position: absolute; top: var(--space-4); left: 50%; translate: -50% 0; width: 36px; height: 4px; border-radius: var(--radius-round); background: var(--washi-off); }
-.kyoto-drawer-panel.is-sheet .hud-drawer-body { padding: var(--space-2) var(--pane-side) var(--space-10); }
-.kyoto-drawer-panel.is-sheet .hud-drawer-body:last-child { border-radius: 0 0 var(--radius-float) var(--radius-float); }
-.kyoto-drawer-panel.is-sheet :is(.hud-section h3, .kd-hint) { padding-left: var(--space-2); }
-/* A group is a well in the pane, its corner the pane's minus the distance. */
-.kyoto-drawer-panel.is-sheet .kd-card { border-radius: calc(var(--radius-float) - var(--pane-side)); }
-.kyoto-drawer-panel.is-sheet .kyoto-drawer-foot { padding: var(--space-4) var(--pane-side) var(--space-6); }
-.kyoto-drawer-panel.is-sheet .kd-ledger th, .kyoto-drawer-panel.is-sheet .kd-ledger td { padding: 0 var(--space-3); }
-.kyoto-drawer-panel.is-sheet .kd-ledger th:first-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:first-child { padding-left: var(--space-4); }
-.kyoto-drawer-panel.is-sheet .kd-ledger th:last-child, .kyoto-drawer-panel.is-sheet .kd-ledger td:last-child { padding-right: var(--space-4); }
+.kyoto-drawer-panel.is-sheet .hud-drawer-body:last-child { border-radius: 0; }
 
 /* Less motion: nothing shrinks, the face under the finger still changes. */
 @media (prefers-reduced-motion: reduce) {

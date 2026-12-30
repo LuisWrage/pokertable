@@ -1,6 +1,7 @@
 /**
  * The top line of the lobby with everything in it (long name, large numbers, friends, account): nothing runs over the
- * edge or into its neighbour, and every number carries its unit, at any size.
+ * edge or into its neighbour, every number carries its unit in sight or as a picture, and a player reads their name or,
+ * as a guest, the way in, at any size.
  *   node scripts/qa/lobby-top.mjs
  */
 import { launch, BASE } from './harness.mjs';
@@ -33,18 +34,21 @@ const measure = async ({ who, account, ...profile }) => {
     await page.setViewportSize({ width, height });
     await page.waitForTimeout(80);
     const boxes = await page.evaluate(() =>
-      ['.lc-brand > *', '.lc-nav-item', '.lc-status > :not(.lc-identity)', '.lc-identity > *'].flatMap((s) =>
+      ['.lc-brand > *', '.lc-nav-item', '.lc-status > *', '.lc-profile > *', '.lc-bankroll > *'].flatMap((s) =>
         [...document.querySelectorAll(s)].map((e) => {
           const { left, right, top, bottom, width: w } = e.getBoundingClientRect();
-          return { what: e.dataset.qa ?? e.className, left, right, top, bottom, w };
-        })).filter((b) => b.w > 0));
+          return { what: e.dataset.qa ?? e.getAttribute('class'), of: s, left, right, top, bottom, w };
+        })).filter((b) => b.w > 1));
     const wrong = boxes.filter((b) => b.left < AIR || b.right > width - AIR).map((b) => `${b.what} runs over the edge`);
     boxes.forEach((a, i) => boxes.slice(i + 1).forEach((b) => {
-      if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) wrong.push(`${a.what} touches ${b.what}`);
+      if (a.of === b.of && a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) wrong.push(`${a.what} touches ${b.what}`);
     }));
-    const bare = await page.evaluate(() => [...document.querySelectorAll('.lc-status .lc-qty')].filter((q) => q.getBoundingClientRect().width && !q.querySelector('.lc-qty-unit').getBoundingClientRect().width).map((q) => q.className));
+    const bare = await page.evaluate(() => [...document.querySelectorAll('.lc-status .lc-qty')].filter((q) => q.getBoundingClientRect().width && ![...q.querySelectorAll('img, .lc-qty-unit')].some((u) => u.getBoundingClientRect().width > 8)).map((q) => q.className));
     wrong.push(...bare.map((q) => `${q} stands without its unit`));
-    lines.push({ ok: !wrong.length, text: `${who}, ${width}x${height}: name ${Math.round(boxes.find((b) => b.what === 'name').w)} px wide ${wrong.join(', ')}` });
+    const name = Math.round(boxes.find((b) => b.what === 'name')?.w ?? 0);
+    const way = boxes.some((b) => b.what === 'lc-profile-way');
+    if (account === GUEST ? !way : name < 32) wrong.push(account === GUEST ? 'no way in for a guest' : 'the name is gone');
+    lines.push({ ok: !wrong.length, text: `${who}, ${width}x${height}: name ${name} px wide ${wrong.join(', ')}` });
   }
   return lines;
 };

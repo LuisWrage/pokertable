@@ -4,6 +4,8 @@
  */
 
 /** Width of one target: 44px and more, but never wider than this. */
+const ROW_EDGE_PX = 20;
+const ROW_MIN_ITEM_PX = 44;
 export const ROW_MAX_ITEM_PX = 50;
 export const ROW_H_PX = 52;
 /** Free floor between the row and the action buttons (px). */
@@ -35,8 +37,9 @@ export interface RowBox {
   height: number;
 }
 
-export function rowWidth(room: number, count: number): number {
-  return Math.min(room, count * ROW_MAX_ITEM_PX);
+/** From one edge of the interface to the other (--edge), and further out only where a finger needs it. */
+export function rowWidth(screen: number, count: number): number {
+  return Math.min(screen - 4, Math.max(screen - 2 * ROW_EDGE_PX, count * ROW_MIN_ITEM_PX), count * ROW_MAX_ITEM_PX);
 }
 
 /** Index of the sticker a finger at (x, y) holds, or null when it is off the row (letting go there sends nothing). */

@@ -79,9 +79,9 @@ function useSummaryFrames(rpBefore: number, rpAfter: number, position: number | 
 }
 
 /**
- * Session settlement back in the lobby as a full-bleed post-match screen: no sheet, no frame, no glow. One open,
- * centred column on the darkened room: context line, the league emblem above the effective RP change in monumental
- * type, one sharp progress line, three figures side by side like a broadcast strip, one compact action.
+ * Session settlement back in the lobby as a full-bleed post-match screen: no frame, no glow. The league emblem stands
+ * above the effective RP change in monumental type on the darkened room; below it one progress line, three figures side
+ * by side like a broadcast strip and the way on: on a phone held upright on a sheet docked to the foot, else open.
  * The big number is always what really happened to the RP balance (rpAfter - rpBefore). When the RP floor of 0
  * swallowed (part of) a penalty, the caption says so instead of showing a deduction that never landed.
  * A click anywhere on the screen fast-forwards the reveal.
@@ -169,75 +169,77 @@ export default function CompetitiveSummaryModal({ summary, position, onClose }: 
           {caption && <p className="lc-result-caption">{caption}</p>}
         </div>
 
-        <div className="lc-result-league">
-          <p className="lc-result-league-line">
-            <span className="lc-result-league-name">{rank.name}</span>
-            <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
-          </p>
-          <div className="lc-result-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
-            <span className="lc-result-fill" style={{ '--frac': percent / 100, background: rank.accentColor } as CSSProperties} />
+        <div className="lc-result-sheet">
+          <div className="lc-result-league">
+            <p className="lc-result-league-line">
+              <span className="lc-result-league-name">{rank.name}</span>
+              <Qty value={fmtInt(Math.round(frame.barRp))} unit="RP" qa="summary-total" />
+            </p>
+            <div className="lc-result-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(percent)}>
+              <span className="lc-result-fill" style={{ '--frac': percent / 100, background: rank.accentColor } as CSSProperties} />
+            </div>
+            <p className={`lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
+              {frame.revealNext &&
+                (frame.nextRank ? (
+                  <span data-qa="summary-next">
+                    Noch <span className="lc-num">{fmtInt(missing)}</span> RP bis {frame.nextRank.name}
+                  </span>
+                ) : (
+                  <span data-qa="summary-next">{rank.id === 'meister' ? 'Das ist die höchste Liga.' : `Meister wirst du unter den besten ${MEISTER_TOP_N}.`}</span>
+                ))}
+            </p>
+            {climbed && (
+              <p className={`lc-result-next lc-result-rim${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext} data-qa="summary-rim">
+                <img src={RIM_SRC[rimOf(climbed.id)]} alt="" draggable={false} />
+                <span>Der {climbed.name}-Rand gehört dir. Er liegt im Atelier.</span>
+              </p>
+            )}
           </div>
-          <p className={`lc-result-next${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext}>
-            {frame.revealNext &&
-              (frame.nextRank ? (
-                <span data-qa="summary-next">
-                  Noch <span className="lc-num">{fmtInt(missing)}</span> RP bis {frame.nextRank.name}
-                </span>
-              ) : (
-                <span data-qa="summary-next">{rank.id === 'meister' ? 'Das ist die höchste Liga.' : `Meister wirst du unter den besten ${MEISTER_TOP_N}.`}</span>
-              ))}
-          </p>
-          {climbed && (
-            <p className={`lc-result-next lc-result-rim${frame.revealNext ? ' is-shown' : ''}`} aria-hidden={!frame.revealNext} data-qa="summary-rim">
-              <img src={RIM_SRC[rimOf(climbed.id)]} alt="" draggable={false} />
-              <span>Der {climbed.name}-Rand gehört dir. Er liegt im Atelier.</span>
+
+          <dl className="lc-result-strip">
+            <div>
+              <dt>Netto-Chips</dt>
+              <dd className={`lc-num ${s.netChips > 0 ? 'is-pos' : s.netChips < 0 ? 'is-neg' : ''}`}>{fmtSigned(s.netChips)}</dd>
+            </div>
+            <div>
+              <dt>Deine Chips</dt>
+              <dd className="lc-num">{fmtInt(summary.bankrollAfter)}</dd>
+            </div>
+            <div>
+              <dt>Pflicht-Hände</dt>
+              <dd className="lc-result-hands">
+                <span className="lc-num">{s.activeHandsPlayed}</span>
+                <span className="lc-num lc-result-hands-of">/{s.requiredActiveHands}</span>
+              </dd>
+            </div>
+          </dl>
+
+          {(forfeited || s.severity === 'ranking_warning') && (
+            <p className="lc-result-note">
+              {forfeited}
+              {s.severity === 'ranking_warning' && 'Du bist in 24 Stunden schon öfter zu früh gegangen, deshalb ist die Strafe höher.'}
             </p>
           )}
+          {lockLeft > 0 && (
+            <p className="lc-result-note is-lock">
+              <LineIcon name="lock" size={13} />
+              <span>
+                Du bist noch <span className="lc-num tabular-nums">{fmtClock(lockLeft)}</span> für Competitive gesperrt. Casual geht weiter.
+              </span>
+            </p>
+          )}
+          <button
+            type="button"
+            className="lc-cta lc-result-continue"
+            data-qa="summary-continue"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+          >
+            Weiter
+          </button>
         </div>
-
-        <dl className="lc-result-strip">
-          <div>
-            <dt>Netto-Chips</dt>
-            <dd className={`lc-num ${s.netChips > 0 ? 'is-pos' : s.netChips < 0 ? 'is-neg' : ''}`}>{fmtSigned(s.netChips)}</dd>
-          </div>
-          <div>
-            <dt>Deine Chips</dt>
-            <dd className="lc-num">{fmtInt(summary.bankrollAfter)}</dd>
-          </div>
-          <div>
-            <dt>Pflicht-Hände</dt>
-            <dd className="lc-result-hands">
-              <span className="lc-num">{s.activeHandsPlayed}</span>
-              <span className="lc-num lc-result-hands-of">/{s.requiredActiveHands}</span>
-            </dd>
-          </div>
-        </dl>
-
-        {(forfeited || s.severity === 'ranking_warning') && (
-          <p className="lc-result-note">
-            {forfeited}
-            {s.severity === 'ranking_warning' && 'Du bist in 24 Stunden schon öfter zu früh gegangen, deshalb ist die Strafe höher.'}
-          </p>
-        )}
-        {lockLeft > 0 && (
-          <p className="lc-result-note is-lock">
-            <LineIcon name="lock" size={13} />
-            <span>
-              Du bist noch <span className="lc-num tabular-nums">{fmtClock(lockLeft)}</span> für Competitive gesperrt. Casual geht weiter.
-            </span>
-          </p>
-        )}
-        <button
-          type="button"
-          className="lc-cta lc-result-continue"
-          data-qa="summary-continue"
-          onClick={(e) => {
-            e.stopPropagation();
-            onClose();
-          }}
-        >
-          Weiter
-        </button>
       </div>
     </div>
   );

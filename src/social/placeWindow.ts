@@ -14,7 +14,9 @@ export interface Edges { top: number; right: number; bottom: number; left: numbe
 
 const NO_EDGES: Edges = { top: 0, right: 0, bottom: 0, left: 0 };
 const GAP = 12;
-const MARGIN = 10;
+/** From the window to the edge of the screen, and to a bar or something else that stays free. */
+const MARGIN = 16;
+const AIR = 10;
 /** What was tapped stays in sight: the price of hiding all of it. */
 const HIDES_ANCHOR = 30_000;
 /** A window that has to move away still stands as near to what was tapped as it can. */
@@ -27,12 +29,12 @@ const overlap = (a: Box, b: Box): number =>
 /** `under`: lower edge of a bar. The window stays below it wherever it is whole on the screen there. */
 export function placeWindow(anchor: Box, size: { width: number; height: number }, view: { width: number; height: number }, zones: readonly Zone[], edges: Edges = NO_EDGES, under = 0): { left: number; top: number } {
   const { width, height } = size;
-  const ceiling = under + MARGIN + height <= view.height - Math.max(MARGIN, edges.bottom) ? Math.max(edges.top, under + MARGIN) : edges.top;
+  const ceiling = under + AIR + height <= view.height - Math.max(MARGIN, edges.bottom) ? Math.max(edges.top, under + AIR) : edges.top;
   const inside = (at: number, length: number, room: number, before: number, after: number) => Math.round(Math.max(MARGIN, before, Math.min(at, room - length - Math.max(MARGIN, after))));
   const middle = { left: anchor.left + anchor.width / 2 - width / 2, top: anchor.top + anchor.height / 2 - height / 2 };
   // Beside, below or above what was tapped, or up against the edge of something that has to stay free.
-  const lefts = [anchor.left + anchor.width + GAP, anchor.left - GAP - width, middle.left, (view.width - width) / 2, ...zones.flatMap((z) => [z.left + z.width + MARGIN, z.left - width - MARGIN])];
-  const tops = [middle.top, anchor.top + anchor.height + GAP, anchor.top - GAP - height, ...zones.flatMap((z) => [z.top + z.height + MARGIN, z.top - height - MARGIN])];
+  const lefts = [anchor.left + anchor.width + GAP, anchor.left - GAP - width, middle.left, (view.width - width) / 2, ...zones.flatMap((z) => [z.left + z.width + AIR, z.left - width - AIR])];
+  const tops = [middle.top, anchor.top + anchor.height + GAP, anchor.top - GAP - height, ...zones.flatMap((z) => [z.top + z.height + AIR, z.top - height - AIR])];
   const cost = (box: Box) =>
     (HIDES_ANCHOR * overlap(box, anchor)) / Math.max(1, anchor.width * anchor.height) +
     zones.reduce((sum, z) => sum + overlap(box, z) * z.weight, 0) +

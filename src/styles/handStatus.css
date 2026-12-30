@@ -86,7 +86,7 @@
 /* Phone upright: the capsules of the top line end where the top stool begins, so nothing fits under them. The note is
    the second line of the status zone, under the result, a long name ending in an ellipsis. Two parts take turns in that
    line. */
-.m-hud .kyoto-challenge-note { position: static; display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; translate: none; font-size: var(--text-small); }
+.m-hud .kyoto-challenge-note { position: static; display: grid; grid-template-columns: minmax(0, 1fr); max-width: 100%; padding-inline: var(--space-3); translate: none; font-size: var(--text-mini); }
 .m-hud .kyoto-challenge-note li { display: flex; align-items: baseline; gap: var(--space-2); min-width: 0; }
 .m-hud .kyoto-challenge-note li { grid-area: 1 / 1; justify-content: center; }
 .m-hud .kyoto-challenge-note li + li { margin: 0; animation: kyoto-part-comes var(--dur-slow) var(--ease-glide) var(--dur-breath) backwards; }
@@ -181,7 +181,7 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   height: 76px;
   margin: 0;
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-cta);
   background: var(--glass);
   box-shadow: var(--shadow-glass);
   color: inherit;
@@ -219,11 +219,11 @@ body:has(.kyoto-sticker-menu.is-open) .is-mobile-landscape .kyoto-hero-bar { opa
   pointer-events: none;
   cursor: default;
 }
-/* It sits on the curve of the round end. */
+/* It sits on the corner. */
 .kyoto-reveal-check {
   position: absolute;
-  top: 0;
-  right: 0;
+  top: -5px;
+  right: -5px;
   width: 17px;
   height: 17px;
   border-radius: 50%;

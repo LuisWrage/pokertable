@@ -1,4 +1,4 @@
-/* The start of Casual: today, the own table, the public round. The steps behind it live in tableSetup.css. How the three
+/* The start of Casual: today, the public round, the own table. The steps behind it live in tableSetup.css. How the three
    stand depends on the room: a phone held upright, a phone low on its side, or wide (tablet and computer). */
 
 /* One step gives way to the next (CasualDock): the new one is in the flow, the old one leaves above it. */
@@ -11,7 +11,12 @@
 .lc-pane { display: flex; flex-direction: column; min-width: 0; }
 .lc-pane-title { margin: 0; font-size: var(--text-name); font-weight: var(--weight-title); letter-spacing: var(--track-title); color: var(--washi-bright); }
 .lc-pane-note { margin: 0; max-width: 46ch; font-size: var(--text-note); line-height: 1.45; color: var(--washi-quiet); }
-.lc-paths .lc-pane-note { margin-bottom: auto; }
+/* The page has them in the order of an upright phone. Side by side the own table stands left of the public round, and
+   what is said about the round stands over its button. */
+.lc-own { order: 1; }
+.lc-public { order: 2; }
+.lc-public > .lc-way-note { order: -1; margin-bottom: auto; }
+.lc-public .lc-cta[aria-busy='true'] > span { animation: lc-breathe var(--dur-breath) ease-in-out infinite alternate; }
 .lc-paths-pair { align-self: stretch; gap: var(--space-6); }
 .lc-paths-pair .lc-ghost { padding: 0 var(--space-4); }
 
@@ -50,6 +55,8 @@
 .lc-today li > button:active,
 .lc-today-retry:active { background: var(--glass-well); transform: scale(0.985); }
 .lc-today button:focus-visible { outline-offset: -2px; }
+.lc-today-mark { display: none; flex: none; color: var(--washi-quiet); }
+.lc-today-mark.is-done { color: var(--signal-win-soft); }
 .lc-today-text { flex: 1 1 0; min-width: 0; display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; line-height: 1.3; }
 .lc-today-way { flex: none; font-weight: var(--weight-strong); color: var(--washi-bright); }
 .lc-today-way.is-gain { color: var(--signal-win-soft); }
@@ -77,7 +84,7 @@
 .lc-today-wait { display: flex; align-items: center; justify-content: space-between; animation: lc-breathe var(--dur-breath) ease-in-out infinite alternate; }
 .lc-today-wait span { width: 62%; height: var(--space-6); border-radius: var(--radius-tag); background: var(--key); }
 .lc-today-wait + .lc-today-wait span:first-child { width: 48%; }
-.lc-today-wait span:last-child { width: 18%; }
+.lc-today-wait span + span { width: 18%; }
 @keyframes lc-breathe {
   from { opacity: 0.45; }
   to { opacity: 1; }
@@ -99,7 +106,7 @@
   /* The air of a line counts as part of the distance above and below the list. */
   .lc-today ul { margin-block: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
   .lc-paths-pair { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-4); }
-  .lc-paths-pair .lc-ghost { min-width: 0; height: var(--size-main); padding: 0 var(--space-6); }
+  .lc-paths-pair .lc-ghost { min-width: 0; height: var(--size-main); padding: 0 var(--space-6); border-radius: var(--radius-cta); }
   .lc-paths .lc-pane .lc-cta { padding-inline: var(--space-8); line-height: 1.2; white-space: normal; text-wrap: balance; }
 }
 /* A mouse needs less than a finger. */
@@ -122,35 +129,44 @@
   .lc-today li { contain: inline-size; }
 }
 
-/* A phone held upright: one column on the tray, parted by space alone. */
+/* A phone held upright, the docked sheet from its top: what is up today as one status line, a hairline, the public round
+   with its note under the button, and quieter below them the own table. */
 @media (max-width: 767px) and (orientation: portrait) {
-  .lc-paths { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
-  .lc-pane { gap: var(--space-5); }
-  .lc-paths .lc-pane.lc-today { gap: var(--space-2); }
-  .lc-today .lc-pane-title { font-size: var(--text-display); line-height: 1.15; letter-spacing: var(--track-display); }
-  /* A line is 48px for the finger: its own air counts as part of the distance above and below the list. */
-  .lc-today ul { margin-block: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)); }
-  .lc-today li > button { font-size: var(--text-lead); }
-  .lc-pane-note { line-height: 1.3; color: var(--washi-soft); }
-  .lc-paths-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
-  .lc-paths-pair .lc-ghost { min-width: 0; height: 52px; font-size: var(--text-field); }
-  .lc-paths .lc-pane .lc-cta {
-    width: 100%;
-    height: var(--size-main);
-    padding: 0 var(--space-4);
-    font-size: var(--text-name);
-  }
-}
-/* A short phone keeps its table: one line of today is enough, and everything a step closer. */
-@media (max-width: 767px) and (max-height: 759px) and (orientation: portrait) {
-  .lc-paths { gap: var(--space-6); }
-  .lc-pane { gap: var(--space-4); }
-  .lc-today .lc-pane-title { font-size: var(--text-headline); }
+  .lc-paths { grid-template-columns: minmax(0, 1fr); }
+  .lc-own,
+  .lc-public,
+  .lc-public > .lc-way-note { order: 0; }
+
+  .lc-today { --today-row: 44px; border-bottom: 1px solid var(--line); }
+  .lc-today .lc-pane-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .lc-today-body { min-height: var(--today-row); }
   .lc-today li:nth-child(n + 2) { display: none; }
-  .lc-today li > button { font-size: var(--text-body); }
-  .lc-paths-pair .lc-ghost { height: calc(var(--size-row) + var(--space-1)); }
+  .lc-today li { height: auto; }
+  .lc-today li > button { gap: var(--space-5); height: auto; min-height: var(--today-row); padding-block: var(--space-4); }
+  .lc-today-mark { display: block; }
+  .lc-today-way.is-gain { padding: var(--space-1) var(--space-3); border-radius: var(--radius-tag); background: color-mix(in srgb, var(--signal-win) 14%, transparent); font-size: var(--text-small); }
+  .lc-today-note { height: var(--today-row); }
+  .lc-today-wait { justify-content: flex-start; gap: var(--space-5); }
+  .lc-today-wait::before { content: ''; flex: none; width: 18px; height: 18px; border-radius: 50%; background: var(--key); }
+  .lc-today-wait span + span { margin-left: auto; }
+
+  .lc-pane-note { line-height: 1.3; color: var(--washi-soft); }
+  .lc-public { gap: var(--space-5); padding-top: var(--space-9); }
+  .lc-public > .lc-cta { width: 100%; min-width: 0; padding: 0 var(--space-4); }
+  .lc-public > .lc-way-note { max-width: none; margin: 0; line-height: 1.3; text-align: center; text-wrap: balance; }
+  .lc-public > .lc-pane-note { color: var(--washi-quiet); }
+
+  .lc-own { gap: var(--space-4); padding-top: var(--space-9); }
+  .lc-own > .lc-pane-title { font-size: var(--text-body); font-weight: var(--weight-text); letter-spacing: 0; color: var(--washi-quiet); }
+  .lc-paths-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); }
+  .lc-paths-pair .lc-ghost { min-width: 0; height: 44px; }
 }
-@media (max-width: 374px) {
+/* A short phone keeps its table: the blocks a step closer. */
+@media (max-width: 767px) and (max-height: 759px) and (orientation: portrait) {
+  .lc-public,
+  .lc-own { padding-top: var(--space-8); }
+}
+@media (max-width: 359px) {
   .lc-paths-pair .lc-ghost { font-size: var(--text-note); }
 }
 
@@ -158,8 +174,8 @@
 @media (max-height: 520px) and (orientation: landscape) {
   .lc-paths:has(.lc-today) { grid-template-columns: auto auto 1fr; }
   .lc-paths .lc-pane { align-items: flex-start; gap: var(--space-3); padding-inline: var(--space-8); border-left: 1px solid var(--lc-hair); }
-  .lc-paths .lc-pane.lc-today { order: 1; gap: var(--space-2); padding-right: 0; }
-  .lc-paths .lc-today + .lc-pane { padding-left: 0; border-left: 0; }
+  .lc-paths .lc-pane.lc-today { order: 3; gap: var(--space-2); padding-right: 0; }
+  .lc-paths .lc-own { padding-left: 0; border-left: 0; }
   .lc-paths-pair { display: flex; }
   .lc-paths-pair .lc-ghost { flex: 0 1 176px; min-width: max-content; }
   .lc-today-body { height: var(--size-row); margin-top: auto; }
@@ -176,11 +192,12 @@
     .lc-paths:has(.lc-today) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .lc-paths .lc-pane.lc-today { display: none; }
     /* The public round fills its half up to the edge of the top line, as the two ways fill theirs. */
-    .lc-paths:has(.lc-today) .lc-pane:last-child { align-items: stretch; padding-right: 0; }
+    .lc-paths:has(.lc-today) .lc-public { align-items: stretch; padding-right: 0; }
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .lc-public .lc-cta[aria-busy='true'] > span,
   .lc-today li.lc-today-wait,
   .lc-today ul.is-arriving li:not(.lc-today-wait) { animation: none; }
 }

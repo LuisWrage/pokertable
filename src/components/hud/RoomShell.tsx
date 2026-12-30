@@ -382,7 +382,7 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
   const croupierSwitch = me && <KyotoSwitchRow checked={croupierOn} onChange={progress.switchOn} label={CROUPIER_NAME} note="Der kleine Croupier erklärt dir das Spiel" />;
   const cardColors = (
     <div className="kd-colors" data-qa="card-colors">
-      <p className="kd-card-title">Kartenfarben</p>
+      <p className="kd-group-title">Kartenfarben</p>
       <SuitColorChoice />
     </div>
   );
@@ -431,7 +431,7 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
   const menuSettings = (
     <section className="hud-section">
       <h3>Einstellungen</h3>
-      <div className="kd-card kd-rows">
+      <div className="kd-group kd-rows">
         <KyotoSwitchRow checked={soundOn} onChange={toggleSound} label="Ton" />
         {canVibrate && <KyotoSwitchRow checked={vibrates} onChange={setFeelsOn} label="Vibrieren" note="Wenn du dran bist, spielst oder gewinnst" />}
         <KyotoSwitchRow checked={stickers.on} onChange={stickers.toggle} label="Sticker und Würfe" />
@@ -716,7 +716,7 @@ function Room({ roomCode, inviteKey, navigate, conn }: Props & { conn: RoomConne
         note={flat ? undefined : (
           <section className="hud-section">
             <h3>Einstellungen</h3>
-            <div className="kd-card kd-rows">
+            <div className="kd-group kd-rows">
               {croupierSwitch}
               {cardColors}
             </div>

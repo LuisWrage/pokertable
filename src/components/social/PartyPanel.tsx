@@ -87,7 +87,7 @@ export default function PartyPanel({ party, navigate }: { party: Party | null; n
                 </button>
               )
             )}
-            <button type="button" className="friend-btn is-quiet is-chip" data-qa="party-leave" disabled={busy} onClick={() => void run(() => social.leaveParty())}>
+            <button type="button" className="friend-remove" data-qa="party-leave" disabled={busy} onClick={() => void run(() => social.leaveParty())}>
               {together ? 'Party verlassen' : 'Einladung zurückziehen'}
             </button>
           </div>

@@ -116,7 +116,7 @@ interface Start {
 function measureStart(count: number): Start {
   const zone = document.querySelector('.m-dock-zone')?.getBoundingClientRect();
   const vw = window.innerWidth;
-  const width = rowWidth(vw - 4, count);
+  const width = rowWidth(vw, count);
   const left = (vw - width) / 2;
   const line = (zone?.top ?? window.innerHeight - 70) - ROW_GAP_PX - ROW_H_PX / 2;
   const mid = (sel: string) => {

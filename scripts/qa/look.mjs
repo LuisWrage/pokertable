@@ -3,7 +3,7 @@
  * is round, what stands on one edge, what a tap on the own seat does. (.claude/rules/kyoto-visual-lock.md)
  *   node scripts/qa/look.mjs
  */
-import { launch, openPage, MockRoom, BASE, settle } from './harness.mjs';
+import { launch, openPage, MockRoom, BASE, settle, openView } from './harness.mjs';
 
 const fails = [];
 const check = (where, ok, what) => { if (!ok) fails.push(`${where}: ${what}`); };
@@ -47,8 +47,8 @@ const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(li
 
 /** The corners there are (--radius-* in design-tokens.css): everything visible has one of them or round ends. Glass that
     blurs is dear on an old phone, so only what floats over the room is made of it. */
-const CORNERS = [0, 3, 4, 5, 10, 14, 24, 26, 34];
-const GLASS = '.lc-dock-wrap, .lc-nav';
+const CORNERS = [0, 3, 4, 5, 10, 14, 18, 24, 26, 28, 30, 34];
+const GLASS = '.lc-dock-wrap, .lc-nav, .lc-tabs, .lc-result-sheet';
 const strays = (page, root) => page.evaluate(({ selector, corners, glass }) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
@@ -68,7 +68,7 @@ async function lobby(w, h) {
   const at = `lobby ${w}x${h}`;
   const page = await openLobby(w, h);
   const open = async (view) => {
-    await page.locator(`[data-qa="mode-${view}"]`).click({ timeout: 8000 });
+    await openView(page, view);
     await settle(page, 900);
     for (const stray of await strays(page, '.lc-lobby')) check(`${at} ${view}`, false, stray);
   };
@@ -76,17 +76,17 @@ async function lobby(w, h) {
   await open('casual');
   if (w < 768 && h > w) {
     const air = await page.evaluate(() => {
-      const said = document.querySelector('.lc-today-body').lastElementChild.lastElementChild.getBoundingClientRect();
-      return Math.round(document.querySelector('.lc-today + .lc-pane').getBoundingClientRect().top - said.bottom);
+      const said = document.querySelector('.lc-today').getBoundingClientRect();
+      return Math.round(document.querySelector('.lc-cta').getBoundingClientRect().top - said.bottom);
     });
-    check(at, air <= 24, `"Heute" is as tall as what it says, not ${air}px taller`);
+    check(at, air <= 24, `the main button follows on the line of the day, not ${air}px below it`);
   }
   let l = await looks(page, ['.lc-top', '.lc-dock-wrap', '.lc-dock', '.lc-brand', '.lc-status', '.lc-pane:not(.lc-today) .lc-pane-title', '.lc-nav-item.is-active', '.lc-nav-item:not(.is-active)', '.lc-nav .rail-mark', '.lc-cta']);
   for (const s of ['.lc-top', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
   const upright = w < 768 && h > w;
   const low = h <= 520 && w > h;
   check(at, l['.lc-dock-wrap'].ground === !low, 'the menu is a pane of glass everywhere but on a phone low on its side');
-  if (upright) check(at, l['.lc-dock-wrap'].left === 8 && w - l['.lc-dock-wrap'].right === 8 && l['.lc-dock-wrap'].radius === 34, `the pane floats 8px from both sides with corners of 34px (${l['.lc-dock-wrap'].left}, ${l['.lc-dock-wrap'].radius})`);
+  if (upright) check(at, l['.lc-dock-wrap'].left <= 0 && l['.lc-dock-wrap'].right >= w && l['.lc-dock-wrap'].radius === 28, `the sheet is docked to three sides with corners of 28px above (${l['.lc-dock-wrap'].left}, ${l['.lc-dock-wrap'].radius})`);
   if (w > 900 && h > 520) check(at, l['.lc-top'].height === 64, `the head line is 64px high, not ${l['.lc-top'].height}`);
   if (!upright && !low) check(at, l['.lc-dock-wrap'].width <= 1180 && Math.abs(l['.lc-dock-wrap'].left - (w - l['.lc-dock-wrap'].right)) <= 1, `the pane stands in the middle, at most 1180px wide (${l['.lc-dock-wrap'].width})`);
   if (low) check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane:not(.lc-today) .lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane:not(.lc-today) .lc-pane-title'].left})`);
@@ -97,14 +97,14 @@ async function lobby(w, h) {
   check(at, l['.lc-nav-item.is-active'].color !== l['.lc-nav-item:not(.is-active)'].color, 'the open room is brighter than the others');
 
   await open('competitive');
-  l = await looks(page, ['.lc-brand', '.lc-tier.is-active', '.lc-dock-wrap .rail-mark', '.lc-tier.is-locked', '.lc-tier.is-locked::before', '.lc-cta', '.lc-dock--competitive', '.lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
+  l = await looks(page, ['.lc-brand', '.lc-tier.is-active', '.lc-dock-wrap .rail-mark', '.lc-tier.is-locked', '.lc-tier.is-locked::before', '.lc-cta', '.lc-dock--competitive', '.lc-dock-wrap .lc-qty', '.lc-qty .lc-num', '.lc-qty-unit']);
   if (low) check(at, !l['.lc-tier.is-locked'].ground && l['.lc-tier.is-locked::before'].cssHeight === '1px', 'a stake is a plain line with a hairline below, not a box');
   check(at, l['.lc-tier.is-active'].ground || l['.lc-dock-wrap .rail-mark']?.ground, 'the chosen stake lies on a plate');
   check(at, l['.lc-tier.is-locked'], 'locked stakes stay in the list');
   const lines = await page.evaluate(() => [...document.querySelectorAll('.lc-tier')].map((el) => `${el.offsetHeight}px, ${[...el.children].filter((c) => !c.matches('.lc-visually-hidden, .lc-tier-lock')).length} parts`));
   check(at, new Set(lines).size === 1, `all four stakes are built the same (${lines.join(' | ')})`);
   check(at, /^"?DM Sans/.test(l['.lc-qty .lc-num'].font) && /^"?DM Sans/.test(l['.lc-qty-unit'].font), 'number and unit in DM Sans');
-  check(at, l['.lc-qty'].gap === '4px', 'number and unit stand 4px apart');
+  check(at, l['.lc-dock-wrap .lc-qty'].gap === '4px', 'number and unit stand 4px apart');
   check(at, l['.lc-cta'].height >= 44, `the main button is at least 44px high, not ${l['.lc-cta'].height}`);
   if (w > 900) check(at, l['.lc-cta'].width <= l['.lc-dock--competitive'].width / 3, 'the main button is not as wide as the menu');
   const dim = await page.evaluate(() => [...document.querySelectorAll('.lc-tier.is-locked')].map((el) => {
@@ -116,9 +116,9 @@ async function lobby(w, h) {
 
   for (const [view, width] of [['rangliste', 960], ['shop', 960]]) {
     await open(view);
-    l = await looks(page, ['.lc-sheet', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
+    l = await looks(page, ['.lc-sheet', '.lc-sheet-head', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
     check(`${at} ${view}`, !l['.lc-sheet'].box, 'no sheet stands in front of the room');
-    check(`${at} ${view}`, l['.lc-sheet'].width <= width, `at most ${width}px wide`);
+    check(`${at} ${view}`, l['.lc-sheet-head'].width <= width, `its text is at most ${width}px wide`);
     check(`${at} ${view}`, l['.lc-room'].filter === 'brightness(0.46)' && l['.lc-room'].transform === 'none', `the room behind only gets darker (${l['.lc-room'].filter}, ${l['.lc-room'].transform})`);
     if (view === 'rangliste') {
       check(at, l['.lc-row:not(.is-you)'].radius === 0 && l['.lc-row:not(.is-you)'].shadow === 'none', 'a place in the ranking is a line, not a card');
@@ -135,15 +135,19 @@ async function result(w, h) {
   const at = `summary ${w}x${h}`;
   const page = await openLobby(w, h, SUMMARY);
   await settle(page, 2500);
-  const l = await looks(page, ['.lc-result', '.lc-result-column', '.lc-result-rp', '.lc-result-rp-value', '.lc-result-rp-unit', '.lc-result-track', '.lc-result-continue', '.lc-result-strip > div:nth-child(1)', '.lc-result-strip > div:nth-child(2)', '.lc-result-strip > div:nth-child(3)']);
+  const l = await looks(page, ['.lc-result', '.lc-result-column', '.lc-result-rp', '.lc-result-rp-value', '.lc-result-rp-unit', '.lc-result-track', '.lc-result-sheet', '.lc-result-continue', '.lc-result-strip > div:nth-child(1)', '.lc-result-strip > div:nth-child(2)', '.lc-result-strip > div:nth-child(3)']);
   const root = l['.lc-result'];
   check(at, root.position === 'fixed' && root.width === w && root.height === h && /^color\(srgb 0\.035\d* 0\.043\d* 0\.058\d* \/ 0\.4\)$/.test(root.background), 'fills the screen, the room stays as a shadow behind it');
   check(at, !l['.lc-result-column'].box, 'the column has no frame');
-  if (w <= 520 || h > 520) check(at, l['.lc-result-column'].width <= 480, 'the column is at most 480px wide');
+  const upright = w < h && w <= 767;
+  const sheet = l['.lc-result-sheet'];
+  if (upright) check(at, sheet.ground && sheet.left <= 0 && sheet.right >= w && sheet.radius === 28, `what was counted lies on a sheet docked to the sides (${sheet.left}, ${sheet.radius})`);
+  else check(at, sheet.width === 0, 'only the upright phone has a sheet');
+  if (!upright && h > 520) check(at, l['.lc-result-column'].width <= 480, 'the column is at most 480px wide');
   for (const stray of await strays(page, '.lc-result')) check(at, false, stray);
   const glow = await page.evaluate(() => [...document.querySelectorAll('.lc-result *')].filter((el) => {
     const cs = getComputedStyle(el);
-    return cs.boxShadow !== 'none' || cs.backgroundImage.includes('radial-gradient') || cs.filter.includes('blur');
+    return (cs.boxShadow !== 'none' && !el.matches('.lc-result-sheet')) || cs.backgroundImage.includes('radial-gradient') || cs.filter.includes('blur');
   }).map((el) => el.className));
   check(at, glow.length === 0, `no glow and no shadow (${glow})`);
   check(at, l['.lc-result-rp-value'].size === '56px' && l['.lc-result-rp-unit'].size === '16px', 'a 56px figure with a 16px unit');
@@ -152,7 +156,7 @@ async function result(w, h) {
   const strip = [1, 2, 3].map((n) => l[`.lc-result-strip > div:nth-child(${n})`]);
   check(at, strip.every((s) => Math.abs(s.width - strip[0].width) <= 1.5 && s.height === strip[0].height), 'three equal figures side by side');
   const foot = l['.lc-result-continue'];
-  if (w < h && w <= 767) check(at, foot.height >= 48 && foot.width === l['.lc-result-column'].width, 'the button at the foot is as wide as the column');
+  if (upright) check(at, foot.height >= 48 && Math.abs(foot.left - 20) <= 1 && Math.abs(w - foot.right - 20) <= 1, `the button at the foot stands on both edges (${foot.left}, ${w - foot.right})`);
   else check(at, foot.height >= 44 && foot.width < l['.lc-result-column'].width * 0.8, 'a compact button');
   await page.context().close();
 }

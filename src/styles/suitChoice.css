@@ -3,7 +3,7 @@
    ground they lie on. */
 .suit-choice {
   --suit-well: var(--glass-well);
-  --suit-drop: var(--glass-key);
+  --suit-drop: var(--glass-mark);
   position: relative;
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -36,7 +36,7 @@
 }
 
 /* ---------- The column: quick sizes, amount, then Fold / Check-Call / Bet-Raise; the confirm button never moves ----------
-   A pane of glass that floats beside the table; the answers on it have round ends. */
+   A pane of glass that floats beside the table; its corners run with those of the keys on it. */
 .hud-room .kyoto-col {
   position: fixed;
   right: calc(var(--safe-r) + var(--col-edge));
@@ -49,7 +49,7 @@
   gap: var(--space-3);
   padding: var(--col-pad);
   border: 1px solid transparent;
-  border-radius: var(--radius-float);
+  border-radius: calc(var(--radius-key) + var(--col-pad));
   background: var(--glass-tray);
   box-shadow: var(--shadow-glass-tray);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -75,13 +75,13 @@
    to five). The buttons fill their cells, which is their target; --row is the height of one. */
 .hud-room .kyoto-col-presets {
   --row: 44px;
+  --cell: var(--radius-key);
   display: grid;
   flex: none;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   grid-auto-rows: var(--row);
   height: auto;
   padding: var(--space-1);
-  border-radius: var(--radius-window);
 }
 .hud-room .kyoto-col-presets > button { grid-column: span 2; }
 .hud-room .kyoto-col-presets > button::after { content: none; }
@@ -112,7 +112,7 @@
 .hud-room .kyoto-col-step {
   height: 44px;
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background: var(--glass-key);
   box-shadow: var(--shadow-glass-key);
   color: var(--washi-bright);
@@ -127,7 +127,7 @@
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
   align-items: center;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background: var(--glass-well);
   box-shadow: var(--shadow-glass-well);
 }
@@ -154,7 +154,7 @@
 .hud-room .kyoto-col-value.is-long { font-size: var(--text-note); letter-spacing: -0.03em; }
 .hud-room.is-mobile-landscape .kyoto-col-value.is-long { font-size: var(--text-small); letter-spacing: -0.05em; }
 /* Roomy column (desktop heights): quick sizes and slider stay open, no fold-out. */
-.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col { gap: var(--space-4); padding: var(--space-5); --col-pad: 10px; }
+.hud-room.is-column:not(.is-mobile-landscape) .kyoto-col { --col-pad: var(--space-6); gap: var(--space-4); }
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-more,
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-quick-close { display: none; }
 .hud-room.is-column:not(.is-mobile-landscape) .kyoto-col-presets { --row: 38px; }

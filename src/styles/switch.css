@@ -18,7 +18,7 @@
   flex-shrink: 0;
   appearance: none;
   -webkit-tap-highlight-color: transparent;
-  background: var(--glass-key);
+  background: var(--glass-mark);
   box-shadow: var(--shadow-well);
   transition: background-color var(--dur-slow) var(--ease-glide);
 }
@@ -32,7 +32,7 @@
 /* Hover: on the switch itself or anywhere on its row */
 @media (hover: hover) {
   .kyoto-switch:not(:disabled):hover,
-  .kyoto-switch-row:not(.is-disabled):hover .kyoto-switch { background: color-mix(in srgb, var(--glass-key) 85%, var(--washi-bright)); }
+  .kyoto-switch-row:not(.is-disabled):hover .kyoto-switch { background: color-mix(in srgb, var(--glass-mark) 85%, var(--washi-bright)); }
   .kyoto-switch[aria-checked='true']:not(:disabled):hover,
   .kyoto-switch-row:not(.is-disabled):hover .kyoto-switch[aria-checked='true'] { background: var(--switch-on-hover); }
 }
@@ -70,7 +70,8 @@
   transform: translateX(14px) scaleX(1.18); /* 44 - 4 padding - 26 stretched thumb, stays flush right */
 }
 
-/* ---- Settings row: no surface of its own, it lies in the well or page of its group ---- */
+/* ---- Settings row: no surface of its own, its words stand on the edge of what it lies in. The whole row is the target,
+   the switch answers ---- */
 .kyoto-switch-row {
   position: relative;
   display: flex;
@@ -79,18 +80,12 @@
   gap: var(--space-8);
   box-sizing: border-box;
   min-height: 52px;
-  padding: var(--space-5) var(--space-7);
-  border: 0 solid var(--line);
+  padding: var(--space-5) 0;
   cursor: pointer;
   font-family: var(--font-ui);
   user-select: none;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--dur-press) ease;
 }
-@media (hover: hover) {
-  .kyoto-switch-row:not(.is-disabled):hover { background: var(--wash-1); }
-}
-.kyoto-switch-row:not(.is-disabled):active { background: var(--glass-key-press); }
 .kyoto-switch-row.is-disabled { cursor: default; }
 .kyoto-switch-row.is-disabled .kyoto-switch-text { opacity: 0.55; }
 
@@ -112,5 +107,4 @@
   .kyoto-switch-row:not(.is-disabled):active .kyoto-switch-thumb { transform: translateX(0); }
   .kyoto-switch[aria-checked='true']:not(:disabled):active .kyoto-switch-thumb,
   .kyoto-switch-row:not(.is-disabled):active .kyoto-switch[aria-checked='true'] .kyoto-switch-thumb { transform: translateX(18px); }
-  .kyoto-switch-row { transition: none; }
 }

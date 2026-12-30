@@ -15,7 +15,6 @@
   --lc-hair: var(--ivory-11);
   --lc-hair-soft: var(--ivory-07);
   --lc-washi: var(--washi-ivory);
-  --lc-line: var(--hinoki-pale);
   --lc-text: var(--washi-bright);
   --lc-text-2: var(--ink-mid);
   --lc-dim: var(--ink-muted);
@@ -27,6 +26,10 @@
 }
 @media (max-width: 900px) {
   .lc-lobby { --lobby-edge: 16px; }
+}
+/* A phone held upright: top line, switch, sheet and pages all stand on these two edges. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .lc-lobby { --lobby-edge: var(--edge); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .lc-lobby { --lobby-edge: 20px; }
@@ -105,7 +108,7 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   transition: transform var(--dur-slow) ease-out, opacity var(--dur-slow) ease;
 }
 .lc-table {
-  --s: 0.138cqw;
+  --s: 0.15cqw;
   position: absolute;
   left: 50%;
   top: var(--table-y);
@@ -137,26 +140,43 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 }
 .lc-stool.is-away { opacity: 0; }
 
-/* The blinds, where the pot stands during a game: the one large number of the lobby. */
-.lc-felt-blinds {
+/* What lies on the cloth is one composition on the middle line of the table: the word and the blinds inside the white
+   line, and under them, across that line as in front of a player, cards and chips. */
+.lc-felt {
   position: absolute;
   left: 50%;
-  top: 42%;
+  top: 55.5%;
   translate: -50% -50%;
-  font-size: max(12px, min(7.9cqw, var(--text-figure-l)));
-  font-weight: var(--weight-title);
-  letter-spacing: var(--track-title);
-  line-height: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   white-space: nowrap;
   color: var(--washi-soft);
+}
+/* A line as tall as its capitals (0.7 of the type), so the distances are the ones that are seen. */
+.lc-felt-word,
+.lc-felt-blinds { line-height: 0.7; }
+.lc-felt-word { margin-bottom: 1.7cqw; font-size: clamp(var(--text-fine), 2.7cqw, var(--text-name)); font-weight: var(--weight-text); opacity: 0.75; }
+/* On a small table the word could not be read: it steps out and the rest moves to the middle. */
+@container (max-width: 290px) {
+  .lc-felt-word { display: none; }
+}
+/* The blinds: the one large number of the lobby. */
+.lc-felt-blinds {
+  margin-bottom: 3cqw;
+  font-size: max(12px, min(7.4cqw, var(--text-figure-l)));
+  font-weight: var(--weight-title);
+  letter-spacing: var(--track-title);
   animation: lc-blinds-in var(--dur-card) var(--lc-ease);
 }
 @keyframes lc-blinds-in {
   from { opacity: 0; }
 }
 
-/* Two washi cards in front of the player's place. */
-.lc-felt-cards { position: absolute; left: 44%; top: 69%; width: 0; height: 0; }
+/* Cards and chips, both placed from the middle line of the table. White cards weigh more than dark chips: they lie
+   nearer to it, the chips reach further out. */
+.lc-felt-hand { position: relative; width: 0; height: 9cqw; }
+.lc-felt-cards { position: absolute; left: -5cqw; top: 50%; width: 0; height: 0; }
 .lc-card {
   position: absolute;
   left: 0;
@@ -167,8 +187,8 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   perspective: 70cqw;
   transition: transform var(--dur-lift) var(--lc-ease);
 }
-.lc-stage.is-casual .lc-card--a { transform: translate(-2.7cqw, 0) rotate(-10deg); }
-.lc-stage.is-casual .lc-card--b { transform: translate(2.3cqw, 0.5cqw) rotate(7deg); }
+.lc-stage.is-casual .lc-card--a { transform: translate(-2.6cqw, -0.2cqw) rotate(-7deg); }
+.lc-stage.is-casual .lc-card--b { transform: translate(2.2cqw, 0.2cqw) rotate(5deg); }
 .lc-stage.is-competitive .lc-card--a { transform: translate(-2cqw, 0.1cqw) rotate(-4deg); }
 .lc-stage.is-competitive .lc-card--b { transform: translate(2cqw, 0) rotate(3deg); }
 .lc-stage.is-competitive.is-locked .lc-card--a { transform: translate(-1.2cqw, 0.2cqw) rotate(-7deg); }
@@ -194,8 +214,9 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 }
 .lc-card-back { transform: rotateY(180deg); }
 
-/* The player's buy-in as a real clay pile (ChipStack). */
-.lc-felt-chips { position: absolute; left: 57%; top: 71%; width: 0; height: 0; }
+/* The player's buy-in as a real clay pile (ChipStack), its foot on the lower edge of the cards. It begins at the same
+   distance from them however wide it is: --reach is its outermost column (LobbyStageCanvas.tsx), 12.5 half a chip. */
+.lc-felt-chips { position: absolute; left: calc(1.9cqw + (var(--reach) + 12.5) * var(--s)); top: 5.8cqw; width: 0; height: 0; }
 
 /* ChipStack sprites outside the game stage: same 2.5D recipe as .kyoto-stage in table.css, scaled by --s. */
 .lc-felt-chips .kyoto-chip-cluster,
@@ -276,7 +297,6 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
     --table-w: min(84vw, calc((var(--app-h) - var(--top-h) - var(--dock-h) - 32px) / 0.63));
     --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-h)) / 2);
   }
-  .lc-table { --s: 0.135cqw; }
 }
 /* Wide: the pane floats, so the air under it (--pane-bottom, lobbyMenu.css) belongs to the foot as well. */
 @media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {

@@ -87,7 +87,7 @@ html:has(.m-room) body {
   z-index: var(--layer-hud);
   flex: 0 0 var(--m-hud-h);
   height: var(--m-hud-h);
-  padding: 0 max(var(--space-3), env(safe-area-inset-right, 0px)) 0 max(var(--space-3), env(safe-area-inset-left, 0px));
+  padding: 0 max(var(--edge), env(safe-area-inset-right, 0px)) 0 max(var(--edge), env(safe-area-inset-left, 0px));
   display: grid;
   /* The status is centred; long blinds push it aside instead of running under the invite button. */
   grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
@@ -208,8 +208,16 @@ html:has(.m-room) body {
 }
 /* Between the two capsules of a narrow phone "Benedikt ist am Zug" still stands in one line, and a capsule with long
    blinds gives way to the line beside it. */
+@media (max-width: 409px) {
+  .m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-note); }
+}
 @media (max-width: 389px) {
-  .m-hud .kyoto-turn-text.is-quiet { padding-inline: var(--space-2); font-size: var(--text-note); }
+  .m-hud .kyoto-turn-text.is-quiet { padding-inline: 0; }
+}
+@media (max-width: 374px) {
+  .m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-small); }
+}
+@media (max-width: 389px) {
   .m-hud-blinds.is-long { padding: 0 var(--space-2); font-size: var(--text-mini); }
 }
 .m-hud .kyoto-turn-text.is-phase,

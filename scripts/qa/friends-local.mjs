@@ -5,7 +5,7 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'vite';
-import { launch, BASE, settle, shot } from './harness.mjs';
+import { launch, BASE, settle, shot, openView } from './harness.mjs';
 
 const tag = process.argv[2] ?? 'friends-local';
 const MOCK = process.env.QA_OAUTH_MOCK ?? 'http://localhost:9999';
@@ -58,7 +58,7 @@ await qa(pia, 'friend-add').click();
 await shows(qa(pia, 'friend-signin'), 'and is told that a friendship needs an account');
 
 // ---- two people at a table of their own ----
-await qa(mina, 'mode-casual').click();
+await openView(mina, 'casual');
 await qa(mina, 'casual-create-open').click();
 await qa(mina, 'casual-create').click();
 await qa(mina, 'casual-enter').waitFor();
@@ -99,7 +99,7 @@ check((await qa(mina, 'player-window').count()) === 0, 'and so does a second cli
 // ---- one plays, the other one looks on and takes a free seat ----
 await Promise.all([mina.goto(`${BASE}/`), ole.goto(`${BASE}/`)]);
 await settle(mina, 900);
-await qa(mina, 'mode-casual').click();
+await openView(mina, 'casual');
 await qa(mina, 'casual-create-open').click();
 await qa(mina, 'casual-create').click();
 await qa(mina, 'casual-enter').click();
@@ -127,7 +127,7 @@ check((await seats(mina).count()) === 2, 'one tap later both play');
 // ---- one plays Competitive, the other one looks on and gets no chair ----
 await Promise.all([mina.goto(`${BASE}/`), ole.goto(`${BASE}/`)]);
 await settle(mina, 900);
-await qa(mina, 'mode-competitive').click();
+await openView(mina, 'competitive');
 await qa(mina, 'competitive-start').click();
 await mina.waitForURL(/\/room\/COMP-/);
 const ranked = mina.url();

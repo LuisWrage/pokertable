@@ -22,10 +22,10 @@ describe('the window of a player', () => {
   it('is always whole on the screen and hides what was tapped only where nothing else fits', () => {
     for (const [left, top] of [[0, 0], [700, 0], [1340, 0], [0, 800], [1340, 800], [670, 760]] as const) {
       const box = place(at(left, top, 100), DESK);
-      expect(box.left).toBeGreaterThanOrEqual(10);
-      expect(box.top).toBeGreaterThanOrEqual(10);
-      expect(box.left + box.width).toBeLessThanOrEqual(DESK.width - 10);
-      expect(box.top + box.height).toBeLessThanOrEqual(DESK.height - 10);
+      expect(box.left).toBeGreaterThanOrEqual(16);
+      expect(box.top).toBeGreaterThanOrEqual(16);
+      expect(box.left + box.width).toBeLessThanOrEqual(DESK.width - 16);
+      expect(box.top + box.height).toBeLessThanOrEqual(DESK.height - 16);
       expect(covers(box, at(left, top, 100))).toBe(false);
     }
   });
@@ -44,8 +44,8 @@ describe('the window of a player', () => {
     const row = at(16, 535, 360, 30);
     expect(placeWindow(row, SIZE, { width: 393, height: 852 }, [], undefined, 149).top).toBe(159);
     const flat = placeWindow(at(60, 200, 80, 30), { width: 452, height: 360 }, { width: 852, height: 393 }, [], undefined, 45);
-    expect(flat.top).toBeGreaterThanOrEqual(10);
-    expect(flat.top + 360).toBeLessThanOrEqual(393 - 10);
+    expect(flat.top).toBeGreaterThanOrEqual(16);
+    expect(flat.top + 360).toBeLessThanOrEqual(393 - 16);
   });
 
   it('leaves the own cards, the buttons and the top line of a phone free, wherever the stool is', () => {

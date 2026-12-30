@@ -9,7 +9,9 @@ const MS: Record<Haptic, number> = { select: 6, light: 12, medium: 24, success: 
 /** A phone or tablet whose browser can vibrate (Android; iPhone browsers cannot). */
 export const canVibrate: boolean = typeof navigator !== 'undefined' && 'vibrate' in navigator && matchMedia('(pointer: coarse)').matches;
 
+/** A browser refuses it, with an error in its log, until the page has been touched once. */
 export function touch(haptic: Haptic): void {
+  if (navigator.userActivation?.hasBeenActive === false) return;
   navigator.vibrate?.(MS[haptic]);
 }
 

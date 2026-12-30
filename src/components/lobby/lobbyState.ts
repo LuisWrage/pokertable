@@ -6,7 +6,7 @@ import type { CompetitiveProfile } from '../../competitive/profileStore';
 import { NAME_KEY } from '../../room/roomSession';
 import type { KeyValueStorage } from '../../utils/browserStorage';
 
-/** `freunde` and `konto` (account) belong to the player: they open beside the name and are not part of the flat navigation. */
+/** `freunde` and `konto` (account) belong to the player: they open from the top line and are not part of the flat navigation. */
 export type LobbyView = 'casual' | 'competitive' | 'challenges' | 'rangliste' | 'shop' | 'freunde' | 'konto';
 
 /** One flat navigation, in display order. There is no second tab level below it. */
@@ -29,6 +29,11 @@ function isLobbyView(v: unknown): v is LobbyView {
 export function isTableView(view: LobbyView): boolean {
   return view === 'casual' || view === 'competitive';
 }
+
+/* A phone held upright shows the navigation in two places: the two ways to play in the top line, and at the foot the
+   pages that are read, beside "Spielen". */
+export const PLAY_VIEWS = LOBBY_VIEWS.filter((v) => isTableView(v.id));
+export const PAGE_VIEWS = LOBBY_VIEWS.filter((v) => !isTableView(v.id));
 
 /**
  * View the lobby opens with: a pending session summary always returns to Competitive, otherwise the stored view.

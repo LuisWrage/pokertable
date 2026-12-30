@@ -12,8 +12,10 @@ import {
   tableArt,
   type CosmeticLoadout,
 } from '../../../shared/cosmetics/loadout';
-import { FADE, PANE } from '../../config/motion';
+import { FADE, PANE, SHEET } from '../../config/motion';
 import { useDialog } from '../../hooks/useDialog';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useUprightPhone } from '../../hooks/useUprightPhone';
 import { feel } from '../../utils/feel';
 import { betSeed, buildStackPile, pileColumns, tableChips } from '../../utils/chipBreakdown';
 import HudIcon from '../hud/HudIcon';
@@ -51,7 +53,8 @@ export interface TryOnSpec {
 }
 
 /**
- * Atelier try-on: a tap on any piece or set opens this pane of glass (at the right on wide screens, at the foot on phones).
+ * Atelier try-on: a tap on any piece or set opens this pane of glass (at the right on wide screens, a sheet docked
+ * to the foot on a phone held upright).
  * The stage shows the own seat as it stands at the table: floor, the table rail, two hole cards, the chip stack and a
  * bet, the stool with rim, frame, badge, title and name. Win moment and throw play on open and again on a tap on the stage.
  * Looking is allowed for every piece, locked ones too; wearing stays with the action button.
@@ -84,10 +87,13 @@ function Pane({ spec, panel, play, onReplay, onClose }: {
   /** False while it goes: then nothing on it answers a finger any more. */
   const present = useIsPresent();
   const pointerEvents = present ? undefined : 'none';
+  const upright = useUprightPhone();
+  const still = useReducedMotion();
+  const way = !upright ? PANE : still ? FADE : SHEET;
   return (
     <>
       <motion.div className="lc-try-scrim" {...FADE} style={{ pointerEvents }} onClick={onClose} aria-hidden />
-      <motion.aside className="lc-try" {...PANE} style={{ pointerEvents }} ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Anprobe: ${spec.title}`} data-qa="tryon">
+      <motion.aside className="lc-try" {...way} style={{ pointerEvents }} ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`Anprobe: ${spec.title}`} data-qa="tryon">
         <header className="lc-try-head">
           <div>
             <p className="lc-try-kicker">{spec.kicker}</p>
@@ -117,7 +123,7 @@ function Pane({ spec, panel, play, onReplay, onClose }: {
         <footer className="lc-try-foot">
           <button
             type="button"
-            className="lc-try-wear"
+            className="lc-cta is-quiet"
             disabled={!spec.action.enabled}
             onClick={() => {
               feel('done');

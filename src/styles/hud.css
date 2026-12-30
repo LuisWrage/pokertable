@@ -14,7 +14,7 @@
 .table-word > * { pointer-events: auto; }
 
 /* ---------- Buttons and fields in dialogs, gates and on the table ---------- */
-/* The second choice: a key of glass with round ends (`--quiet` is the same key). `--call` is the one light button. */
+/* The second choice: a key of glass (`--quiet` is the same key). `--call` is the one light button. */
 .hud-btn {
   min-height: var(--size-rail);
   padding: 0 var(--space-9);
@@ -23,20 +23,20 @@
   justify-content: center;
   gap: var(--space-3);
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background-color: var(--glass-key);
   box-shadow: var(--shadow-glass-key);
   color: var(--washi-bright);
   font-family: var(--font-ui);
-  font-size: var(--text-body);
-  font-weight: var(--weight-strong);
+  font-size: var(--text-lead);
+  font-weight: var(--weight-text);
   letter-spacing: 0;
   line-height: 1.2;
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color var(--dur-press) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-glide);
 }
-.hud-btn--call { min-height: var(--size-row); background-color: var(--action-next); color: var(--action-next-ink); font-weight: var(--weight-title); }
+.hud-btn--call { min-height: var(--size-row); background-color: var(--action-next); box-shadow: none; color: var(--action-next-ink); font-weight: var(--weight-title); }
 @media (hover: hover) {
   .hud-btn:hover:not(:disabled) { background-color: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
   .hud-btn--call:hover:not(:disabled) { background-color: var(--washi-bright); color: var(--action-next-ink); }
@@ -45,6 +45,7 @@
 .hud-btn--call:active:not(:disabled) { background-color: var(--action-next-press); }
 /* Switched off is often a word that has to be read ("Angefragt"), so the ink stays readable. */
 .hud-btn:disabled { background-color: var(--glass-key-off); box-shadow: none; color: var(--washi-quiet); cursor: default; }
+.hud-btn--call:disabled { background-color: var(--action-next-off); color: var(--washi-soft); }
 /* Asking the server is not switched off: the light button keeps its light. */
 .hud-btn[aria-busy='true'] { cursor: progress; }
 .hud-btn--call[aria-busy='true'] { background-color: var(--action-next); color: var(--action-next-ink); }
@@ -55,7 +56,7 @@
   min-height: var(--size-row);
   padding: 0 var(--space-8);
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background: var(--glass-well);
   box-shadow: var(--shadow-glass-well);
   color: var(--washi-bright);
@@ -71,7 +72,6 @@
 .hud-label > span {
   display: block;
   margin-bottom: var(--space-3);
-  padding-left: var(--space-8);
   font-size: var(--text-note);
   font-weight: var(--weight-text);
   letter-spacing: 0;
@@ -275,7 +275,7 @@
   z-index: var(--layer-console);
   width: 232px;
   padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-console);
   background: var(--glass-window);
   box-shadow: var(--shadow-glass-tray);
   -webkit-backdrop-filter: var(--glass-blur);

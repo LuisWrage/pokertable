@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, useIsPresent } from 'framer-motion';
 import { useAccount } from '../../account/accountStore';
-import { WINDOW } from '../../config/motion';
+import { FADE, SHEET, WINDOW } from '../../config/motion';
 import { useDialog } from '../../hooks/useDialog';
+import { useReducedMotion } from '../../hooks/useReducedMotion';
+import { useUprightPhone } from '../../hooks/useUprightPhone';
 import { getRank } from '../../../shared/competitive/tiers';
 import { developmentOf, markWeekSeen } from '../../social/development';
 import type { OpenPlayer } from '../../social/openPlayer';
@@ -119,7 +121,7 @@ function League({ profile }: { profile: PlayerProfile | null }) {
 
 /**
  * Somebody's name and numbers in a small window beside the stool or row that was tapped, and the way to become friends.
- * It never locks the table (`useWindowPlace`).
+ * It never locks the table (`useWindowPlace`). In the lobby of a phone held upright it is a sheet docked to the foot.
  */
 export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepClear = NOTHING }: Props) {
   const panel = useRef<HTMLDivElement>(null);
@@ -138,9 +140,12 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
   }, [development]);
   const at = useWindowPlace(panel, anchor, keepClear, '[data-opens-player]', onClose, present);
   useDialog(panel, present, onClose);
+  const docked = useUprightPhone() && !!lobby;
+  const still = useReducedMotion();
+  const way = !docked ? WINDOW : still ? FADE : SHEET;
 
-  return (
-    <motion.div {...WINDOW} ref={panel} className={`pw${at ? ' is-placed' : ''}${present ? '' : ' is-leaving'}`} style={at ?? undefined} role="dialog" aria-label={`Spieler ${name}`} tabIndex={-1} data-qa={present ? 'player-window' : undefined}>
+  const pane = (
+    <motion.div {...way} ref={panel} className={`pw${docked ? ' is-docked' : ''}${at ? ' is-placed' : ''}${present ? '' : ' is-leaving'}`} style={docked ? undefined : at ?? undefined} role="dialog" aria-label={`Spieler ${name}`} tabIndex={-1} data-qa={present ? 'player-window' : undefined}>
       <header className="pw-head">
         <h2 className="pw-name">{profile?.name ?? name}</h2>
         <League profile={profile} />
@@ -173,5 +178,11 @@ export default function PlayerWindow({ who, name, anchor, onClose, lobby, keepCl
       )}
     </motion.div>
   );
+  if (!docked) return pane;
+  return (
+    <>
+      <motion.div className="pw-scrim" {...FADE} aria-hidden />
+      {pane}
+    </>
+  );
 }
-

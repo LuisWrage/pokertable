@@ -14,7 +14,7 @@
   padding: var(--space-6);
   /* Clear until the draft is armed; then it draws the edge. */
   border: 1px solid transparent;
-  border-radius: var(--radius-float);
+  border-radius: var(--radius-console);
   background: var(--glass-tray);
   box-shadow: var(--shadow-glass-tray);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -26,7 +26,7 @@
 
 /* Quick sizes: a rail (rail.css) with equal cells; the drop glides to the size that is set. The docked column lays the
    same rail out in two rows (landscape.css). */
-.kyoto-presets { --size-rail: 36px; flex: none; padding: var(--space-1); }
+.kyoto-presets { --cell: var(--radius-key); --size-rail: 36px; flex: none; padding: var(--space-1); }
 .kyoto-presets > .rail-mark { top: var(--space-1); bottom: var(--space-1); }
 .kyoto-presets > button { padding: 0 var(--space-2); overflow: hidden; }
 /* A quick size on every layout: the share of the pot small, the amount that is bet below it. */
@@ -36,7 +36,7 @@
 .quick-size-amount.is-long { font-size: var(--text-mini); letter-spacing: -0.03em; }
 .quick-size.is-active > * { color: inherit; }
 
-/* Red folds, blue checks and calls, orange bets and raises: solid colour with a breath of light, round ends, white
+/* Red folds, blue checks and calls, orange bets and raises: solid colour with a breath of light, white
    text at 4.5:1 or better. The colours are shared with the phone buttons (.m-btn, portraitDock.css). */
 .kyoto-action-row { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: var(--space-4); }
 .kyoto-action-dock.is-plain .kyoto-action-row { grid-template-columns: 1fr 1.25fr; }
@@ -49,7 +49,7 @@
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background-image: var(--glass-sheen);
   box-shadow: var(--shadow-glass-key);
   color: var(--white);
@@ -264,16 +264,16 @@
   .kyoto-stage-bar-btn, .kyoto-stage-bar-step { transition: none; }
 }
 
-/* ---------- Bottom right: what is chosen in advance, two capsules of glass (as .m-pre, portraitDock.css) ---------- */
+/* ---------- Bottom right: what is chosen in advance, two keys of glass (as .m-pre, portraitDock.css) ---------- */
 .kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); display: flex; gap: var(--space-4); }
 .kyoto-pre-toggle {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  height: 32px;
+  height: 36px;
   padding: 0 var(--space-7);
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background: var(--glass);
   box-shadow: var(--shadow-glass);
   -webkit-backdrop-filter: var(--glass-blur);

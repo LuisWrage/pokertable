@@ -8,7 +8,7 @@
   flex: 0 0 auto;
   min-height: var(--m-dock-h);
   box-sizing: border-box;
-  padding: 0 max(var(--space-8), var(--foot-side));
+  padding: 0 max(var(--edge), env(safe-area-inset-right, 0px)) 0 max(var(--edge), env(safe-area-inset-left, 0px));
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -24,7 +24,7 @@
   width: 100%;
   height: var(--size-main);
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-cta);
   background: var(--action-next);
   color: var(--action-next-ink);
   font-family: var(--font-ui);
@@ -32,7 +32,6 @@
   font-weight: var(--weight-title);
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: var(--shadow-glass-key);
   transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
 .m-quickseat-btn:active { transform: scale(0.985); background: var(--action-next-press); }
@@ -59,7 +58,7 @@
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-cta);
   background-image: var(--glass-sheen);
   box-shadow: var(--shadow-glass);
   color: var(--white);
@@ -89,12 +88,11 @@
 
 /* ---------- The amount tray ----------
    Opens above the three buttons over the lower end of the table; the table steps back with one transform
-   (useStageLift, which measures .m-raise), so nothing is covered and nothing is laid out again. Its face is a
-   pane of glass that floats above the foot of the screen, behind the buttons too. Amount, quick sizes and close, below them "- slider +".
+   (useStageLift, which measures .m-raise), so nothing is covered and nothing is laid out again. Its face is the
+   docked sheet of the lobby: flush with the screen, round only above, behind the buttons too. Amount, quick sizes and close, below them "- slider +".
    Very short screens (<= 600px): one row "- amount +", and "Schnellwahl" swaps the quick sizes into it.
    Every control is a 44px target. */
 .m-tray {
-  --float: var(--space-4);
   position: absolute;
   z-index: 0;
   left: 0;
@@ -108,16 +106,15 @@
   position: absolute;
   z-index: -1;
   top: 0;
-  /* At least 8px under the buttons, also where the foot of the screen is small. */
-  bottom: min(var(--float), var(--m-foot) - var(--space-4));
-  --pane: calc(min(520px + 2 * var(--space-8), 100vw - 2 * var(--float)) / 2);
-  left: calc(50% - var(--pane));
-  right: calc(50% - var(--pane));
-  border-radius: var(--radius-float);
-  border-bottom-left-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
-  border-bottom-right-radius: max(var(--radius-float), var(--screen-corner) - var(--float));
+  bottom: 0;
+  /* The line runs round the upper corners; at the sides it lies just outside the screen. */
+  left: calc(50% - 50vw - 1px);
+  right: calc(50% - 50vw - 1px);
+  border: solid var(--line);
+  border-width: 1px 1px 0;
+  border-radius: var(--radius-dock) var(--radius-dock) 0 0;
   background: var(--glass-tray);
-  box-shadow: var(--shadow-glass-tray);
+  box-shadow: var(--shadow-dock);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
@@ -127,7 +124,8 @@
 .m-raise {
   height: var(--m-raise-h);
   box-sizing: border-box;
-  padding: var(--space-4) var(--space-5) 0;
+  /* Everything on it stands on the edges of the buttons below. */
+  padding: var(--space-4) 0 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
@@ -159,7 +157,7 @@
 
 /* Quick sizes, a rail (rail.css). Equal cells; one with a long amount grows past its share, and none is narrower
    than its amount line of 44px. The buttons reach the full 46px of the rail: that is their target. */
-.m-raise-presets { --size-rail: 46px; flex: 1 1 auto; }
+.m-raise-presets { --cell: var(--radius-key); --size-rail: 46px; flex: 1 1 auto; }
 .m-raise .m-raise-presets > button { min-width: auto; margin: calc(-1 * var(--space-2)) 0; gap: 0; touch-action: manipulation; }
 .m-raise .m-raise-presets > button::after { content: none; }
 .m-preset .quick-size-share { color: var(--washi-soft); font-size: var(--text-small); line-height: 15px; letter-spacing: var(--track-display); }
@@ -173,7 +171,8 @@
   flex: none;
   width: 44px;
   height: 46px;
-  margin-right: calc(-1 * var(--space-5));
+  /* The cross ends on the edge, its target reaches past it. */
+  margin-right: calc(-1 * var(--space-7));
   display: grid;
   place-items: center;
   padding: 0;
@@ -193,7 +192,7 @@
   flex: none;
   height: 44px;
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background: var(--glass-key);
   box-shadow: var(--shadow-glass-key);
   color: var(--washi-bright);
@@ -202,7 +201,7 @@
   transition: transform var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide);
 }
 .m-step { width: 44px; display: grid; place-items: center; padding: 0; }
-.m-raise-more { display: none; padding: 0 var(--space-6); font-family: var(--font-ui); font-size: var(--text-lead); font-weight: var(--weight-strong); }
+.m-raise-more { display: none; padding: 0 var(--space-6); font-family: var(--font-ui); font-size: var(--text-lead); font-weight: var(--weight-text); }
 .m-step:active:not(:disabled), .m-raise-more:active { background: var(--glass-key-press); transform: scale(0.96); }
 .m-step:disabled { background: var(--glass-key-off); box-shadow: none; color: var(--washi-off); cursor: default; }
 
@@ -258,7 +257,6 @@
   width: min(104px, 50% - 80px);
   padding: 0;
   border: 0;
-  border-radius: var(--radius-round);
   background: var(--glass);
   box-shadow: var(--shadow-glass);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -280,7 +278,7 @@
   justify-content: center;
   gap: var(--space-4);
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background: var(--glass);
   box-shadow: var(--shadow-glass);
   -webkit-backdrop-filter: var(--glass-blur);
@@ -314,7 +312,7 @@
 .m-reveal .kyoto-reveal-btn,
 .m-reveal .after-hand .share-hand-btn {
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-cta);
   background: var(--glass);
   box-shadow: var(--shadow-glass);
   color: var(--washi-bright);

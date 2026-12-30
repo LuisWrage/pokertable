@@ -17,6 +17,8 @@ export interface TodayRow {
   way: string;
   /** RP to win, or already won. */
   gain?: true;
+  /** Already reached today. */
+  done?: true;
   goal: { view: 'challenges' | 'freunde' } | { path: string } | { watch: string } | 'numbers';
 }
 
@@ -74,7 +76,7 @@ export function todayRows({ table, friends, progress, guest, hand, weekSeen, eve
   const task = progress ? taskById(progress.day.id) : guest ? tasksAt(now).day : null;
   if (task) {
     const done = !!progress && progress.day.count >= task.goal;
-    rows.push({ id: 'task', text: done ? 'Challenge von heute geschafft' : task.text, way: `+${TASK_RP[task.kind]} RP`, gain: true, goal: { view: 'challenges' } });
+    rows.push({ id: 'task', text: done ? 'Tages-Challenge geschafft' : task.text, way: `+${TASK_RP[task.kind]} RP`, gain: true, done: done || undefined, goal: { view: 'challenges' } });
   }
   if (hand) rows.push({ id: 'hand', text: `Hand der Woche: ${hand.sentence}`, way: 'Ansehen', goal: { path: `/hand/${hand.id}` } });
   return rows;

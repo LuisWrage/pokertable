@@ -4,7 +4,7 @@
  * shown on the lobby table and handed to the server, for a private and for a public table.
  *   node scripts/qa/table-skin.mjs <WxH,...> [tag]
  */
-import { launch, openPage, MockRoom, BASE, raiseThenFold, settle, shot } from './harness.mjs';
+import { launch, openPage, MockRoom, BASE, raiseThenFold, settle, shot, openView } from './harness.mjs';
 
 const sizes = (process.argv[2] ?? '393x852,844x390,1440x900').split(',').map((s) => s.split('x').map(Number));
 const tag = process.argv[3] ?? 'table-skin';
@@ -92,7 +92,8 @@ async function lobby(w, h) {
   await hit('tryon-wear');
   check(/Getragen/.test(await page.locator(`[data-qa="equip-tableSkin-${GREEN}"]`).textContent()), `${id} worn`);
 
-  await hit('mode-casual');
+  await openView(page, 'casual');
+  await settle(page, 700);
   check(!(await stage()).includes(pictureOf(GREEN)), `${id} the lobby keeps the house table until a table is made`);
   await hit('casual-create-open');
   check((await page.locator(`[data-qa="skin-${GREEN}"]`).getAttribute('aria-checked')) === 'true' && (await stage()).includes(pictureOf(GREEN)), `${id} preselected and on the lobby table`);

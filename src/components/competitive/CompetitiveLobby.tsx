@@ -34,7 +34,7 @@ interface Props {
   profile: CompetitiveProfile;
   /** The shared player name from the top line. */
   name: string;
-  /** "Platz nehmen" without a name: the lobby opens the inline name edit instead. */
+  /** "Platz nehmen" without a name: the lobby opens Konto at the name field instead. */
   onNeedName: () => void;
   /** The table a buy-in is still at, or null. Until it is cleared up there is no new seat. */
   leftTable: LeftTable | null;
