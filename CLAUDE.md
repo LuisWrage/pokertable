@@ -26,6 +26,8 @@ one list of questions still open for luis, `AUDIT-2.md` the second round. `docs/
   way round. Random numbers with a seed come from `shared/utils/seededRandom.ts` only.
 - Engine and server first get a test that shows the bug, then the fix.
 - Look at pictures before and after a visual change, on a phone upright, a phone on its side and a desktop.
+- Distances, type, corners, glass, shadows and times have names in `src/styles/design-tokens.css`; how pieces come and go stands in
+  `src/config/motion.ts`, what is felt in `src/utils/feel.ts`. No value of its own beside them.
 - Fix the cause where it arises. No correction layers, no `!important`, no timer as a patch, no special case for one
   screen size. A rule for a thing belongs into the file of that thing.
 - Tests and files are named after what they contain. Comments explain what is, not what used to be broken.

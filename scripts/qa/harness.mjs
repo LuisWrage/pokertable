@@ -312,6 +312,10 @@ export async function settle(page, ms = 500) {
   await page.waitForTimeout(ms);
 }
 
+/** Every movement with an end has reached it, however slow the machine is. What breathes for ever is left alone. */
+export const atRest = (page) =>
+  page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));
+
 export function shot(page, name) {
   fs.mkdirSync(OUT, { recursive: true });
   const file = path.join(OUT, name.endsWith('.png') ? name : `${name}.png`);

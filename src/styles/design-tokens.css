@@ -15,7 +15,6 @@
      at rest, under the finger and switched off. */
   --well: var(--surface-sheet);
   --tray: var(--surface-2);
-  --tray-edge: #5B5449;
   --key: #414754;
   --key-press: #353A46;
   --key-off: #2A2E39;
@@ -33,7 +32,6 @@
   --glass-blur: blur(20px) saturate(140%);
   /* Light from above on a coloured or light button */
   --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0));
-  --indigo: #24344C;
   /* The dark behind things: shadow of cards and chips, and the room that sinks away around the table. */
   --shade: #04080E;
   --vignette: #090B0F;
@@ -58,7 +56,6 @@
   --wood-hinoki: #D2C2AC;
   --gleam: #FFFAF0;
   --hinoki-72: color-mix(in srgb, var(--wood-hinoki) 72%, transparent);
-  --hinoki-35: color-mix(in srgb, var(--wood-hinoki) 35%, transparent);
   --ivory-36: color-mix(in srgb, var(--washi-ivory) 36%, transparent);
   --ivory-22: color-mix(in srgb, var(--washi-ivory) 22%, transparent);
   --ivory-16: color-mix(in srgb, var(--washi-ivory) 16%, transparent);
@@ -107,7 +104,6 @@
   --paper-shade: #3B2A18;
   --paper-ink: #1C2A3E;
   --paper-ink-soft: #3A4454;
-  --paper-ink-faint: #525B69;
   --paper-seal: #9A3325;
 
   /* The one light button of a view: here it goes on */
@@ -116,26 +112,21 @@
   --action-next-ink: #15181E;
   /* Action buttons (desktop console, docked column, phone dock): matte faces, their edge is clear */
   --action-fold: #9E3F37;
-  --action-fold-edge: rgba(255, 255, 255, 0);
   --action-fold-hover: #A8463D;
   --action-fold-press: #83332C;
   --action-call: #2F6699;
-  --action-call-edge: rgba(255, 255, 255, 0);
   --action-call-hover: #3670A5;
   --action-call-press: #265480;
   --action-raise: #AF521C;
-  --action-raise-edge: rgba(255, 255, 255, 0);
   --action-raise-hover: #B95A23;
   --action-raise-press: #924416;
   /* Friends and invitations (luis, 2026-12-24: "grüne Schaltfläche") */
   --action-friend: #2C7554;
   --action-friend-hover: #32805D;
   --action-friend-press: #246246;
-  --action-shadow: var(--shadow-raised);
-  --action-shadow-pressed: inset 0 2px 5px rgba(0, 0, 0, 0.38);
 
-  /* Corners. The last three are concentric, inner = outer minus the distance between them: the face that glides inside
-     a rail, a button or field, the tray. */
+  /* Corners: small drawn pieces, then tags and low plates, groups of lines, the cell of a tall rail, windows and the panes
+     that float. One inside another is the outer one minus the distance between them. */
   --radius-fine: 3px;
   --radius-tag: 4px;
   --radius-card: 5px;
@@ -146,10 +137,10 @@
   --radius-float: 34px;
   --radius-window: 26px;
   --radius-round: 999px;
-  /* A phone with a home bar has round screen corners. What stands at its foot follows them: the outer lower corners of
-     the last row of buttons, their distance to the sides, and the light at the edge. All zero on a screen with corners. */
+  /* A phone with a home bar has round screen corners. What stands at its foot follows them: the lower
+     corners of a pane, the distance of the last row of buttons to the sides, and the light at the edge. All zero on a
+     screen with corners. */
   --screen-corner: calc(env(safe-area-inset-bottom, 0px) * 1.6);
-  --radius-foot: min(20px, env(safe-area-inset-bottom, 0px) * 0.6);
   --foot-side: min(16px, env(safe-area-inset-bottom, 0px) * 0.53);
 
   /* Heights: a rail, a line of a list, the light main button, an action button */
@@ -159,7 +150,6 @@
   --size-action: 60px;
 
   /* The tray with its wooden edge on top, and whatever lies raised on it */
-  --shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.45);
   /* Glass: a thin light on the upper edge and a breath of it all around; then the same on a tray, a capsule, a key, a
      coloured or light button, and the hollow of a rail */
   --shadow-rim: inset 0 1px 0.5px rgba(255, 255, 255, 0.2), inset 0 0 0 0.5px rgba(255, 255, 255, 0.09);
@@ -172,7 +162,6 @@
   --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);
   --shadow-mid: 0 6px 14px rgba(0, 0, 0, 0.45);
   --shadow-float: 0 10px 26px rgba(0, 0, 0, 0.5);
-  --shadow-dialog: 0 18px 44px rgba(0, 0, 0, 0.55);
   /* A hollow that something slides in */
   --shadow-well: inset 0 1.5px 3px rgba(0, 0, 0, 0.45), inset 0 0 0 1px var(--line);
   --shadow-well-on: inset 0 1.5px 3px rgba(0, 0, 0, 0.23), inset 0 0 0 1px var(--line-strong);
@@ -265,7 +254,6 @@
   --space-odd-30: 30px;
   --space-odd-36: 36px;
   --space-odd-72: 72px;
-  --space-odd-88: 88px;
 
   /* Motion of the interface: one curve, quick start and a long calm end, no overshoot. What falls, pops or is thrown
      on the table keeps its own curve beside its keyframes. */
@@ -341,7 +329,6 @@
     --ink-muted: #B8BFCA;
     --line: rgba(255, 255, 255, 0.28);
     --line-strong: rgba(255, 255, 255, 0.42);
-    --tray-edge: #A89C88;
     --shadow-rim: inset 0 0 0 1px rgba(255, 255, 255, 0.42);
   }
 }

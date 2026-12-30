@@ -239,7 +239,7 @@ npx wrangler d1 execute LEDGER_DB --remote --command "SELECT count(*) AS konten,
 - **Rückblick.** Private Tische führen in `party/table/evening.ts` mit, wie viele Hände es gab, welche die Hand des Abends war und wer den mutigsten Bluff gezeigt hat. Hinein kommt nur, was offen auf dem Tisch lag. Es reist als `evening` im Tischzustand mit, liegt also nur im Speicher des Tisches. `src/evening/recap.ts` macht daraus Sätze, `EveningRecap.tsx` die Seite, `picture.ts` das Bild zum Teilen (im Browser gezeichnet, es wird nichts hochgeladen).
 - **Nächste Runde.** Wer sie eröffnet, meldet dem alten Tisch den neuen Code (`evening:next`). Alle, die noch da sind, bekommen das Angebot mitzukommen. Eröffnen zwei gleichzeitig, gilt der erste Tisch.
 - **Einladungslinks.** `/room/<code>` läuft zuerst über den Worker: `roomPage` in `worker/linkPreview.ts` fragt den Tisch höchstens 0,7 s lang und setzt Host, Blinds und freie Plätze in die Vorschau. Bei Tischen mit Passwort fehlt der Name.
-- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: geplanter Abend, letzter Tisch, freie Freunde, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `casualStart.css`; am Handy ist der Block so hoch wie sein Inhalt.
+- **„Heute“.** `src/social/todayRows.ts` stellt zusammen, was es wirklich gibt: geplanter Abend, letzter Tisch, freie Freunde, Challenge des Tages, Hand der Woche. Wie viele Zeilen Platz haben, entscheidet `casualStart.css`; der Block ist so hoch wie sein Inhalt.
 
 ## Was wo gespeichert ist
 
@@ -301,9 +301,11 @@ Der beste Zeitpunkt ist deshalb früh am Morgen. Rückgängig machen: `npx wrang
 
 ## Gestaltung
 
-Die Farben der Oberfläche, Ecken, Schriftgrößen, die üblichen Schatten und Zeiten und die Ebenen um den Tisch herum haben Namen
-in `src/styles/design-tokens.css`; ein durchsichtiger Anteil einer Farbe wird aus ihrem Namen gemischt (`color-mix`). Was auf dem
+Farben, Glas, Ecken, Abstände, Schriftstufen, Schatten und Zeiten der Oberfläche und die Ebenen um den Tisch herum haben Namen
+in `src/styles/design-tokens.css`, `tests/designTokens.test.ts` lässt keinen festen Wert daneben zu; wie Teile kommen und gehen, steht
+in `src/config/motion.ts`, was man fühlt, in `src/utils/feel.ts`; ein durchsichtiger Anteil einer Farbe wird aus ihrem Namen gemischt (`color-mix`). Was auf dem
 Tisch über wem liegt, steht in einer Liste in `table.css`. Was nur zu einem gezeichneten Stück gehört (Licht auf einer Karte, der Flug einer
-Tomate), steht bei diesem Stück. `src/styles/index.css` legt die Reihenfolge der Dateien fest. Wie es aussehen soll, steht nach Themen sortiert in
+Tomate), steht bei diesem Stück. `src/styles/index.css` legt die Reihenfolge der Dateien fest. Die Lobby kennt drei Bereiche: Handy hochkant, Handy quer
+(niedriger als 520px) und breit, das ist alles andere. Der Tisch wählt seine Anordnung in `utils/tableLayoutMode.ts`. Wie es aussehen soll, steht nach Themen sortiert in
 `.claude/rules/kyoto-visual-lock.md`. Wo Karten, Chips und Hocker liegen, rechnen Skripte aus (`scripts/compute-zone-anchors.ts`,
 `scripts/build-portrait-table.py`); diese Zahlen und Bilder werden nie von Hand geändert.

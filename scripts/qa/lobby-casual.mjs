@@ -4,7 +4,7 @@
  * cut, the main button stands on the screen without scrolling and no stool lies on a line of the menu.
  *   node scripts/qa/lobby-casual.mjs <WxH,...> [tag]
  */
-import { launch, openPage, BASE, settle, shot } from './harness.mjs';
+import { launch, openPage, BASE, settle, atRest, shot } from './harness.mjs';
 import { textAudit } from './text-audit.mjs';
 
 const sizes = (process.argv[2] ?? '375x667').split(',').map((s) => s.split('x').map(Number));
@@ -80,7 +80,7 @@ for (const [w, h] of sizes) {
   const step = async (name, main, extra = []) => {
     await settle(page, 700);
     // On a slow machine the table is still on its way up: judged is the picture once it stands.
-    await page.evaluate(() => Promise.allSettled(document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity).map((a) => a.finished)));
+    await atRest(page);
     await station(name, [...(await page.evaluate(stepAudit, { main, touch })), ...extra]);
   };
   const expect = (ok, text) => (ok ? [] : [text]);
