@@ -70,7 +70,7 @@ export default function LobbyTopBar({ view, onNavigate, nav, bankroll, rank, rp,
             onClick={() => onNavigate('freunde')}
           >
             <span className={`lc-friends-icon${friends.waiting ? ' is-waiting' : friends.online ? ' has-online' : ''}`}>
-              <LobbyIcon name="friends" />
+              <LobbyIcon name="friends" size={20} />
             </span>
             <span className="lc-friends-word">Freunde</span>
             {friends.online > 0 && <span className="lc-num lc-friends-online">{friends.online}</span>}

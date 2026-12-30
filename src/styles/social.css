@@ -256,44 +256,6 @@
 .player-name:focus-visible { outline: none; }
 .player-name:focus-visible::after { outline: 2px solid var(--washi-bright); outline-offset: -2px; }
 
-/* ---------- Friends in the top line of the lobby ---------- */
-.lc-friends {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius-round);
-  background: none;
-  color: var(--washi-soft);
-  font-size: var(--text-body);
-  font-weight: var(--weight-strong);
-  cursor: pointer;
-  transition: color var(--dur-fast) ease;
-}
-.lc-friends.is-active { color: var(--washi-bright); }
-@media (hover: hover) {
-  .lc-friends:hover { color: var(--washi-bright); }
-}
-.lc-friends-icon { position: relative; display: block; line-height: 0; }
-/* One mark at a time: somebody waits for an answer, in the red of the club, or else friends are around. */
-.lc-friends-icon.is-waiting::after { content: ''; position: absolute; top: -2px; right: -4px; width: 7px; height: 7px; border: 2px solid var(--surface-deep); border-radius: 50%; background: var(--accent-vermilion); box-sizing: content-box; }
-.lc-friends-online { font-size: var(--text-note); font-weight: var(--weight-text); color: var(--signal-win); }
-@media (max-width: 1365px) {
-  .lc-friends-word { display: none; }
-}
-@media (max-width: 900px), (pointer: coarse) {
-  .lc-friends { min-width: 44px; min-height: 44px; }
-}
-/* Next to the chips a second number would read as one: there the icon says it, with the light of a friend who is around. */
-@media (max-width: 900px) {
-  /* The picture takes less of the line than its 44px target, which reaches into the air on both sides. */
-  .lc-friends { margin-inline: calc(-1 * var(--space-3)); }
-  .lc-friends-online { display: none; }
-  .lc-friends-icon.has-online::before { content: ''; position: absolute; right: -4px; bottom: 0; width: 6px; height: 6px; border: 2px solid var(--surface-deep); border-radius: 50%; background: var(--signal-win); box-sizing: content-box; }
-}
-
 /* ---------- Friends view ---------- */
 .presence { flex: none; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); }
 .presence.is-online { background: var(--signal-win); }

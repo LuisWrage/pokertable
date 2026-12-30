@@ -122,6 +122,7 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
     '--top-h': `${Math.max(0, Math.round(topHeight))}px`,
     '--tint': scene.tint ?? '#D9CDB8',
   };
+  const [small, big] = scene.blinds.split(' / ');
   const chipsStyle: VarStyle = { '--reach': Math.max(0, ...scene.chips.map((column) => column.offsetX)) };
 
   return (
@@ -138,8 +139,10 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
       <div className="lc-room">
         <div className="lc-floor" />
         <div className="lc-shade" />
+        <div className="lc-melt" />
         <div className="lc-plane" ref={planeRef}>
           <div className="lc-table" ref={tableRef}>
+            <span className="lc-light" />
             <img className="lc-table-img" src={table.art.full} onError={table.onError} alt="" draggable={false} />
 
             {Array.from({ length: MAX_STOOLS }, (_, i) => {
@@ -151,7 +154,9 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
             <div className="lc-felt">
               <span className="lc-felt-word">Blinds</span>
               <span className="lc-felt-blinds tabular-nums" key={scene.blinds}>
-                {scene.blinds}
+                {small}
+                <span className="lc-felt-slash">/</span>
+                {big}
               </span>
               <div className="lc-felt-hand">
                 <div className="lc-felt-cards">
@@ -169,12 +174,9 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
                 </div>
               </div>
             </div>
-
-            <span className="lc-light" />
           </div>
         </div>
       </div>
-      <div className="lc-melt" />
     </div>
   );
 }

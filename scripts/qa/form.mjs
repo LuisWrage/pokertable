@@ -1,15 +1,17 @@
 /**
- * The shape of everything that is made of glass: a pane is docked flush to the foot of the screen or it floats clear of
- * all its edges, a corner inside a corner runs parallel to it, and no letter stands in the round of a corner.
+ * The shape of every pane, of glass or solid (the menu of the lobby): it is docked flush to the foot of the screen or it
+ * floats clear of all its edges, a corner inside a corner runs parallel to it, and no letter stands in the round of a corner.
  * (.claude/rules/kyoto-visual-lock.md, "Material and colour")
  */
 
 /** Smaller glass is a capsule or a rail with round ends: nothing in it has a corner of its own. */
 const PANE = { width: 150, height: 84 };
+/** Panes without glass. */
+const SOLID = '.lc-dock-wrap';
 /** Least air between a floating pane and the edge of the screen. */
 const CLEAR = 8;
 
-const read = ({ PANE, CLEAR }) => {
+const read = ({ PANE, CLEAR, SOLID }) => {
   const [W, H] = [innerWidth, innerHeight];
   const px = (v) => parseFloat(v) || 0;
   const painted = (cs) => !/[,/] 0\)$/.test(cs.backgroundColor) || cs.backgroundImage !== 'none' || cs.boxShadow !== 'none' || px(cs.borderTopWidth) > 0;
@@ -36,7 +38,8 @@ const read = ({ PANE, CLEAR }) => {
     if (r.width < PANE.width) continue;
     for (const part of [null, '::before']) {
       const cs = getComputedStyle(el, part);
-      if ((part && cs.content === 'none') || cs.backdropFilter === 'none' || !cs.backdropFilter) continue;
+      const glass = cs.backdropFilter && cs.backdropFilter !== 'none';
+      if ((part && cs.content === 'none') || !(glass || (!part && el.matches(SOLID)))) continue;
       const box = part
         ? { left: r.left + px(cs.left), right: r.right - px(cs.right), top: r.top + px(cs.top), bottom: r.bottom - px(cs.bottom) }
         : { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
@@ -98,7 +101,7 @@ const read = ({ PANE, CLEAR }) => {
 
 /** What is out of form on the page as it stands, one line each. */
 export async function outOfForm(page) {
-  const { panes, wrong } = await page.evaluate(read, { PANE, CLEAR });
+  const { panes, wrong } = await page.evaluate(read, { PANE, CLEAR, SOLID });
   if (process.env.QA_PANES) console.log(panes.join('\n'));
   return wrong;
 }

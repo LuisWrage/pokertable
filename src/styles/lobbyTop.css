@@ -20,30 +20,77 @@
 }
 .lc-brand { display: flex; align-items: center; gap: var(--space-5); min-width: 0; }
 .lc-brand-mark { display: block; flex: none; }
-.lc-brand-name { font-size: var(--text-field); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--washi-ivory); white-space: nowrap; }
+.lc-brand-name { font-size: var(--text-field); font-weight: var(--weight-title); letter-spacing: var(--track-display); color: var(--text-primary); white-space: nowrap; }
 
-/* Where the line gets tight the player's own name gives way, never a number. */
+/* Chips, friends and the player are three capsules of one kind, 36px high. Where the line gets tight the player's own
+   name gives way, never a number. */
 .lc-status { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-6); min-width: 0; }
 .lc-status > * { flex: none; }
 .lc-status > .lc-profile { flex: 0 1 auto; }
+.lc-bankroll,
+.lc-friends,
+.lc-profile::before { border-radius: var(--radius-round); background-color: var(--surface-elevated); box-shadow: var(--shadow-hair); }
 
-/* The chips: a clay chip and the number in a dark hollow. Nothing to press. */
+/* The chips: a clay chip and the number. Nothing to press. */
 .lc-bankroll {
   align-items: center;
   gap: var(--space-3);
   height: 36px;
   padding: 0 var(--space-6) 0 var(--space-4);
-  border-radius: var(--radius-round);
-  background: var(--glass-well);
-  box-shadow: var(--shadow-glass-key);
 }
 .lc-bankroll-chip { display: block; flex: none; }
 /* The line as tall as its figures: so the number stands on the same baseline as the name at the other edge. */
-.lc-bankroll .lc-num { font-size: var(--text-lead); font-weight: var(--weight-amount); line-height: 1; color: var(--washi-bright); }
+.lc-bankroll .lc-num { font-size: var(--text-lead); font-weight: var(--weight-strong); line-height: 1; color: var(--text-primary); }
 /* A long number steps its type down, it is never cut. */
 .lc-bankroll.is-long .lc-num { font-size: var(--text-body); }
 
-/* The player: one capsule of glass to "Konto", painted 36px high, 44px for the finger. */
+/* Friends: a round key as tall as the other two, 44px for the finger. Where there is room its word stands beside it. */
+.lc-friends {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  color: var(--text-primary);
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+  cursor: pointer;
+}
+.lc-friends::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)); border-radius: inherit; }
+.lc-friends.is-active { background-color: var(--surface-active-indigo); }
+@media (hover: hover) {
+  .lc-friends:hover { background-color: var(--surface-elevated-hover); }
+}
+.lc-friends-icon { position: relative; display: block; line-height: 0; }
+/* One light at the upper right of the picture: somebody waits for an answer, in the red of the club, or else friends are
+   around. */
+.lc-friends-icon:is(.is-waiting, .has-online)::before {
+  content: '';
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  right: calc(-1 * var(--space-2));
+  box-sizing: content-box;
+  width: 7px;
+  height: 7px;
+  border: 2px solid var(--surface-canvas);
+  border-radius: 50%;
+  background: var(--accent-sage);
+}
+.lc-friends-icon.is-waiting::before { background: var(--accent-vermilion); }
+/* Beside the word the number of friends who are around says it. */
+.lc-friends-online { font-size: var(--text-note); font-weight: var(--weight-text); color: var(--text-secondary); }
+@media (max-width: 1365px) {
+  .lc-friends :is(.lc-friends-word, .lc-friends-online) { display: none; }
+}
+@media (min-width: 1366px) {
+  .lc-friends { padding: 0 var(--space-6) 0 var(--space-5); }
+}
+
+/* The player: one capsule to "Konto", painted 36px high, 44px for the finger. */
 .lc-profile {
   position: relative;
   isolation: isolate;
@@ -56,7 +103,7 @@
   background: none;
   border: 0;
   border-radius: var(--radius-round);
-  color: var(--washi-bright);
+  color: var(--text-primary);
   font-size: var(--text-body);
   white-space: nowrap;
   cursor: pointer;
@@ -66,30 +113,27 @@
   position: absolute;
   inset: var(--space-2) 0;
   z-index: -1;
-  border-radius: inherit;
-  background-color: var(--glass);
-  box-shadow: var(--shadow-glass);
   transition: background-color var(--dur-press) var(--ease-glide);
 }
 @media (hover: hover) {
-  .lc-profile:hover::before { background-image: linear-gradient(var(--wash-2), var(--wash-2)); }
+  .lc-profile:hover::before { background-color: var(--surface-elevated-hover); }
 }
-.lc-profile.is-active::before { background-image: linear-gradient(var(--glass-chosen), var(--glass-chosen)); }
+.lc-profile.is-active::before { background-color: var(--surface-active-indigo); }
 .lc-profile > * { flex: none; }
 .lc-profile > :first-child { margin-right: var(--space-2); }
 .lc-profile-rank { display: block; }
 .lc-profile-person { margin-left: var(--space-2); }
 .lc-profile > .lc-profile-name { flex: 0 1 auto; min-width: 2ch; max-width: 16ch; overflow: hidden; text-overflow: ellipsis; font-weight: var(--weight-strong); }
-.lc-profile-name.is-empty { color: var(--washi-quiet); font-weight: var(--weight-text); }
-.lc-profile-dot { color: var(--washi-quiet); }
-.lc-profile-way { font-size: var(--text-body); font-weight: var(--weight-strong); color: var(--washi-soft); }
+.lc-profile-name.is-empty { color: var(--text-secondary); font-weight: var(--weight-text); }
+.lc-profile-dot { color: var(--text-muted); }
+.lc-profile-way { font-size: var(--text-body); font-weight: var(--weight-strong); color: var(--text-secondary); }
 /* A guest without a name: the word is all there is. */
-.lc-profile-person + .lc-profile-way { color: var(--washi-bright); }
-.lc-profile-rp .lc-num { font-weight: var(--weight-strong); color: var(--washi-soft); }
-.lc-profile-rp .lc-qty-unit { font-size: var(--text-small); color: var(--washi-quiet); }
+.lc-profile-person + .lc-profile-way { color: var(--text-primary); }
+.lc-profile-rp .lc-num { font-weight: var(--weight-strong); }
+.lc-profile-rp .lc-qty-unit { font-size: 0.85em; color: var(--text-secondary); }
 
 /* Friends and the player give way under the finger. */
-.lc-status > :is(.lc-friends, .lc-profile) { transition: transform var(--dur-press) var(--ease-glide), opacity var(--dur-press) var(--ease-glide), color var(--dur-fast) ease; }
+.lc-status > :is(.lc-friends, .lc-profile) { transition: transform var(--dur-press) var(--ease-glide), opacity var(--dur-press) var(--ease-glide), background-color var(--dur-press) var(--ease-glide); }
 .lc-status > :is(.lc-friends, .lc-profile):active { transform: scale(0.94); opacity: 0.6; }
 
 @media (max-width: 1280px) {
@@ -105,7 +149,7 @@
   .lc-top {
     grid-template-columns: auto minmax(0, 1fr);
     grid-template-rows: 52px;
-    column-gap: var(--space-4);
+    column-gap: var(--space-6);
     height: auto;
   }
   .lc-status { justify-content: flex-start; gap: var(--space-4); }

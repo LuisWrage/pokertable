@@ -36,7 +36,7 @@ html:has(.m-room) body {
   user-select: none;
   color: var(--washi-ivory);
   font-family: var(--font-ui);
-  background: var(--surface-sheet);
+  background: var(--surface-canvas);
 }
 @media (min-width: 768px) {
   .m-room { --m-foot: max(var(--space-10), env(safe-area-inset-bottom, 0px)); }
@@ -60,7 +60,7 @@ html:has(.m-room) body {
   right: 0;
   top: 0;
   height: 100lvh;
-  background-color: var(--surface-sheet);
+  background-color: var(--surface-canvas);
   pointer-events: none;
   overflow: hidden;
 }

@@ -19,17 +19,20 @@
   --lc-text-2: var(--ink-mid);
   --lc-dim: var(--ink-muted);
   --lc-ease: var(--ease-glide);
+  /* Its rails are solid like everything else here (rail.css). */
+  --rail-track: var(--surface-track);
+  --rail-plate: var(--surface-active-indigo);
+  --shadow-rail: var(--shadow-hair);
+  --shadow-rail-plate: var(--shadow-indigo);
+  --rail-word: var(--text-secondary);
+  --rail-word-chosen: var(--text-primary);
   font-family: var(--font-ui);
   color: var(--lc-text);
-  /* Distance of head line, menu and sheets from the window: one left and one right edge for everything. */
+  /* Distance of head line, table, menu and pages from the window: one left and one right edge for everything. */
   --lobby-edge: clamp(20px, 3.5vw, 44px);
 }
 @media (max-width: 900px) {
   .lc-lobby { --lobby-edge: 16px; }
-}
-/* A phone held upright: top line, switch, sheet and pages all stand on these two edges. */
-@media (max-width: 767px) and (orientation: portrait) {
-  .lc-lobby { --lobby-edge: var(--edge); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   .lc-lobby { --lobby-edge: 20px; }
@@ -90,14 +93,15 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-floor {
   position: absolute;
   inset: 0;
-  background: var(--surface-sheet) url('/assets/raster/floor-stone.webp') center / cover;
+  background: var(--surface-canvas) url('/assets/raster/floor-stone.webp') center / cover;
 }
-/* The room rests under one even dark, so that the table shines. A dimmed room is darkened as a whole instead. */
+/* The room rests under one even dark, so that the table shines and the joints of the stone stay quiet. A dimmed room is
+   darkened as a whole instead. */
 .lc-shade {
   position: absolute;
   inset: 0;
-  background: var(--well);
-  opacity: 0.45;
+  background: var(--surface-canvas);
+  opacity: 0.66;
   transition: opacity var(--dur-card) var(--lc-ease);
 }
 .lc-stage.is-dimmed .lc-shade { opacity: 0; }
@@ -140,59 +144,71 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 }
 .lc-stool.is-away { opacity: 0; }
 
-/* What lies on the cloth is one composition on the middle line of the table: the word and the blinds inside the white
-   line, and under them, across that line as in front of a player, cards and chips. */
+/* What lies on the cloth is one column in the middle of the oval that the light line draws (20cqw tall): the word, the
+   blinds, cards and chips. Nothing touches the line. The word is faint and stands nearer to it than cards and chips,
+   which have at least 12px of cloth below them on a table 355px wide and more: so the column looks centred. */
 .lc-felt {
   position: absolute;
   left: 50%;
-  top: 55.5%;
+  top: calc(50% - clamp(2px, (100cqw - 300px) * 0.07, 4px));
   translate: -50% -50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   white-space: nowrap;
-  color: var(--washi-soft);
+  color: var(--text-primary);
 }
 /* A line as tall as its capitals (0.7 of the type), so the distances are the ones that are seen. */
 .lc-felt-word,
 .lc-felt-blinds { line-height: 0.7; }
-.lc-felt-word { margin-bottom: 1.7cqw; font-size: clamp(var(--text-fine), 2.7cqw, var(--text-name)); font-weight: var(--weight-text); opacity: 0.75; }
+.lc-felt-word {
+  margin: 0 calc(-1 * var(--track-caps-wide)) 1.25cqw 0;
+  font-size: clamp(var(--text-micro), 2.7cqw, var(--text-name));
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps-wide);
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--text-primary) 55%, transparent);
+}
 /* On a small table the word could not be read: it steps out and the rest moves to the middle. */
 @container (max-width: 290px) {
+  .lc-felt { top: 50%; }
   .lc-felt-word { display: none; }
 }
-/* The blinds: the one large number of the lobby. */
+/* The blinds: the one large number of the lobby, 24px on a phone held upright. The figures lead, the stroke between
+   them steps back. */
 .lc-felt-blinds {
-  margin-bottom: 3cqw;
-  font-size: max(12px, min(7.4cqw, var(--text-figure-l)));
-  font-weight: var(--weight-title);
+  margin-bottom: 1.8cqw;
+  font-size: min(max(6.5cqw, min(var(--text-headline), 6.9cqw)), var(--text-figure-l));
+  font-weight: var(--weight-strong);
   letter-spacing: var(--track-title);
+  text-shadow: var(--text-shadow-cloth);
   animation: lc-blinds-in var(--dur-card) var(--lc-ease);
 }
+.lc-felt-slash { margin: 0 0.19em; font-size: 0.85em; font-weight: 300; color: color-mix(in srgb, var(--text-primary) 32%, transparent); }
 @keyframes lc-blinds-in {
   from { opacity: 0; }
 }
 
-/* Cards and chips, both placed from the middle line of the table. White cards weigh more than dark chips: they lie
-   nearer to it, the chips reach further out. */
-.lc-felt-hand { position: relative; width: 0; height: 9cqw; }
-.lc-felt-cards { position: absolute; left: -5cqw; top: 50%; width: 0; height: 0; }
+/* Cards and chips, both placed from the middle line of the table and measured in one unit (--u). White cards weigh more
+   than dark chips: they lie nearer to it, the chips reach further out. */
+.lc-felt-hand { --u: 0.6cqw; --s: calc(0.15 * var(--u)); position: relative; width: 0; height: calc(9 * var(--u)); }
+.lc-felt-cards { position: absolute; left: calc(-5 * var(--u)); top: 50%; width: 0; height: 0; }
 .lc-card {
   position: absolute;
   left: 0;
   top: 0;
-  width: 6.3cqw;
+  width: calc(6.3 * var(--u));
   aspect-ratio: 140 / 196;
   translate: -50% -50%;
   perspective: 70cqw;
   transition: transform var(--dur-lift) var(--lc-ease);
 }
-.lc-stage.is-casual .lc-card--a { transform: translate(-2.6cqw, -0.2cqw) rotate(-7deg); }
-.lc-stage.is-casual .lc-card--b { transform: translate(2.2cqw, 0.2cqw) rotate(5deg); }
-.lc-stage.is-competitive .lc-card--a { transform: translate(-2cqw, 0.1cqw) rotate(-4deg); }
-.lc-stage.is-competitive .lc-card--b { transform: translate(2cqw, 0) rotate(3deg); }
-.lc-stage.is-competitive.is-locked .lc-card--a { transform: translate(-1.2cqw, 0.2cqw) rotate(-7deg); }
-.lc-stage.is-competitive.is-locked .lc-card--b { transform: translate(1.1cqw, 0) rotate(5deg); }
+.lc-stage.is-casual .lc-card--a { transform: translate(calc(-2.5 * var(--u)), 0) rotate(-5deg); }
+.lc-stage.is-casual .lc-card--b { transform: translate(calc(2.2 * var(--u)), 0) rotate(4deg); }
+.lc-stage.is-competitive .lc-card--a { transform: translate(calc(-2 * var(--u)), calc(0.1 * var(--u))) rotate(-4deg); }
+.lc-stage.is-competitive .lc-card--b { transform: translate(calc(2 * var(--u)), 0) rotate(3deg); }
+.lc-stage.is-competitive.is-locked .lc-card--a { transform: translate(calc(-1.2 * var(--u)), calc(0.2 * var(--u))) rotate(-7deg); }
+.lc-stage.is-competitive.is-locked .lc-card--b { transform: translate(calc(1.1 * var(--u)), 0) rotate(5deg); }
 .lc-card-flip {
   position: absolute;
   inset: 0;
@@ -207,16 +223,16 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 0.34cqw;
+  border-radius: calc(0.34 * var(--u));
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 78%, transparent), 0 0.9cqw 1.8cqw color-mix(in srgb, var(--shade) 56%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--shade) 78%, transparent), 0 calc(0.9 * var(--u)) calc(1.8 * var(--u)) color-mix(in srgb, var(--shade) 56%, transparent);
 }
 .lc-card-back { transform: rotateY(180deg); }
 
 /* The player's buy-in as a real clay pile (ChipStack), its foot on the lower edge of the cards. It begins at the same
    distance from them however wide it is: --reach is its outermost column (LobbyStageCanvas.tsx), 12.5 half a chip. */
-.lc-felt-chips { position: absolute; left: calc(1.9cqw + (var(--reach) + 12.5) * var(--s)); top: 5.8cqw; width: 0; height: 0; }
+.lc-felt-chips { position: absolute; left: calc(1.9 * var(--u) + (var(--reach) + 12.5) * var(--s)); top: calc(5.8 * var(--u)); width: 0; height: 0; }
 
 /* ChipStack sprites outside the game stage: same 2.5D recipe as .kyoto-stage in table.css, scaled by --s. */
 .lc-felt-chips .kyoto-chip-cluster,
@@ -268,18 +284,19 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 .lc-felt-chips .kyoto-chip-disc img,
 .lc-exhibit-chips .kyoto-chip-disc img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 
-/* Overhead lamp with a breath of the tier colour: it hangs over the table and goes where the table goes. */
+/* Light on the stone behind the table, with a breath of the tier colour: it lifts the wood off the floor and goes where
+   the table goes. */
 .lc-light {
   position: absolute;
-  inset: -60% -14%;
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 11%, transparent), transparent);
+  inset: -62% -16%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 20%, transparent), color-mix(in srgb, var(--tint) 10%, transparent) 55%, transparent);
 }
-/* The floor runs on behind the glass of the menu, a little brighter than elsewhere, so that the glass has something to
-   show; only the head of the lobby lies in shadow. */
+/* The head of the lobby lies in shadow and runs out into the stone below the switch, without an edge. */
 .lc-melt {
+  --head: calc(var(--top-h) + 0.15 * var(--app-h));
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--vignette) 86%, transparent) 0, color-mix(in srgb, var(--vignette) 50%, transparent) var(--top-h), transparent calc(var(--top-h) + 100px));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--surface-canvas) 94%, transparent) 0, color-mix(in srgb, var(--surface-canvas) 72%, transparent) calc(0.75 * var(--head)), transparent var(--head));
 }
 
 /* Rangliste / Shop: no dock in front, so the room only falls off softly towards the lower edge. */
@@ -291,10 +308,11 @@ s .lc-qty { text-decoration: inherit; } /* a flex box does not take the line of 
 }
 
 /* The whole table with every stool stands free between the top line and the pane at the foot. With its stools it is
-   0.63 of its width tall; 16px of floor stay above and below. */
+   0.63 of its width tall; 16px of floor stay above and below. On a phone held upright its wood reaches from the one edge
+   of the lobby to the other. */
 @media (max-width: 767px) and (orientation: portrait) {
   .lc-stage {
-    --table-w: min(84vw, calc((var(--app-h) - var(--top-h) - var(--dock-h) - 32px) / 0.63));
+    --table-w: min(100vw - 2 * var(--lobby-edge), calc((var(--app-h) - var(--top-h) - var(--dock-h) - 32px) / 0.63));
     --table-y: calc(var(--top-h) + (var(--app-h) - var(--top-h) - var(--dock-h)) / 2);
   }
 }

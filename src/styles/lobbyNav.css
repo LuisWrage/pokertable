@@ -2,14 +2,7 @@
    upright, the row of destinations at the foot. */
 
 /* The views in one rail: each cell as wide as its word plus an equal share of what is left, 44px to hit. */
-/* It floats over the room, so it is glass itself. */
-.lc-nav.rail {
-  height: calc(var(--size-rail) + var(--space-2));
-  background: var(--glass);
-  box-shadow: var(--shadow-glass);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-}
+.lc-nav.rail { --rail-pad: var(--space-odd-3); }
 .lc-nav.rail > button {
   flex: 1 1 auto;
   min-width: 44px;
@@ -17,11 +10,11 @@
   font-size: var(--text-body);
   letter-spacing: var(--track-title);
 }
-.lc-nav.rail > button::after { inset: calc(-1 * var(--space-2)) 0; }
+.lc-nav.rail > button::after { inset: -5px 0; }
 .lc-lobby .lc-nav-item:focus-visible { outline-offset: -2px; }
 /* Needs an account first: a shade quieter, with a lock after the word. It still opens and says what is missing. */
-.lc-nav-item.is-locked { gap: var(--space-1); color: var(--washi-quiet); }
-.lc-nav-item.is-locked.is-active { color: var(--washi-bright); }
+.lc-nav-item.is-locked { gap: var(--space-1); }
+.lc-nav.rail > .is-locked:not([aria-current='page']) { color: var(--text-muted); }
 
 @media (max-width: 1280px) {
   .lc-nav { justify-self: center; }
@@ -36,7 +29,8 @@
 }
 /* A phone held upright: the switch between the two ways to play, two equal halves of the width of the edges. */
 @media (max-width: 767px) and (orientation: portrait) {
-  .lc-nav.rail > button { flex: 1 1 0; font-size: var(--text-lead); }
+  .lc-nav.rail > button { flex: 1 1 0; font-size: var(--text-body); }
+  .lc-nav.rail > button:not([aria-current='page']) { font-weight: var(--weight-text); }
 }
 /* A phone low on its side: in the middle of the line. */
 @media (max-height: 520px) and (orientation: landscape) {
@@ -52,8 +46,8 @@
 }
 
 /* ============================================================================ the destinations at the foot */
-/* Only on a phone held upright (LobbyTabs.tsx). Four equal cells over the home bar. The open one is bright, the others
-   quiet; no plate and no dot. */
+/* Only on a phone held upright (LobbyTabs.tsx). Four equal cells over the home bar on a strip in one flat colour, a breath
+   darker than the sheet above it. The open one is bright and carries a small dot in the red of the club under its word. */
 .lc-tabs {
   position: absolute;
   left: 0;
@@ -64,42 +58,54 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   height: calc(var(--size-tabs) + env(safe-area-inset-bottom, 0px));
   padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--hairline-subtle);
+  background: var(--surface-foot);
   animation: lc-tabs-in var(--dur-slow) var(--ease-glide);
 }
 @keyframes lc-tabs-in {
   from { opacity: 0; }
 }
 .lc-tab {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
   min-width: 0;
-  padding: 0;
+  padding: 0 0 var(--space-4);
   background: none;
   border: 0;
   border-radius: var(--radius-key);
-  color: var(--washi-quiet);
+  color: var(--text-muted);
   font-size: var(--text-mini);
   font-weight: var(--weight-text);
   white-space: nowrap;
   cursor: pointer;
   transition: color var(--dur-slow) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-tab[aria-current='page'] { color: var(--washi-bright); font-weight: var(--weight-strong); }
-.lc-tab:active { color: var(--washi-bright); transform: scale(0.94); }
+.lc-tab::after {
+  content: '';
+  position: absolute;
+  bottom: var(--space-odd-5);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--accent-vermilion);
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity var(--dur-slow) var(--ease-glide), transform var(--dur-slow) var(--ease-glide);
+}
+.lc-tab[aria-current='page'] { color: var(--text-primary); font-weight: var(--weight-strong); }
+.lc-tab[aria-current='page']::after { opacity: 1; transform: none; }
+.lc-tab:active { color: var(--text-primary); transform: scale(0.94); }
 .lc-lobby .lc-tab:focus-visible { outline-offset: -2px; }
 @media (hover: hover) {
-  .lc-tab:hover { color: var(--washi-bright); }
+  .lc-tab:hover { color: var(--text-primary); }
 }
-/* On the two play views they lie on the foot of the docked sheet and have no surface of their own. Where no sheet lies
-   under them (a page that is read, the gate of a guest) they bring a strip in one flat colour, the one of the sheet at
-   its foot: the light of a tall sheet squeezed into a low strip looks like a cheap gradient. */
-.lc-dock-wrap[hidden] ~ .lc-tabs { background: var(--surface-foot); }
 /* The steps behind the start of Casual have their own way back and need the height. */
 .lc-lobby.is-casual .lc-dock-wrap:has(.lc-dock--casual[data-step]) ~ .lc-tabs { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .lc-tabs { animation: none; }
+  .lc-tab::after { transition: none; }
 }

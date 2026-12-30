@@ -47,8 +47,8 @@ const looks = (page, selectors) => page.evaluate((list) => Object.fromEntries(li
 
 /** The corners there are (--radius-* in design-tokens.css): everything visible has one of them or round ends. Glass that
     blurs is dear on an old phone, so only what floats over the room is made of it. */
-const CORNERS = [0, 3, 4, 5, 10, 14, 18, 24, 26, 28, 30, 34];
-const GLASS = '.lc-dock-wrap, .lc-nav, .lc-result-sheet';
+const CORNERS = [0, 3, 4, 5, 10, 12, 14, 18, 24, 26, 28, 30, 34];
+const GLASS = '.lc-result-sheet';
 const strays = (page, root) => page.evaluate(({ selector, corners, glass }) => [...document.querySelectorAll(`${selector} *`)].flatMap((el) => {
   const r = el.getBoundingClientRect();
   const cs = getComputedStyle(el);
@@ -85,8 +85,8 @@ async function lobby(w, h) {
   for (const s of ['.lc-top', '.lc-dock']) check(at, l[s] && !l[s].box, `${s} floats on the room, without ground or border`);
   const upright = w < 768 && h > w;
   const low = h <= 520 && w > h;
-  check(at, l['.lc-dock-wrap'].ground === !low, 'the menu is a pane of glass everywhere but on a phone low on its side');
-  if (upright) check(at, l['.lc-dock-wrap'].left <= 0 && l['.lc-dock-wrap'].right >= w && l['.lc-dock-wrap'].radius === 28, `the sheet is docked to three sides with corners of 28px above (${l['.lc-dock-wrap'].left}, ${l['.lc-dock-wrap'].radius})`);
+  check(at, l['.lc-dock-wrap'].ground === !low, 'the menu lies on a pane everywhere but on a phone low on its side');
+  if (upright) check(at, l['.lc-dock-wrap'].left <= 0 && l['.lc-dock-wrap'].right >= w && l['.lc-dock-wrap'].radius === 24, `the sheet is docked to three sides with corners of 24px above (${l['.lc-dock-wrap'].left}, ${l['.lc-dock-wrap'].radius})`);
   if (w > 900 && h > 520) check(at, l['.lc-top'].height === 64, `the head line is 64px high, not ${l['.lc-top'].height}`);
   if (!upright && !low) check(at, l['.lc-dock-wrap'].width <= 1180 && Math.abs(l['.lc-dock-wrap'].left - (w - l['.lc-dock-wrap'].right)) <= 1, `the pane stands in the middle, at most 1180px wide (${l['.lc-dock-wrap'].width})`);
   if (low) check(at, Math.abs(l['.lc-brand'].left - l['.lc-pane:not(.lc-today) .lc-pane-title'].left) <= 1, `head line and menu share the left edge (${l['.lc-brand'].left} and ${l['.lc-pane:not(.lc-today) .lc-pane-title'].left})`);
@@ -147,9 +147,9 @@ async function result(w, h) {
   for (const stray of await strays(page, '.lc-result')) check(at, false, stray);
   const glow = await page.evaluate(() => [...document.querySelectorAll('.lc-result *')].filter((el) => {
     const cs = getComputedStyle(el);
-    return (cs.boxShadow !== 'none' && !el.matches('.lc-result-sheet')) || cs.backgroundImage.includes('radial-gradient') || cs.filter.includes('blur');
+    return (cs.boxShadow !== 'none' && !el.matches('.lc-result-sheet, .lc-cta')) || cs.backgroundImage.includes('radial-gradient') || cs.filter.includes('blur');
   }).map((el) => el.className));
-  check(at, glow.length === 0, `no glow and no shadow (${glow})`);
+  check(at, glow.length === 0, `no glow, and a shadow only under the main button (${glow})`);
   check(at, l['.lc-result-rp-value'].size === '56px' && l['.lc-result-rp-unit'].size === '16px', 'a 56px figure with a 16px unit');
   check(at, l['.lc-result-rp'].color === 'rgb(76, 195, 138)', `a gain is green (${l['.lc-result-rp'].color})`);
   check(at, l['.lc-result-track'].height === 4, 'the line to the next rank is 4px high');

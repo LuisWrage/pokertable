@@ -32,7 +32,7 @@ export default function LobbyTabs({ view, onNavigate, playView }: Props) {
             onNavigate(tab.to);
           }}
         >
-          <LobbyIcon name={tab.icon} />
+          <LobbyIcon name={tab.icon} size={22} />
           <span>{tab.label}</span>
         </button>
       ))}

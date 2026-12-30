@@ -1,19 +1,24 @@
 /* Kyoto Indigo, "Klare Ebenen": the one list of colours, corners, shadows, type and motion. Every other stylesheet
-   reads from here. Brightness and hairlines part things, not shadows. What floats over the room or the table, or is
-   docked to the foot of a phone, is soft, dense glass (luis, 2026-12-30: "Liquid Glass", "aber zarter"; the lobby of the
-   phone is the pattern for the whole app: "übernimm diesen Optimierungsstil"). No gold, no brass. */
+   reads from here. Brightness and hairlines part things, not shadows. The lobby is solid, basalt and indigo, one step
+   brighter per layer (luis, 2026-12-30, "Kyoto Indigo"). What floats over the table or lies in front of a view is soft,
+   dense glass (luis, 2026-12-30: "Liquid Glass", "aber zarter"). No gold, no brass. */
 :root {
   /* Surfaces, dark to light */
-  --bg-stone: #121316;
   --surface-deep: #0D0F13;
-  --surface-sheet: #101318;
-  /* The strip of the bottom navigation: the tone in which the sheet of the start page ends, in one flat colour */
-  --surface-foot: #11141D;
   --surface-0: #161920;
   --surface-1: #1D212B;
   --surface-3: #2E3440;
+  /* The lobby, from the stone up: the basalt, the strip of destinations at the foot, the sheet of the menu, what a finger
+     can take hold of there (at rest and pressed), and the plate of the chosen way to play in its dark hollow */
+  --surface-canvas: #121519;
+  --surface-foot: #13161C;
+  --surface-sheet: #181C23;
+  --surface-elevated: #212733;
+  --surface-elevated-hover: #28303F;
+  --surface-active-indigo: #23344A;
+  --surface-track: rgba(18, 21, 25, 0.78);
   /* Solid: a hollow, and a key at rest, under the finger and switched off */
-  --well: var(--surface-sheet);
+  --well: #101318;
   --key: #414754;
   --key-press: #353A46;
   --key-off: #2A2E39;
@@ -33,6 +38,13 @@
   /* The one line of a list that is worn, chosen or the player's own */
   --glass-chosen: rgba(255, 255, 255, 0.085);
   --glass-blur: blur(16px) saturate(130%);
+  /* A rail (rail.css): its hollow and the plate of the choice, glass at the table, solid in the lobby (lobbyCraft.css) */
+  --rail-track: var(--glass-well);
+  --rail-plate: var(--glass-mark);
+  --shadow-rail: var(--shadow-glass-well);
+  --shadow-rail-plate: var(--shadow-glass-key);
+  --rail-word: var(--washi-soft);
+  --rail-word-chosen: var(--washi-bright);
   /* Light from above on a coloured or light button */
   --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0));
   /* The dark behind things: shadow of cards and chips, and the room that sinks away around the table. */
@@ -43,8 +55,11 @@
   --wash-1: rgba(255, 255, 255, 0.03);
   --wash-2: rgba(255, 255, 255, 0.05);
   --wash-3: rgba(255, 255, 255, 0.07);
-  --line: rgba(255, 255, 255, 0.07);
-  --line-strong: rgba(255, 255, 255, 0.12);
+  /* Hairlines are as warm as the words. */
+  --hairline-subtle: rgba(238, 230, 213, 0.07);
+  --hairline-medium: rgba(238, 230, 213, 0.13);
+  --line: var(--hairline-subtle);
+  --line-strong: var(--hairline-medium);
 
   /* Warm ink: washi and hinoki. On tray and rail: bright for the main text, soft for the second, quiet for what stands
      beside it, off for what is switched off. */
@@ -53,7 +68,7 @@
   --washi-soft: #CFC8BA;
   --washi-quiet: #B4AFA6;
   --washi-off: #858278;
-  --washi-ivory: #EDE6D8;
+  --washi-ivory: #EEE6D5;
   --washi-dim: #DAD2C5;
   --hinoki-pale: #E4D6BF;
   --wood-hinoki: #D2C2AC;
@@ -65,6 +80,12 @@
   --ivory-11: color-mix(in srgb, var(--washi-ivory) 11%, transparent);
   --ivory-07: color-mix(in srgb, var(--washi-ivory) 7%, transparent);
   --ivory-04: color-mix(in srgb, var(--washi-ivory) 4%, transparent);
+
+  /* Words of the lobby: what is read first, what stands beside it, and the third step for a small heading and a
+     destination that is not open. */
+  --text-primary: var(--washi-ivory);
+  --text-secondary: #A9B2BE;
+  --text-muted: #7A8593;
 
   /* Cool ink, bright to faint, for the table and for figures in long lists; words on a pane and side remarks take the
      washi inks. --ink-secondary is the state line of a stool. --ink-muted is the darkest one for text that must be read
@@ -80,6 +101,8 @@
   /* Signals */
   --accent-vermilion: #B83B2A;
   --accent-vermilion-hover: #C64433;
+  /* Somebody is around or plays right now, in the lobby */
+  --accent-sage: #5EA67D;
   --signal-loss: #E86A61;
   --signal-loss-soft: #F29F99;
   --signal-showdown: #F05242;
@@ -112,7 +135,7 @@
   /* The one light button of a view: here it goes on */
   --action-next: var(--washi-ivory);
   --action-next-press: #D5CCBB;
-  --action-next-ink: #15181E;
+  --action-next-ink: #151921;
   /* Switched off it is still the light button, only without its light: nobody takes it for the second one. */
   --action-next-off: color-mix(in srgb, var(--washi-ivory) 8%, transparent);
   /* Action buttons (desktop console, docked column, phone dock): matte faces, their edge is clear */
@@ -141,6 +164,8 @@
      Round ends mean a choice or a state (rails, switches, capsules, small deeds in a line). */
   --radius-cta: 18px;
   --radius-key: 14px;
+  /* The second button of the lobby, beside its light one with the corners of a key */
+  --radius-second: 12px;
   --radius-round: 999px;
   /* What carries them. One corner inside another is the outer one minus the distance between them, and the inner one is
      that of a key: large panes keep 20px around it (the tray of the lobby on wide screens, windows, side sheets), small
@@ -153,10 +178,13 @@
      corners. */
   --screen-corner: calc(env(safe-area-inset-bottom, 0px) * 1.6);
 
-  /* Heights: a rail, a line of a list, the light main button, an action button */
+  /* Heights: a rail, a second button, a line of a list, the light main button, the same in the dock of the phone table,
+     an action button */
   --size-rail: 40px;
+  --size-second: 46px;
   --size-row: 48px;
-  --size-main: 56px;
+  --size-main: 52px;
+  --size-dock: 56px;
   --size-action: 60px;
   /* The row of destinations at the foot of the phone, without the home bar below it */
   --size-tabs: 56px;
@@ -169,6 +197,14 @@
   --shadow-dock: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 -10px 30px rgba(0, 0, 0, 0.28);
   --shadow-glass-key: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   --shadow-glass-well: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+
+  /* The solid pieces of the lobby: the hairline around a capsule, a key and a hollow; the light on the upper edge of the
+     chosen plate; the main button, cut like a card; the sheet at the foot, and the same menu as a pane on a wide screen */
+  --shadow-hair: inset 0 0 0 1px var(--hairline-subtle);
+  --shadow-indigo: inset 0 1px 0 rgba(238, 230, 213, 0.12);
+  --shadow-cream: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 4px 14px rgba(0, 0, 0, 0.28);
+  --shadow-sheet: 0 -12px 32px rgba(0, 0, 0, 0.38);
+  --shadow-pane: var(--shadow-hair), 0 12px 32px rgba(0, 0, 0, 0.32);
 
   /* Shadows: small knobs, chips of text, things that float above the table, dialogs; and the halo of text on stone */
   --shadow-low: 0 2px 6px rgba(0, 0, 0, 0.5);
@@ -183,6 +219,8 @@
   --shadow-print-won: 0 0 0 1px rgba(255, 255, 255, 0.22), 0 4px 10px rgba(0, 0, 0, 0.45);
   /* The own row in a list */
   --text-shadow-soft: 0 1px 6px rgba(0, 0, 0, 0.7);
+  /* A number painted on the cloth */
+  --text-shadow-cloth: 0 1px 2px rgba(0, 0, 0, 0.35);
   --text-shadow-strong: 0 2px 12px rgba(0, 0, 0, 0.88), 0 0 2px rgba(0, 0, 0, 0.65);
 
   /* Type: DM Sans for words and numbers. Clocks and columns of numbers take figures of equal width (fonts.css).
@@ -196,6 +234,7 @@
   --text-micro: 10px;
   --text-mini: 11px;
   --text-small: 12px;
+  --text-aside: 12.5px;
   --text-note: 13px;
   --text-body: 14px;
   --text-lead: 15px;
@@ -226,9 +265,10 @@
 
   --weight-soft: 400;
   --weight-text: 500;
+  --weight-key: 550;
   --weight-strong: 600;
+  --weight-main: 650;
   --weight-title: 700;
-  --weight-amount: 800;
   --weight-paper: 430;
 
   --track-figure: -0.04em;
@@ -239,6 +279,9 @@
   --track-wide: 0.01em;
   --track-code: 0.02em;
   --track-spell: 0.04em;
+  /* The two small headings in capitals, on the sheet and on the cloth of the lobby */
+  --track-caps: 0.08em;
+  --track-caps-wide: 0.12em;
 
   /* Distances: gap, padding and margin of the interface. Shares of the stool (--s, cqw) stay beside their piece. */
   --space-1: 2px;
@@ -321,7 +364,8 @@
   /* Usable height: without the address bar of phone browsers (100vh would hide the lowest row behind it) */
   --app-h: 100vh;
 
-  /* One left and one right edge for everything on a phone held upright, in the lobby and at the table */
+  /* One left and one right edge for everything on a phone held upright at the table; the lobby has its own
+     (--lobby-edge, lobbyCraft.css) */
   --edge: 20px;
   /* Distance of the corner controls from the window edge */
   --hud-edge-x: 22px;
@@ -344,8 +388,11 @@
     --ink-dim: #D3D8E0;
     --ink-secondary: #C6CCD6;
     --ink-muted: #B8BFCA;
-    --line: rgba(255, 255, 255, 0.28);
-    --line-strong: rgba(255, 255, 255, 0.42);
+    --text-secondary: #C6CCD6;
+    --text-muted: #B8BFCA;
+    --surface-active-indigo: #3B5677;
+    --hairline-subtle: rgba(238, 230, 213, 0.28);
+    --hairline-medium: rgba(238, 230, 213, 0.42);
     --shadow-rim: inset 0 0 0 1px var(--line-strong);
     --shadow-glass-key: inset 0 0 0 1px var(--line-strong);
     --shadow-glass-well: inset 0 0 0 1px var(--line);
@@ -354,7 +401,7 @@
 /* Whoever asks for more contrast or less glass gets the same shapes in solid colour. */
 @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
   :root {
-    --surface-foot: var(--surface-1);
+    --surface-track: var(--surface-deep);
     --glass-tray: linear-gradient(var(--surface-1), var(--surface-1));
     --glass-window: linear-gradient(var(--surface-1), var(--surface-1));
     --glass: var(--surface-1);
