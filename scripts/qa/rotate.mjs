@@ -106,6 +106,25 @@ for (const [pw, ph] of [[393, 852], [402, 874]]) {
   }
 }
 
+// ---- the page stalls between the two halves of a double tap: the second one still meets a drawer nobody has seen ----
+{
+  const { room, page } = await heroTurnScene(browser, { w: 393, h: 852 });
+  const box = await page.locator('.m-btn--raise').boundingBox();
+  await page.evaluate(() => addEventListener('click', () => setTimeout(() => {
+    for (const end = performance.now() + 500; performance.now() < end;);
+  }), { capture: true, once: true }));
+  const tap = () => page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+  const first = tap();
+  await page.waitForTimeout(60);
+  await Promise.all([first, tap()]);
+  await page.waitForTimeout(500);
+  check(room.actions().length === 0, `double tap on Raise in a page that stalls sends nothing (${JSON.stringify(room.actions().map((a) => [a.action, a.amount]))})`);
+  await page.locator('.m-btn--raise').tap();
+  await page.waitForTimeout(300);
+  check(room.actions().length === 1, `the tap after it sends the raise (${room.actions().length})`);
+  await page.context().close();
+}
+
 // ---- double tap on "Raise" opens the drawer and sends nothing ----
 {
   const { room, page } = await heroTurnScene(browser, { w: 393, h: 852 });
