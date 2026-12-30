@@ -77,7 +77,7 @@ function FriendRow({ friend: f, state, navigate, onOpen }: { friend: KnownFriend
     <Row id={f.id} name={f.name} rp={f.rp} league={f.league} sub={sub} onOpen={onOpen}>
       {(ask, busy) =>
         f.fresh ? null : f.plays ? (
-          <button type="button" className="friend-btn is-tint" data-qa="row-watch" disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
+          <button type="button" className="friend-btn is-quiet" data-qa="row-watch" disabled={busy} onClick={() => ask(() => watchFriend(f.id, navigate))}>
             Zuschauen
           </button>
         ) : f.inParty ? (
@@ -88,7 +88,7 @@ function FriendRow({ friend: f, state, navigate, onOpen }: { friend: KnownFriend
               <button type="button" className="friend-btn is-quiet friend-duel" data-qa="row-duel" disabled={busy} title="Eins gegen eins an einem eigenen Tisch" onClick={() => ask(() => social.invite(f.id, { duel: true }))}>
                 Herausfordern
               </button>
-              <button type="button" className="friend-btn is-tint" data-qa="row-invite" disabled={busy} onClick={() => ask(() => social.invite(f.id))}>
+              <button type="button" className={`friend-btn ${f.presence === 'offline' ? 'is-quiet' : 'is-tint'}`} data-qa="row-invite" disabled={busy} onClick={() => ask(() => social.invite(f.id))}>
                 Einladen
               </button>
             </>

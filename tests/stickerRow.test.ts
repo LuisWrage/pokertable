@@ -7,7 +7,8 @@ const box: RowBox = { left: 10, top: 700, width: 360, height: 52 };
 
 describe('phone sticker row', () => {
   it('gives eight 44px targets on a 360px phone and never grows past the cap', () => {
-    expect(rowWidth(356, 8) / 8).toBeGreaterThanOrEqual(44);
+    expect(rowWidth(360, 8) / 8).toBeGreaterThanOrEqual(44);
+    expect(rowWidth(402, 8)).toBe(362);
     expect(rowWidth(800, 8)).toBe(8 * ROW_MAX_ITEM_PX);
   });
 

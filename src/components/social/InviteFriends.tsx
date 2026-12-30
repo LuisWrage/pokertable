@@ -38,7 +38,7 @@ function FriendLine({ friend: f, table }: { friend: Friend; table: string }) {
         <span className="friend-state">{asked ? 'Eingeladen' : 'Kommt mit'}</span>
       ) : (
         f.presence !== 'table' && !f.busy && (
-          <button type="button" className="friend-btn is-tint" data-qa="table-invite" disabled={busy} onClick={() => void run(() => social.invite(f.id, { table }))}>
+          <button type="button" className={`friend-btn ${f.presence === 'offline' ? 'is-quiet' : 'is-tint'}`} data-qa="table-invite" disabled={busy} onClick={() => void run(() => social.invite(f.id, { table }))}>
             Einladen
           </button>
         )
