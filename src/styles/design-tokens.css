@@ -148,11 +148,9 @@
   --radius-window: 30px;
   --radius-console: 26px;
   --radius-dock: 28px;
-  /* A phone with a home bar has round screen corners. What stands at its foot follows them: the lower
-     corners of a pane, the distance of the last row of buttons to the sides, and the light at the edge. All zero on a
-     screen with corners. */
+  /* A phone with a home bar has round screen corners: the light at the edge runs round them. Zero on a screen with
+     corners. */
   --screen-corner: calc(env(safe-area-inset-bottom, 0px) * 1.6);
-  --foot-side: min(16px, env(safe-area-inset-bottom, 0px) * 0.53);
 
   /* Heights: a rail, a line of a list, the light main button, an action button */
   --size-rail: 40px;

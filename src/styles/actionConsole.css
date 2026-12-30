@@ -264,16 +264,16 @@
   .kyoto-stage-bar-btn, .kyoto-stage-bar-step { transition: none; }
 }
 
-/* ---------- Bottom right: what is chosen in advance, two capsules of glass (as .m-pre, portraitDock.css) ---------- */
+/* ---------- Bottom right: what is chosen in advance, two keys of glass (as .m-pre, portraitDock.css) ---------- */
 .kyoto-pre { position: fixed; right: var(--hud-edge-x); bottom: var(--hud-edge-bottom); z-index: var(--layer-console); display: flex; gap: var(--space-4); }
 .kyoto-pre-toggle {
   display: inline-flex;
   align-items: center;
   gap: var(--space-4);
-  height: 32px;
+  height: 36px;
   padding: 0 var(--space-7);
   border: 0;
-  border-radius: var(--radius-round);
+  border-radius: var(--radius-key);
   background: var(--glass);
   box-shadow: var(--shadow-glass);
   -webkit-backdrop-filter: var(--glass-blur);

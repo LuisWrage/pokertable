@@ -211,6 +211,9 @@ html:has(.m-room) body {
 @media (max-width: 409px) {
   .m-hud .kyoto-turn-text.is-quiet { padding-inline: 0; font-size: var(--text-note); }
 }
+@media (max-width: 374px) {
+  .m-hud .kyoto-turn-text.is-quiet { font-size: var(--text-small); }
+}
 @media (max-width: 389px) {
   .m-hud-blinds.is-long { padding: 0 var(--space-2); font-size: var(--text-mini); }
 }

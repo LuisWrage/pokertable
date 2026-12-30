@@ -109,7 +109,7 @@
 /* ---------- The page of a shared hand ---------- */
 .m-room.is-replay { --m-dock-h: 152px; }
 .replay-corner { display: flex; }
-.replay-dock { display: flex; flex-direction: column; gap: var(--space-3); width: 100%; max-width: 520px; }
+.replay-dock { display: flex; flex-direction: column; gap: var(--space-4); width: 100%; max-width: 520px; }
 .replay-sentence { margin: 0; font-size: var(--text-lead); font-weight: var(--weight-strong); line-height: 1.35; color: var(--washi-bright); text-align: center; text-wrap: balance; }
 /* The streets are a rail (rail.css); the buttons reach its full height, which is their target. */
 .replay-marks { --size-rail: 44px; flex: none; }
@@ -156,10 +156,11 @@
 
 /* In the column beside the table: narrow and tall. Five streets do not fit one rail there. */
 .kyoto-col .replay-sentence { font-size: var(--text-body); }
-.kyoto-col .replay-marks { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1); height: auto; padding: 0; background: none; box-shadow: none; }
+.kyoto-col .replay-marks { display: grid; grid-template-columns: 56fr 16fr 28fr 44fr; height: auto; padding: 0; background: none; box-shadow: none; }
 .kyoto-col .replay-marks .rail-mark { display: none; }
-.kyoto-col .replay-marks > button { grid-column: span 2; min-height: 44px; margin: 0; }
-.kyoto-col .replay-marks > button:nth-of-type(n + 4) { grid-column: span 3; }
+/* Three above two, the longer word on the wider cell. */
+.kyoto-col .replay-marks > button { min-height: 44px; margin: 0; border-radius: var(--radius-key); }
+.kyoto-col .replay-marks > button:is(:nth-of-type(2), :nth-of-type(n + 4)) { grid-column: span 2; }
 .kyoto-col .replay-marks > .is-active { background: var(--glass-mark); }
 .kyoto-col .replay-picks { grid-template-columns: repeat(4, 1fr); }
 .kyoto-col .replay-row { flex-wrap: wrap; justify-content: space-between; }

@@ -275,7 +275,7 @@
   z-index: var(--layer-console);
   width: 232px;
   padding: var(--space-5) var(--space-6);
-  border-radius: var(--radius-window);
+  border-radius: var(--radius-console);
   background: var(--glass-window);
   box-shadow: var(--shadow-glass-tray);
   -webkit-backdrop-filter: var(--glass-blur);
