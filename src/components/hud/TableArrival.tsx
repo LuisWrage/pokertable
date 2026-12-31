@@ -46,7 +46,7 @@ class Way {
     }
     // The menus and what lay on the cloth go first; the floor gives way to the floor of the room below, on the same stone.
     fade(picture.querySelectorAll(':scope > :not(.lc-stage), .lc-stage .lc-table'), DUR.leave * 1000);
-    fade(picture.querySelectorAll('.lc-floor, .lc-shade, .lc-melt'), WAY_MS * 0.7);
+    fade(picture.querySelectorAll('.lc-floor, .lc-shade, .lc-melt, .lc-hush'), WAY_MS * 0.7);
     this.seek(flight, '', 0);
   }
 
@@ -110,7 +110,7 @@ class Way {
 
 /** The lobby is back: its table and its menus fade in over the floor. */
 function fadeInLobby(done: () => void): () => void {
-  const parts = [...document.querySelectorAll('.lc-lobby > :not(.lc-stage), .lc-stage :is(.lc-shade, .lc-plane, .lc-melt)')];
+  const parts = [...document.querySelectorAll('.lc-lobby > :not(.lc-stage), .lc-stage :is(.lc-shade, .lc-plane, .lc-melt, .lc-hush)')];
   const fades = parts.map((el) => el.animate([{ opacity: 0 }, {}], { duration: DUR.slow * 1000, easing: GLIDE, fill: 'backwards' }));
   void Promise.all(fades.map((a) => a.finished)).then(done, nothing);
   return () => fades.forEach((a) => a.cancel());
