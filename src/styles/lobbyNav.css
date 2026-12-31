@@ -56,8 +56,8 @@
   z-index: var(--layer-menu);
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  height: calc(var(--size-tabs) + env(safe-area-inset-bottom, 0px));
-  padding: 0 env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  height: var(--tabs-h);
+  padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   border-top: 1px solid var(--hairline-subtle);
   background: var(--surface-foot);
   animation: lc-tabs-in var(--dur-slow) var(--ease-glide);
@@ -73,7 +73,7 @@
   justify-content: center;
   gap: var(--space-2);
   min-width: 0;
-  padding: 0 0 var(--space-4);
+  padding: 0 0 var(--space-3);
   background: none;
   border: 0;
   border-radius: var(--radius-key);
@@ -84,10 +84,12 @@
   cursor: pointer;
   transition: color var(--dur-slow) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-tab::after {
+.lc-tab > span { position: relative; }
+.lc-tab > span::after {
   content: '';
   position: absolute;
-  bottom: var(--space-odd-5);
+  top: calc(100% + var(--space-odd-1));
+  left: calc(50% - 2px);
   width: 4px;
   height: 4px;
   border-radius: 50%;
@@ -97,7 +99,7 @@
   transition: opacity var(--dur-slow) var(--ease-glide), transform var(--dur-slow) var(--ease-glide);
 }
 .lc-tab[aria-current='page'] { color: var(--text-primary); font-weight: var(--weight-strong); }
-.lc-tab[aria-current='page']::after { opacity: 1; transform: none; }
+.lc-tab[aria-current='page'] > span::after { opacity: 1; transform: none; }
 .lc-tab:active { color: var(--text-primary); transform: scale(0.94); }
 .lc-lobby .lc-tab:focus-visible { outline-offset: -2px; }
 @media (hover: hover) {
@@ -107,5 +109,5 @@
 .lc-lobby.is-casual .lc-dock-wrap:has(.lc-dock--casual[data-step]) ~ .lc-tabs { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .lc-tabs { animation: none; }
-  .lc-tab::after { transition: none; }
+  .lc-tab > span::after { transition: none; }
 }

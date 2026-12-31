@@ -205,7 +205,7 @@
 /* A phone held upright: a page ends above the destinations (lobbyNav.css), and its last line can be scrolled clear of
    the fade. */
 @media (max-width: 767px) and (orientation: portrait) {
-  .lc-main { padding-bottom: calc(var(--size-tabs) + env(safe-area-inset-bottom, 0px)); }
+  .lc-main { padding-bottom: var(--tabs-h); }
   .lc-shop,
   .lc-account { padding-bottom: var(--space-12); }
 }
