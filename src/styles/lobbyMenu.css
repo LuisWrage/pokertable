@@ -238,7 +238,7 @@
     border: solid var(--hairline-subtle);
     border-width: 1px 1px 0;
     /* Under what lies on it: air, the destinations (lobbyNav.css) and the home bar. */
-    --sheet-foot: calc(var(--sheet-edge) + var(--size-tabs) + env(safe-area-inset-bottom, 0px));
+    --sheet-foot: calc(var(--sheet-edge) + var(--tabs-h));
     padding: var(--sheet-top) max(var(--sheet-edge), env(safe-area-inset-right, 0px)) var(--sheet-foot) max(var(--sheet-edge), env(safe-area-inset-left, 0px));
     border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
     background: var(--surface-sheet);

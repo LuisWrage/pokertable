@@ -119,7 +119,8 @@ async function lobby(w, h) {
     l = await looks(page, ['.lc-sheet', '.lc-sheet-head', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
     check(`${at} ${view}`, !l['.lc-sheet'].box, 'no sheet stands in front of the room');
     check(`${at} ${view}`, l['.lc-sheet-head'].width <= width, `its text is at most ${width}px wide`);
-    check(`${at} ${view}`, l['.lc-room'].filter === 'brightness(0.46)' && l['.lc-room'].transform === 'none', `the room behind only gets darker (${l['.lc-room'].filter}, ${l['.lc-room'].transform})`);
+    const wall = await page.evaluate(() => ['.lc-melt', '.lc-hush', '.lc-plane'].map((s) => Number(getComputedStyle(document.querySelector(s)).opacity)).join(' '));
+    check(`${at} ${view}`, l['.lc-room'].transform === 'none' && wall === '0 1 0', `the wall behind stands still, lit above and calm below, without the table (${l['.lc-room'].transform}, ${wall})`);
     if (view === 'rangliste') {
       check(at, l['.lc-row:not(.is-you)'].radius === 0 && l['.lc-row:not(.is-you)'].shadow === 'none', 'a place in the ranking is a line, not a card');
       check(at, l['.lc-row.is-you'].ground && l['.lc-row.is-you'].shadow === 'none', 'the own place lies on a plate');

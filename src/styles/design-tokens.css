@@ -188,8 +188,10 @@
   --size-main: 52px;
   --size-dock: 56px;
   --size-action: 60px;
-  /* The row of destinations at the foot of the phone, without the home bar below it */
+  /* The row of destinations at the foot of the phone. The strip reaches down to the edge of the screen: it grows by what
+     the phone keeps free for its home bar, and its icons and words stand in the middle of all of it. */
   --size-tabs: 56px;
+  --tabs-h: calc(var(--size-tabs) + env(safe-area-inset-bottom, 0px));
 
   /* The edge of glass: a light from above and a line one can hardly see. Then the same on a tray or window, on a capsule
      over the room and on a sheet that is docked to the foot. A key and a hollow have an edge instead of a shadow. */

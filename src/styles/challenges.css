@@ -54,7 +54,7 @@
 .lc-goal-rp .lc-qty-unit { font-size: var(--text-mini); color: var(--washi-quiet); }
 .lc-goal-rp.is-got .lc-num { color: var(--washi-quiet); }
 .lc-goal-count { font-size: var(--text-small); color: var(--ink-mid); }
-.lc-goal-of { color: var(--ink-muted); }
+.lc-goal-of { color: var(--text-secondary); }
 .lc-goal-done { font-size: var(--text-small); color: var(--washi-quiet); }
 
 /* The cards of the hand, laid over each other as they lie on the table. */

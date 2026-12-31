@@ -48,7 +48,7 @@ const measure = async (page) => { await atRest(page); return page.evaluate(() =>
   const oval = ((r) => ({ top: r.top + (r.height * 268) / 924, bottom: r.top + (r.height * 655) / 924 }))(document.querySelector('.lc-table').getBoundingClientRect());
   const onCloth = [...document.querySelectorAll('.lc-felt :is(.lc-felt-word, .lc-felt-blinds, .lc-card-face, .kyoto-chip-disc)')].filter(seen).map((e) => e.getBoundingClientRect());
   const cloth = { above: Math.min(...onCloth.map((r) => r.top)) - oval.top, below: oval.bottom - Math.max(...onCloth.map((r) => r.bottom)), wide: document.querySelector('.lc-table').offsetWidth };
-  return { lines, small, cloth, wide: document.documentElement.scrollWidth, sheet: box('.lc-dock-wrap'), brand: box('.lc-brand-mark') ?? box('.lc-bankroll'), profile: box('.lc-profile'), nav: box('.lc-nav'), mark: box('.lc-nav .rail-mark'), today: box('.lc-today'), cta: box('.lc-dock-wrap .lc-cta'), pair: box('.lc-paths-pair'), ghosts: [...document.querySelectorAll('.lc-paths-pair .lc-ghost')].filter(seen).map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })), tall: box('.lc-tiers.rail'), tallMark: box('.lc-tiers.rail > .rail-mark'), tabs: box('.lc-tabs'), strip: (({ backgroundImage, boxShadow, backdropFilter }) => [backgroundImage, boxShadow, backdropFilter ?? 'none'].filter((v) => v !== 'none'))(getComputedStyle(document.querySelector('.lc-tabs') ?? document.body)), word: box('.lc-tab > span'), h2: [...document.querySelectorAll('.lc-paths h2')].filter((e) => e.getBoundingClientRect().height > 2).map((e) => e.textContent) };
+  return { lines, small, cloth, wide: document.documentElement.scrollWidth, sheet: box('.lc-dock-wrap'), brand: box('.lc-brand-mark') ?? box('.lc-bankroll'), profile: box('.lc-profile'), nav: box('.lc-nav'), mark: box('.lc-nav .rail-mark'), today: box('.lc-today'), cta: box('.lc-dock-wrap .lc-cta'), pair: box('.lc-paths-pair'), ghosts: [...document.querySelectorAll('.lc-paths-pair .lc-ghost')].filter(seen).map((e) => ({ width: e.offsetWidth, height: e.offsetHeight })), tall: box('.lc-tiers.rail'), tallMark: box('.lc-tiers.rail > .rail-mark'), tabs: box('.lc-tabs'), strip: (({ backgroundImage, boxShadow, backdropFilter }) => [backgroundImage, boxShadow, backdropFilter ?? 'none'].filter((v) => v !== 'none'))(getComputedStyle(document.querySelector('.lc-tabs') ?? document.body)), tabIcon: box('.lc-tab[aria-current] > svg'), tabPoint: ((e) => e && e.getBoundingClientRect().top + ['top', 'height'].reduce((sum, k) => sum + parseFloat(getComputedStyle(e, '::after')[k]), 0))(document.querySelector('.lc-tab[aria-current] > span')), h2: [...document.querySelectorAll('.lc-paths h2')].filter((e) => e.getBoundingClientRect().height > 2).map((e) => e.textContent) };
 }); };
 
 const browser = await launch();
@@ -77,7 +77,9 @@ async function run(w, h, { who, account, name, state, challenges }) {
     if (m.tabs) {
       check(at, m.tabs.left === 0 && m.tabs.right === w && Math.abs(m.tabs.bottom - h) <= 0.5, `${view}: the destinations are flush with the screen`);
       check(at, !m.strip.length, `${view}: the strip of the destinations is one flat colour (${m.strip.join(' ')})`);
-      check(at, h - m.word.bottom >= home + 4, `${view}: the words keep clear of the home bar (${(h - m.word.bottom).toFixed(1)} of ${home})`);
+      // The line of the home bar ends 13px above the edge of the screen.
+      check(at, h - m.tabPoint >= (home ? 13 + 4 : 4), `${view}: the point keeps clear of the home bar (${(h - m.tabPoint).toFixed(1)}px above the edge)`);
+      check(at, m.tabs.height === 56 + home && Math.abs(m.tabIcon.top - m.tabs.top - (h - m.tabPoint)) <= 1, `${view}: picture, word and point stand in the middle of the strip (${(m.tabIcon.top - m.tabs.top).toFixed(1)}px above, ${(h - m.tabPoint).toFixed(1)}px below, strip ${m.tabs.height}px)`);
     }
   };
   const sheet = (m, view) => {
