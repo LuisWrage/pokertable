@@ -77,13 +77,15 @@ async function play([w, h], seats, k) {
   }
   if (room.state().street !== 'showdown') throw new Error(`${id}: the hand stands at ${room.state().street}, seat ${room.state().activeSeatIndex} to act, ${room.wsCount} connections`);
   await page.waitForSelector('[data-qa="winner"]', { timeout: 20000 });
+  // The hand is played faster than people do: on a busy machine the last board cards still land while the winner is marked.
+  // Judged is the picture once all five cards lie there, and that it stays.
+  const due = Date.now() + 10_000;
+  for (let seen = null; Date.now() < due && !(seen?.lifted === FIVE && seen.name); seen = await page.evaluate(LOOK)) await settle(page, 450);
   const said = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 5; i++) {
     await settle(page, 450);
     const seen = await page.evaluate(LOOK);
-    if (i === 1) await shot(page, `${tag}/${id}`);
-    // The name comes with the frame and stays; the first look may still catch it on its way.
-    if (i === 0) continue;
+    if (i === 0) await shot(page, `${tag}/${id}`);
     if (seen.name !== win.name && !(mode === 'all' && seen.name === win.short)) said.push(`the name of the hand reads "${seen.name}"`);
     if (seen.red !== FIVE || seen.lifted !== FIVE) said.push(`${seen.red} cards framed in red, ${seen.lifted} lifted`);
     said.push(...seen.hits.map((hit) => `the name lies on ${hit}`));

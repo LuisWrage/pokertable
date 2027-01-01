@@ -67,7 +67,7 @@ describe('design tokens', () => {
   /** Letters pulled together so that a long number still fits its small place. */
   const SQUEEZED = /\.quick-size|\.is-(wide|mid|long|xlong)\b/;
   /** Not a distance but a sum with one: half a line's width, or what a tap area took from the row around it. */
-  const SUMS = new Set(['.lc-cards img + img', '.lc-scale-tick', '.lc-board-line .lc-text-btn', '.lc-main', '.pw-figures > div', '.invite-window .pw-close']);
+  const SUMS = new Set(['.lc-cards img + img', '.lc-scale-tick', '.lc-main', '.pw-figures > div', '.invite-window .pw-close']);
 
   /** Every declaration with the selector it stands under; inside keyframes that is "@keyframes". */
   function* declarations(css: string) {

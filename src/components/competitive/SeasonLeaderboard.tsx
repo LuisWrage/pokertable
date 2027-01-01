@@ -46,9 +46,8 @@ interface Props {
 }
 
 /**
- * Season board set like a printed ranking table, floating without any sheet or card over the dimmed room: a large
- * season title, the player's own standing with its progress line, then plain rows divided by hairlines. The own row
- * lies on a plate.
+ * Season board set like a printed ranking table: a large season title and the player's own standing in front of the
+ * stone, then plain rows divided by hairlines on the ground of the page. The own row lies on a plate.
  */
 export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumbers = false }: Props) {
   const step = useFieldStep();
@@ -72,7 +71,8 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
     const box = list.current;
     if (!row || !box) return 0;
     // Whole rows only: the list never opens on half a player.
-    const above = Math.round((row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2) / row.offsetHeight);
+    const top = row.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
+    const above = Math.round((top - (box.clientHeight - row.offsetHeight) / 2) / row.offsetHeight);
     return Math.max(0, above * row.offsetHeight);
   }, []);
   // The first row in view, while the rows are still arriving.
@@ -106,7 +106,7 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
               )}
             </p>
             {own && (
-              <button type="button" className="lc-text-btn" data-qa="board-jump" onClick={jump}>
+              <button type="button" className="lc-ghost is-small" data-qa="board-jump" onClick={jump}>
                 {atTop ? 'Zu meinem Platz' : 'Zur Spitze'}
               </button>
             )}
@@ -116,7 +116,7 @@ export default function SeasonLeaderboard({ profile, name, onOpenPlayer, ownNumb
       </header>
 
       {/* Column heads stand outside the scroll area, so the rows can pass under a soft fade instead of a solid bar. */}
-      <div className="lc-rows" role="table" aria-label="Saison-Rangliste">
+      <div className="lc-read lc-rows" role="table" aria-label="Saison-Rangliste">
         <div className="lc-row lc-row--head" role="row">
           <span role="columnheader">#</span>
           <span role="columnheader">Spieler</span>

@@ -1,14 +1,12 @@
 /* Konto: the name, signing in, notifications, deleting. */
 
-/* ============================================================================ Konto (account) reading view */
-/* Words and lines stand free in front of the dimmed room, on the one edge of the page. */
-/* The left edge of the other pages, lines as long as one can read. */
-/* A little wider than its words on both sides, so no focus ring is cut. */
-.lc-account { width: calc(min(var(--read-w, 820px), 100%) + 12px); padding-inline: var(--space-3); }
-.lc-account > * { flex: none; max-width: 620px; }
+/* Lines on the ground of the page (lobbyReading.css). The list is a little wider than its words on both sides, so no
+   focus ring is cut. */
+.lc-account .lc-sheet-heading { max-width: 620px; }
+.lc-account .lc-read-list { margin-inline: calc(-1 * var(--space-3)); padding: var(--space-4) var(--space-3) var(--space-10); }
 .lc-account .lc-sheet-title { text-wrap: balance; }
 .lc-account .lc-sheet-sub { text-wrap: pretty; }
-.lc-account-line { margin: 0 0 var(--space-9); font-size: var(--text-body); line-height: 1.45; color: var(--washi-ivory); }
+.lc-account-line { margin: 0 0 var(--space-9); font-size: var(--text-body); line-height: 1.45; color: var(--text-primary); }
 .lc-account-actions { display: flex; flex-wrap: wrap; gap: var(--space-6); padding: var(--space-2) 0 var(--space-10); }
 /* Provider buttons wear the provider's own colours (Google white with the four-colour G, Discord blurple), not the washi
    CTA: players recognise them at a glance. Same size for both, so neither login stands out. */
@@ -46,7 +44,7 @@
 .lc-signin.is-discord:active { background: #3C45A5; }
 .lc-signin:active { transform: scale(0.975); }
 .lc-signin-mark { flex: none; width: 20px; height: 20px; }
-.lc-account-fine { margin: 0; text-wrap: pretty; font-size: var(--text-small); line-height: 1.45; color: var(--washi-quiet); }
+.lc-account-fine { margin: 0; text-wrap: pretty; font-size: var(--text-small); line-height: 1.45; color: var(--text-secondary); }
 /* A quiet deed on a line of its own, 44px to hit; its words stand at the edge of the text. */
 .lc-account-privacy {
   display: flex;
@@ -56,16 +54,16 @@
   margin-left: calc(-1 * var(--space-6));
   padding: 0 var(--space-6);
   border-radius: var(--radius-round);
-  color: var(--washi-bright);
+  color: var(--text-primary);
   font-size: var(--text-note);
   font-weight: var(--weight-strong);
   text-decoration: none;
   transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
 @media (hover: hover) {
-  .lc-account-privacy:hover { background: var(--glass-key-off); }
+  .lc-account-privacy:hover { background: var(--surface-elevated); }
 }
-.lc-account-privacy:active { background: var(--glass-key-press); transform: scale(0.97); }
+.lc-account-privacy:active { background: var(--surface-elevated-hover); transform: scale(0.97); }
 .lc-account-privacy:focus-visible { outline-offset: -2px; }
 
 /* The lines of one topic, parted by hairlines. */
@@ -78,15 +76,11 @@
   gap: var(--space-4) var(--space-8);
   min-height: 60px;
   padding: var(--space-4) 0;
-  color: var(--washi-bright);
+  color: var(--text-primary);
   font-size: var(--text-body);
 }
-.lc-account-row + .lc-account-row { border-top: 1px solid var(--line); }
-/* The deed of a line is a capsule, what answers a finger reaches over its edge. */
-/* Small deeds in a row look the same on every page that is read. */
-.lc-account-row .lc-ghost { position: relative; min-width: 112px; height: 36px; padding: 0 var(--space-7); border-radius: var(--radius-round); background: var(--glass-key); box-shadow: var(--shadow-glass-key); font-size: var(--text-note); font-weight: var(--weight-strong); }
-.lc-account-row .lc-ghost:active:not(:disabled) { background: var(--glass-key-press); }
-.lc-account-row .lc-ghost::after { content: ''; position: absolute; inset: calc(-1 * var(--space-2)) 0; }
+.lc-account-row + .lc-account-row { border-top: 1px solid var(--hairline-subtle); }
+.lc-account-row .lc-ghost { min-width: 112px; }
 .lc-account-confirm { display: inline-flex; gap: var(--space-4); margin-left: auto; }
 .lc-ghost.is-danger { background-color: var(--accent-vermilion); background-image: var(--glass-sheen); color: var(--white); }
 @media (hover: hover) {
@@ -100,12 +94,12 @@
 /* The player's name, the first line of the page in every state. Its field takes the room beside the words, and a line of
    its own where there is none. */
 .lc-account-name { cursor: text; }
-.lc-account-name .lc-set-input { flex: 1 1 160px; max-width: 280px; background-color: var(--glass-chosen); }
-.lc-account > .lc-account-you + * { margin-top: var(--space-9); }
+.lc-account-name .lc-set-input { flex: 1 1 160px; max-width: 280px; }
+.lc-account-you + * { margin-top: var(--space-9); }
 
 /* Notifications of this device: one line per kind. */
 .lc-account-push { padding: var(--space-4) 0 var(--space-9); }
-.lc-account-push h3 { margin: 0 0 var(--space-2); font-size: var(--text-field); font-weight: var(--weight-title); color: var(--washi-bright); }
-.lc-account-push p { margin: 0 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--washi-soft); text-wrap: pretty; }
+.lc-account-push h3 { margin-bottom: var(--space-3); }
+.lc-account-push p { margin: 0 0 var(--space-5); font-size: var(--text-note); line-height: 1.45; color: var(--text-secondary); text-wrap: pretty; }
 .lc-account-switches .kyoto-switch-row { min-height: 60px; }
-.lc-account-switches .kyoto-switch-row + .kyoto-switch-row { border-top: 1px solid var(--line); }
+.lc-account-switches .kyoto-switch-row + .kyoto-switch-row { border-top: 1px solid var(--hairline-subtle); }

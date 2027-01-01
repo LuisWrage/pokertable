@@ -23,9 +23,13 @@ export default function AccountGate({ title, text, qa, line, children }: Props) 
           <p className="lc-sheet-sub">{text}</p>
         </div>
       </header>
-      {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
-      {children}
-      <SignIn providers={providers} />
+      <div className="lc-read">
+        <div className="lc-read-list">
+          {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
+          {children}
+          <SignIn providers={providers} />
+        </div>
+      </div>
     </section>
   );
 }

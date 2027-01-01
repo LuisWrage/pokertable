@@ -140,7 +140,6 @@ export default function LobbyStageCanvas({ scene, dockHeight, topHeight, paralla
         <div className="lc-floor" />
         <div className="lc-shade" />
         <div className="lc-melt" />
-        <div className="lc-hush" />
         <div className="lc-plane" ref={planeRef}>
           <div className="lc-table" ref={tableRef}>
             <span className="lc-light" />

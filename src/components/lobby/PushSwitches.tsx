@@ -18,7 +18,7 @@ export default function PushSwitches() {
   if (way !== 'open' && !hint) return null;
   return (
     <section className="lc-account-push" data-qa="push-switches">
-      <h3>Benachrichtigungen</h3>
+      <h3 className="lc-label">Benachrichtigungen</h3>
       <p>{hint ?? 'Kommen auch, wenn Poker Club zu ist. Gilt nur für dieses Gerät.'}</p>
       {way === 'open' && (
         <div className="lc-account-switches">

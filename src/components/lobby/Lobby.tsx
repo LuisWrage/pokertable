@@ -45,7 +45,7 @@ const SocialNotices = lazy<ComponentType<SocialNoticesProps>>(() => import('../s
 
 const viewName = (view: LobbyView) => LOBBY_VIEWS.find((v) => v.id === view)?.label ?? (view === 'freunde' ? 'Freunde' : 'Konto');
 
-/** A reading view whose file is still on its way: its name stands where it will stand. */
+/** A reading view whose file is still on its way: its name and its ground stand where they will stand. */
 function ViewOnItsWay({ view }: { view: LobbyView }) {
   return (
     <section className="lc-sheet" aria-label={viewName(view)} aria-busy="true">
@@ -55,6 +55,7 @@ function ViewOnItsWay({ view }: { view: LobbyView }) {
           <p className="lc-sheet-sub" role="status">Wird geladen</p>
         </div>
       </header>
+      <div className="lc-read" />
     </section>
   );
 }
@@ -69,10 +70,12 @@ function ViewFailed({ view }: { view: LobbyView }) {
           <p className="lc-sheet-sub" role="alert">Das hat nicht geladen.</p>
         </div>
       </header>
-      <div>
-        <button type="button" className="lc-ghost" onClick={() => window.location.reload()}>
-          Neu laden
-        </button>
+      <div className="lc-read">
+        <div className="lc-read-list">
+          <button type="button" className="lc-ghost" onClick={() => window.location.reload()}>
+            Neu laden
+          </button>
+        </div>
       </div>
     </section>
   );
@@ -201,6 +204,8 @@ export default function Lobby({ navigate }: Props) {
   const topRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
   const [topHeight, setTopHeight] = useState(60);
+  /** What the room behind everything reckons with: the top line and the dock as they were at the last table view. */
+  const [roomTop, setRoomTop] = useState(0);
   const [dockHeight, setDockHeight] = useState(0);
   const [viewH, setViewH] = useState(() => (typeof window === 'undefined' ? 800 : window.innerHeight));
   useLayoutEffect(() => {
@@ -209,10 +214,13 @@ export default function Lobby({ navigate }: Props) {
     if (!top || !dock || typeof ResizeObserver === 'undefined') return;
     const measure = () => {
       setViewH(window.innerHeight);
-      setTopHeight(top.getBoundingClientRect().height);
-      // A hidden dock measures 0: keep the last height, so the room behind Rangliste / Atelier stays where it was.
+      const head = top.getBoundingClientRect().height;
+      setTopHeight(head);
+      // A hidden dock measures 0, and on the upright phone the switch leaves the top line with it: both keep their last
+      // height, so the room behind Rangliste / Atelier stays as it was.
       const h = dock.getBoundingClientRect().height;
       if (h > 0) setDockHeight(h);
+      setRoomTop((was) => (h > 0 || !was ? head : was));
     };
     measure();
     const ro = new ResizeObserver(measure);
@@ -237,7 +245,7 @@ export default function Lobby({ navigate }: Props) {
       data-view={view}
       onPointerDown={() => soundEngine.unlock()}
     >
-      <LobbyStageCanvas scene={stageScene} dockHeight={dockHeight} topHeight={topHeight} parallax={!mobile.isMobile} cramped={cramped} />
+      <LobbyStageCanvas scene={stageScene} dockHeight={dockHeight} topHeight={roomTop} parallax={!mobile.isMobile} cramped={cramped} />
 
       <div className="lc-top-wrap" ref={topRef}>
         <LobbyTopBar
