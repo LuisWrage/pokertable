@@ -78,7 +78,9 @@ for (const [w, h] of sizes) {
     await page.waitForTimeout(350);
     await page.screenshot({ path: `${OUT}/tryon-${id}-yuki.png` });
     const yk = { srcs: await stageSrcs(), btn: await page.locator('[data-qa="tryon-wear"]').textContent(), off: await page.locator('[data-qa="tryon-wear"]').isDisabled() };
-    check(yk.srcs.includes('/assets/cards/deck-yuki.svg') && yk.off, `${id} locked Yuki can be looked at, not worn ${JSON.stringify(yk)}`);
+    // Its season runs from January to March 2027: only then it can be worn.
+    const winter = Date.now() >= Date.UTC(2027, 0, 1) && Date.now() < Date.UTC(2027, 3, 1);
+    check(yk.srcs.includes('/assets/cards/deck-yuki.svg') && yk.off === !winter, `${id} Yuki can always be looked at, worn only in its season ${JSON.stringify(yk)}`);
     await page.keyboard.press('Escape');
     await page.locator('[data-qa="tryon"]').waitFor({ state: 'detached', timeout: 3000 });
     const lo3 = JSON.parse(await page.evaluate(() => localStorage.getItem('pokerclub:loadout')));
