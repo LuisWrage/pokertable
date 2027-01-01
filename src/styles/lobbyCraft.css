@@ -44,7 +44,9 @@
   position: fixed;
   inset: 0;
   width: 100vw;
-  overflow: hidden;
+  /* The sheets reach a pixel past the screen with the lines at their sides: clip, unlike hidden, lets nothing push the
+     lobby there. */
+  overflow: clip;
   background: var(--lc-ink);
   -webkit-tap-highlight-color: transparent;
   height: var(--app-h);
