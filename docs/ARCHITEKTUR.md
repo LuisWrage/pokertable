@@ -307,6 +307,7 @@ in `src/config/motion.ts`, was man fühlt, in `src/utils/feel.ts`; ein durchsich
 Tisch über wem liegt, steht in einer Liste in `table.css`. Was nur zu einem gezeichneten Stück gehört (Licht auf einer Karte, der Flug einer
 Tomate), steht bei diesem Stück. `src/styles/index.css` legt die Reihenfolge der Dateien fest. Die Lobby kennt drei Bereiche: Handy hochkant, Handy quer
 (niedriger als 520px) und breit, das ist alles andere. Hochkant stehen Spielen, Challenges, Rangliste und Atelier
-am Fuß des Bildschirms (`LobbyTabs`), sonst alle fünf Ansichten oben in einer Kapsel (`LobbyNav`). Der Tisch wählt seine Anordnung in `utils/tableLayoutMode.ts`. Wie es aussehen soll, steht nach Themen sortiert in
+am Fuß des Bildschirms (`LobbyTabs`), sonst alle fünf Ansichten oben in einer Kapsel (`LobbyNav`). Die Seiten zum Lesen haben ihren Kopf frei
+vor dem Stein und alles darunter auf derselben Fläche wie das Menü (`.lc-read` in `lobbyReading.css`, das Atelier in `atelier.css`). Der Tisch wählt seine Anordnung in `utils/tableLayoutMode.ts`. Wie es aussehen soll, steht nach Themen sortiert in
 `.claude/rules/kyoto-visual-lock.md`. Wo Karten, Chips und Hocker liegen, rechnen Skripte aus (`scripts/compute-zone-anchors.ts`,
 `scripts/build-portrait-table.py`); diese Zahlen und Bilder werden nie von Hand geändert.
