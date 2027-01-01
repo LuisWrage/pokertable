@@ -64,6 +64,12 @@ const strays = (page, root) => page.evaluate(({ selector, corners, glass }) => [
   ];
 }), { selector: root, corners: CORNERS, glass: GLASS });
 
+/** The stone behind everything with all that darkens or lights it, and how much of the table is seen. */
+const WALL = () => ({
+  wall: [...document.querySelectorAll('.lc-room > :not(.lc-plane)')].map((el) => { const cs = getComputedStyle(el); return `${el.className} ${cs.opacity} ${cs.backgroundColor} ${cs.backgroundImage}`; }).join(' | '),
+  table: getComputedStyle(document.querySelector('.lc-plane')).opacity,
+});
+
 async function lobby(w, h) {
   const at = `lobby ${w}x${h}`;
   const page = await openLobby(w, h);
@@ -115,6 +121,7 @@ async function lobby(w, h) {
   }));
   check(at, dim.every((o) => o >= 0.72), `locked stakes stay readable (opacity ${dim})`);
 
+  const { wall } = await page.evaluate(WALL);
   for (const [view, width] of [['rangliste', 960], ['shop', 960]]) {
     await open(view);
     const sheet = (await looks(page, ['.lc-dock-wrap']))['.lc-dock-wrap'];
@@ -124,8 +131,9 @@ async function lobby(w, h) {
     check(`${at} ${view}`, ['ground', 'background', 'radius', 'shadow'].every((k) => ground[k] === sheet[k]), `the page lies on the ground of the menu (${ground.background}, ${ground.radius}px and ${sheet.background}, ${sheet.radius}px)`);
     if (upright) check(`${at} ${view}`, ground.left <= 0 && ground.right >= w, `the ground is docked to the sides (${ground.left}, ${ground.right})`);
     check(`${at} ${view}`, l['.lc-sheet-head'].width <= width, `its text is at most ${width}px wide`);
-    const wall = await page.evaluate(() => ['.lc-melt', '.lc-hush', '.lc-plane'].map((s) => Number(getComputedStyle(document.querySelector(s)).opacity)).join(' '));
-    check(`${at} ${view}`, l['.lc-room'].transform === 'none' && wall === '0 1 0', `the wall behind stands still, lit above and calm below, without the table (${l['.lc-room'].transform}, ${wall})`);
+    const behind = await page.evaluate(WALL);
+    check(`${at} ${view}`, l['.lc-room'].transform === 'none' && behind.wall === wall, `the wall is the one behind the table, no brighter (${behind.wall} and ${wall})`);
+    check(`${at} ${view}`, behind.table === '0', `the table with its light steps out (${behind.table})`);
     if (view === 'rangliste') {
       check(at, l['.lc-row:not(.is-you)'].radius === 0 && l['.lc-row:not(.is-you)'].shadow === 'none', 'a place in the ranking is a line, not a card');
       check(at, l['.lc-row.is-you'].background === plate, `the own place lies on the plate of indigo (${l['.lc-row.is-you'].background})`);
