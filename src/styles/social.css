@@ -261,12 +261,11 @@
 .presence.is-online { background: var(--signal-win); }
 .presence.is-table { background: var(--rank-gold); }
 
-/* As tall as its room in every state, so nothing jumps when a party begins. */
-.friends { width: min(var(--read-w, 980px), 100%); height: 100%; }
+.friends { width: min(var(--read-w, 980px), 100%); }
 .friends .lc-sheet-heading { flex-grow: 1; }
 /* The capsule stands in the line of the count without making it taller. */
 .friends .lc-board-line .friend-btn { flex: none; margin-block: calc(-1 * var(--space-4)); }
-.friends-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
+.friends-body { display: grid; grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .friends-body:not(:has(.party)) { grid-template-columns: minmax(0, 1fr); }
 /* The lines reach past the edge of the page as in the Rangliste, their words stand on it. */
 .friends-body, .friends-list { margin-inline: calc(-1 * var(--row-out)); }
@@ -278,12 +277,9 @@
   overscroll-behavior: contain;
   scrollbar-width: none;
   padding: 0 clamp(var(--space-9), 3vw, var(--space-12)) var(--space-12) 0;
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
 }
 .friends-list::-webkit-scrollbar { display: none; }
 .friends-group { margin: 0; padding: 0; list-style: none; }
-.friends-group:first-child { background: linear-gradient(var(--ivory-16), var(--ivory-16)) top / calc(100% - 2 * var(--row-out)) 1px no-repeat; }
 .friend-row {
   position: relative;
   display: grid;
@@ -305,7 +301,7 @@
 .friend-do { position: relative; z-index: 1; display: flex; justify-content: flex-end; align-items: center; gap: var(--space-4); pointer-events: none; }
 .friend-do > button { pointer-events: auto; }
 .friend-state { font-size: var(--text-note); color: var(--washi-quiet); white-space: nowrap; }
-.friends-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-9); margin-inline: var(--row-out); padding-top: var(--space-10); border-top: 1px solid var(--ivory-16); }
+.friends-empty { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-9); margin-inline: var(--row-out); padding-top: var(--space-7); }
 .friends-empty p { max-width: 46ch; margin: 0; font-size: var(--text-body); line-height: 1.5; color: var(--washi-soft); text-wrap: pretty; }
 
 /* Lines on their way have the shape of the real ones: two bars for the words, one for what can be done. */
@@ -327,7 +323,7 @@
 }
 
 /* ---------- Party ---------- */
-.party { align-self: start; display: flex; flex-direction: column; gap: var(--space-7); min-width: 0; padding-left: clamp(var(--space-9), 3vw, var(--space-12)); }
+.party { align-self: start; display: flex; flex-direction: column; gap: var(--space-7); min-width: 0; padding-top: var(--space-5); padding-left: clamp(var(--space-9), 3vw, var(--space-12)); }
 .party-seats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-2); margin: var(--space-2) 0 0; padding: 0; list-style: none; }
 .party-seat { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); min-width: 0; text-align: center; }
 /* The stools of the table: a name stands inside, as it does there. */
@@ -368,17 +364,17 @@
   .friends-body, .friends-body:not(:has(.party)) {
     display: flex;
     flex-direction: column;
-    gap: var(--space-10);
-    overflow-y: auto;
-    scrollbar-width: none;
-    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
-    mask-image: linear-gradient(180deg, #000 calc(100% - 40px), transparent 100%);
+    gap: var(--space-11);
+    padding-bottom: var(--space-11);
   }
-  .friends-body::-webkit-scrollbar { display: none; }
-  .friends-list { flex: none; overflow: visible; padding: 0 0 var(--space-12); -webkit-mask-image: none; mask-image: none; }
+  .friends-list { flex: none; overflow: visible; padding: 0; }
   /* A party that has begun is what one came for, an empty one is only an offer. */
-  .party { flex: none; align-self: stretch; padding: 0; }
+  .party { flex: none; align-self: stretch; padding-left: 0; }
   .party:has(.party-seats) { order: -1; }
+}
+/* The capsule in the head reaches below its line and keeps its air from the sheet. */
+@media (max-width: 767px) and (orientation: portrait) {
+  .friends .lc-sheet-head { padding-bottom: var(--space-11); }
 }
 @container (max-width: 560px) {
   .friend-row { grid-template-columns: minmax(0, 1fr) auto; }
@@ -389,7 +385,6 @@
 }
 /* Tablet and computer: a list holds up to 100 friends, only the lines in view are drawn. */
 @media (min-width: 768px) and (min-height: 521px) {
-  .friends .lc-board-line .friend-btn { margin-top: 0; }
   .friend-row { content-visibility: auto; contain-intrinsic-block-size: auto 60px; }
 }
 /* An upright tablet: the party stands above the list and is not stretched across it. */

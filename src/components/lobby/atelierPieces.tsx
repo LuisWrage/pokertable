@@ -50,14 +50,14 @@ function catalogChoice(value: string, itemId: string, exhibit: ReactNode): Choic
 }
 
 const cardExhibit = (src: string) => (
-  <span className="lc-exhibit lc-exhibit--back">
+  <span className="lc-exhibit">
     <span className="lc-exhibit-card">
       <img src={src} alt="" draggable={false} />
     </span>
   </span>
 );
 const stoolExhibit = (frame?: string, rim?: RimId) => (
-  <span className="lc-exhibit lc-exhibit--stool">
+  <span className="lc-exhibit">
     <span className="lc-exhibit-stool">
       <img src={stoolSrc(rim)} alt="" draggable={false} />
       {frame && <span className="lc-stool-ring" data-finish={frame} />}
@@ -67,8 +67,8 @@ const stoolExhibit = (frame?: string, rim?: RimId) => (
 /** The real ChipStack with the set's glaze (three columns of the player's stack). */
 const EXHIBIT_STACK = buildStackPile(1625, tableChips(5, 10), 2);
 const chipExhibit = (skin?: (typeof CHIP_SKIN_IDS)[number]) => (
-  <span className="lc-exhibit lc-exhibit--object">
-    <span className="lc-exhibit-chips lc-exhibit-chipset">
+  <span className="lc-exhibit">
+    <span className="lc-exhibit-chips">
       <ChipStack variant="playerStack" columns={EXHIBIT_STACK} skin={skin} />
     </span>
   </span>
@@ -82,7 +82,7 @@ const WIN_REST_SRC: Record<(typeof WIN_IDS)[number], string> = {
 function WinExhibit({ effect }: { effect?: (typeof WIN_IDS)[number] }) {
   const [play, setPlay] = useState(0);
   return (
-    <span className="lc-exhibit lc-exhibit--stool" onMouseEnter={() => effect && setPlay((n) => n + 1)}>
+    <span className="lc-exhibit" onMouseEnter={() => effect && setPlay((n) => n + 1)}>
       <span className="lc-exhibit-stool">
         <img src={STOOL_SRC} alt="" draggable={false} />
         {effect && play === 0 && <img className="lc-win-rest" src={WIN_REST_SRC[effect]} alt="" draggable={false} />}
@@ -92,13 +92,13 @@ function WinExhibit({ effect }: { effect?: (typeof WIN_IDS)[number] }) {
   );
 }
 const objectExhibit = (src: string | null, text?: string) => (
-  <span className="lc-exhibit lc-exhibit--object">
+  <span className="lc-exhibit">
     {src ? <img className="lc-exhibit-object" src={src} alt="" draggable={false} /> : <span className="lc-exhibit-word">{text}</span>}
   </span>
 );
 /** A title as it stands on the stool: the small line above the player's name. */
 const titleExhibit = (title: string) => (
-  <span className="lc-exhibit lc-exhibit--object">
+  <span className="lc-exhibit">
     <span className="lc-exhibit-word lc-exhibit-title">
       <span className="lc-exhibit-title-line">{title}</span>
       <span className="lc-exhibit-title-name">Dein Name</span>
@@ -106,14 +106,14 @@ const titleExhibit = (title: string) => (
   </span>
 );
 const floorExhibit = (src: string) => (
-  <span className="lc-exhibit lc-exhibit--floor">
+  <span className="lc-exhibit">
     <img className="lc-exhibit-floor" src={src} alt="" draggable={false} />
   </span>
 );
 
 /** The whole table from above, as it stands in the room. */
 const tableExhibit = (id: TableSkinId) => (
-  <span className="lc-exhibit lc-exhibit--table">
+  <span className="lc-exhibit">
     <img className="lc-exhibit-table" src={tableArt(id).full} alt="" draggable={false} />
   </span>
 );

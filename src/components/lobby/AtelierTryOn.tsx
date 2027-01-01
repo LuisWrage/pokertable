@@ -172,10 +172,10 @@ function TryOnStage({ look, playWin, playThrow, play, onReplay }: {
         <img src={back} alt="" draggable={false} />
         <img src={back} alt="" draggable={false} />
       </span>
-      <span className="lc-exhibit-chips lc-exhibit-chipset lc-try-bet">
+      <span className="lc-exhibit-chips lc-try-bet">
         <ChipStack variant="streetBet" columns={TRY_BET} skin={look.chips} />
       </span>
-      <span className="lc-exhibit-chips lc-exhibit-chipset lc-try-stack">
+      <span className="lc-exhibit-chips lc-try-stack">
         <ChipStack variant="playerStack" columns={TRY_STACK} skin={look.chips} />
       </span>
       <span className="lc-try-stool">

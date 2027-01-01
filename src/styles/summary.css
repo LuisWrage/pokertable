@@ -136,7 +136,8 @@
   .lc-exhibit > *,
   .lc-result-next { transition: none; }
   .lc-felt-blinds,
-  .lc-sheet,
+  .lc-sheet-head,
+  .lc-read > *,
   .lc-result,
   .lc-result-sheet,
   .lc-result-emblem { animation: none; }

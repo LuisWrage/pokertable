@@ -1,13 +1,14 @@
-/* Views of the lobby that are read: Rangliste, Challenges, Atelier, Konto. Their own pieces: challenges.css,
-   cosmetics.css, account.css. */
+/* Views of the lobby that are read: Rangliste, Challenges, Atelier, Konto, Freunde. Built like the first page: the head
+   stands in front of the stone, what the page holds lies on the ground of the menu (.lc-read). Their own pieces:
+   challenges.css, atelier.css, account.css, social.css. */
 
-/* ============================================================================ reading views (Rangliste, Shop) */
-/* No sheet, no card: type and hairlines stand directly in front of the dimmed room. */
+/* ============================================================================ the page */
 .lc-main {
   position: absolute;
   inset: 0;
   z-index: var(--layer-view);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: start center;
   /* A page starts right under the measured top line, which already keeps clear of the notch. */
   padding: calc(var(--lobby-top, 94px) + var(--space-7)) max(var(--lobby-edge), env(safe-area-inset-right, 0px)) var(--space-11) max(var(--lobby-edge), env(safe-area-inset-left, 0px));
@@ -22,28 +23,17 @@
   max-height: 100%;
   min-height: 0;
   pointer-events: auto;
-  animation: lc-sheet-in var(--dur-card) var(--lc-ease) both;
 }
+/* From page to page the ground stays, only what stands on it comes. */
+.lc-sheet-head,
+.lc-read > * { animation: lc-sheet-in var(--dur-card) var(--lc-ease) backwards; }
 @keyframes lc-sheet-in {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
 /* The words of a list stand on the edge of the page; the plate under a chosen or touched line, and the wash under the
    mouse, reach past it by --row-out. */
-.lc-main { --row-out: var(--space-6); --row-line: linear-gradient(var(--lc-hair-soft), var(--lc-hair-soft)); }
-/* Atelier and Konto scroll as a whole and dissolve at both ends instead of being cut under the top line. */
-.lc-shop,
-.lc-account {
-  margin-top: calc(-1 * var(--space-6));
-  padding: var(--space-6) 0 var(--space-odd-28);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
-}
-.lc-shop::-webkit-scrollbar,
-.lc-account::-webkit-scrollbar { display: none; }
+.lc-main { --row-out: var(--space-6); --row-line: linear-gradient(var(--hairline-subtle), var(--hairline-subtle)); }
 .lc-sheet-head {
   flex: none;
   display: flex;
@@ -53,41 +43,54 @@
   padding: 0 0 var(--space-10);
 }
 .lc-sheet-heading { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
-.lc-sheet-title { margin: 0; font-size: var(--text-display-l); font-weight: var(--weight-title); line-height: 1.15; letter-spacing: var(--track-dense); color: var(--washi-bright); }
-.lc-sheet-sub { margin: 0; font-size: var(--text-note); line-height: 1.45; color: var(--washi-quiet); }
+.lc-sheet-title { margin: 0; font-size: var(--text-display-l); font-weight: var(--weight-title); line-height: 1.15; letter-spacing: var(--track-dense); color: var(--text-primary); }
+.lc-sheet-sub { margin: 0; font-size: var(--text-note); line-height: 1.45; color: var(--text-secondary); }
 
-.lc-board-line { display: flex; align-items: baseline; gap: var(--space-2) var(--space-9); }
-.lc-board-line .lc-text-btn { flex: none; }
-/* Rangliste: the way to the own place and back is a capsule of glass; the finger gets more than it paints. */
-.lc-board .lc-board-line { align-items: center; }
-.lc-board .lc-board-line .lc-text-btn {
-  position: relative;
+/* The ground: tone, line and corners of the menu of the first page (lobbyMenu.css), and like there none on a phone low on
+   its side, where everything lies on the bare room. */
+.lc-read {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
   min-height: 0;
-  height: 34px;
-  margin-block: calc(-1 * var(--space-4));
-  padding: 0 var(--space-7);
-  border-radius: var(--radius-round);
-  background: var(--glass-key);
-  box-shadow: var(--shadow-glass-key);
-  color: var(--washi-bright);
-  text-decoration: none;
-  transition: background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
 }
-.lc-board .lc-board-line .lc-text-btn::after { content: ''; position: absolute; inset: calc(-1 * var(--space-3)) 0; }
-@media (hover: hover) {
-  .lc-board .lc-board-line .lc-text-btn:hover { background: color-mix(in srgb, var(--glass-key) 90%, var(--washi-bright)); }
+.lc-read:empty { display: none; }
+.lc-read-list { padding: var(--space-4) 0 var(--space-10); }
+/* Keys that are glass at the table are solid here, like every second button of the lobby. */
+.lc-sheet-head,
+.lc-read { --glass-key: var(--surface-elevated); --glass-key-press: var(--surface-elevated-hover); --shadow-glass-key: var(--shadow-hair); }
+/* What scrolls on it dissolves at both ends instead of being cut. */
+.lc-read-list,
+.lc-shop-shelves,
+.lc-challenges-body,
+.lc-board-scroll,
+.friends-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 28px), transparent 100%);
 }
-.lc-board .lc-board-line .lc-text-btn:active { background: var(--glass-key-press); transform: scale(0.96); }
+:is(.lc-read-list, .lc-shop-shelves, .lc-challenges-body, .lc-board-scroll, .friends-body)::-webkit-scrollbar { display: none; }
+/* The name of a group on the ground, as over the own table in Casual. */
+.lc-label { margin: 0; font-size: var(--text-name); font-weight: var(--weight-title); letter-spacing: var(--track-title); color: var(--text-primary); }
 
+.lc-board-line { display: flex; align-items: center; gap: var(--space-2) var(--space-9); }
 .lc-standing { display: flex; align-items: center; gap: var(--space-7); min-width: 260px; }
 .lc-standing-body { flex: 1; display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
-.lc-standing-rank { margin: 0; font-size: var(--text-body); font-weight: var(--weight-strong); color: var(--lc-text); }
+.lc-standing-rank { margin: 0; font-size: var(--text-body); font-weight: var(--weight-strong); color: var(--text-primary); }
 .lc-standing-rp { margin-left: var(--space-3); font-weight: var(--weight-text); }
-.lc-standing-next { margin: 0; font-size: var(--text-small); color: var(--washi-quiet); }
-.lc-progress { height: 4px; margin-top: var(--space-4); overflow: hidden; border-radius: var(--radius-round); background: var(--ivory-16); }
+.lc-standing-next { margin: 0; font-size: var(--text-small); color: var(--text-secondary); }
+/* A way that fills up is a hollow like the scale of the buy-in. */
+.lc-progress { height: 6px; margin-top: var(--space-4); overflow: hidden; border-radius: var(--radius-round); background: var(--surface-track); box-shadow: var(--shadow-hair); }
 .lc-progress-fill { display: block; height: 100%; border-radius: inherit; }
 
-.lc-rows { display: flex; flex-direction: column; min-height: 0; margin-inline: calc(-1 * var(--row-out)); font-size: var(--text-body); }
+/* The way to the own place and back stands in the line of the place, without making it taller. */
+.lc-board-line > .lc-ghost { margin-block: calc(-1 * var(--space-4)); }
+.lc-rows { font-size: var(--text-body); }
+/* The words of a line stand on the edge of the ground, the plate under the own one reaches past it. */
+.lc-rows > * { margin-inline: calc(-1 * var(--row-out)); }
 .lc-row {
   position: relative;
   display: grid;
@@ -98,22 +101,12 @@
   min-height: 46px;
   padding: 0 var(--row-out);
   background: var(--row-line) bottom / calc(100% - 2 * var(--row-out)) 1px no-repeat;
-  color: var(--ink-mid);
+  color: var(--text-secondary);
 }
-.lc-row--head { flex: none; min-height: 34px; color: var(--washi-quiet); font-size: var(--text-mini); font-weight: var(--weight-text); }
-.lc-board-scroll {
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-  padding-bottom: var(--space-12);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0, #000 12px, #000 calc(100% - 40px), transparent 100%);
-}
-.lc-board-scroll::-webkit-scrollbar { display: none; }
+.lc-row--head { flex: none; min-height: 34px; color: var(--text-secondary); font-size: var(--text-mini); font-weight: var(--weight-text); }
 .lc-board-scroll:focus-visible { outline-offset: -2px; }
 .lc-row .lc-num { font-size: var(--text-note); }
-.lc-row .lc-col-pos { display: inline-flex; align-items: baseline; gap: var(--space-3); color: var(--ink-muted); }
+.lc-row .lc-col-pos { display: inline-flex; align-items: baseline; gap: var(--space-3); color: var(--text-muted); }
 .lc-place { min-width: 26px; }
 /* Places gained or lost since yesterday: a small mark and the number, quiet beside the place itself. */
 .lc-row .lc-move { display: inline-flex; align-items: baseline; gap: var(--space-2); font-size: var(--text-mini); }
@@ -123,68 +116,20 @@
 .lc-move.is-down::before { clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .lc-row .lc-col-num { text-align: right; }
 .lc-crown { display: inline-flex; color: var(--rank-gold); vertical-align: -2px; }
-.lc-player { display: inline-flex; align-items: baseline; gap: var(--space-5); min-width: 0; font-weight: var(--weight-strong); color: var(--ink-soft); }
+.lc-player { display: inline-flex; align-items: baseline; gap: var(--space-5); min-width: 0; font-weight: var(--weight-strong); color: var(--text-primary); }
 .lc-player-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lc-you { font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--hinoki-72); }
+.lc-you { font-size: var(--text-mini); font-weight: var(--weight-text); color: var(--text-secondary); }
 /* The emblem in the middle of the line, the word on the line of the row. */
 .lc-league { display: inline-flex; align-items: baseline; gap: var(--space-4); }
 .lc-league > img { align-self: center; }
-/* Own row: it lies on a plate, in the line of the others, with brighter type. */
-.lc-row.is-you { border-radius: var(--radius-panel); background: var(--glass-chosen); color: var(--washi-bright); }
-.lc-row.is-you .lc-player,
-.lc-row.is-you .lc-col-pos { color: var(--washi-bright); }
+/* Own row: it lies on the plate of indigo, like everything that is chosen here. */
+.lc-row.is-you { border-radius: var(--radius-key); background: var(--surface-active-indigo); box-shadow: var(--shadow-indigo); color: var(--text-primary); }
+.lc-row.is-you .lc-col-pos { color: var(--text-primary); }
 /* The rows in view come one after the other, eight at most (SeasonLeaderboard.tsx, --i). */
 .lc-row.is-arriving { animation: lc-row-in var(--dur-slow) var(--ease-glide) backwards; animation-delay: calc(var(--i) * var(--stagger-row)); }
 @media (prefers-reduced-motion: reduce) {
   .lc-row.is-arriving { animation: none; }
 }
-
-/* --- shop: four open display compartments a row, staged from real game assets --- */
-.lc-shop { width: calc(min(var(--read-w, 960px), 100%) + 2 * var(--row-out)); margin-inline: calc(-1 * var(--row-out)); padding-inline: var(--row-out); }
-.lc-vitrine { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.lc-fach {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 0;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.lc-lobby .lc-fach:focus-visible { outline-offset: -2px; }
-/* The exhibit stands free in the room: no plinth box and no spot of light behind it. */
-.lc-exhibit { position: relative; display: block; height: clamp(170px, 30dvh, 270px); }
-.lc-exhibit > * { transition: transform var(--dur-card) var(--lc-ease); }
-
-/* 1. The real card back, tilted, with a gold kintsugi seam laid over it. */
-.lc-exhibit-card {
-  position: absolute;
-  left: 50%;
-  top: 53%;
-  height: 74%;
-  aspect-ratio: 420 / 588;
-  translate: -50% -50%;
-  rotate: -6deg;
-  border-radius: var(--radius-tag);
-  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.7), 0 16px 28px rgba(0, 0, 0, 0.55);
-}
-.lc-exhibit-card img { display: block; width: 100%; height: 100%; border-radius: var(--radius-tag); filter: saturate(0.9) brightness(0.88); }
-
-/* 2. The real ChipStack, three staggered columns. */
-.lc-exhibit-chips { position: absolute; left: 50%; top: 66%; width: 0; height: 0; }
-@media (hover: hover) {
-  .lc-fach:hover :is(.lc-exhibit-card, .lc-exhibit-chips) { transform: translateY(-3px); }
-}
-
-/* The name, below it what the piece costs or belongs to, and beside both what can be done with it. */
-.lc-fach-text { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-6); padding: var(--space-2) var(--space-9) var(--space-odd-18); }
-.lc-fach-name { min-width: 0; font-size: var(--text-field); font-weight: var(--weight-title); letter-spacing: var(--track-title); color: var(--washi-bright); }
-.lc-fach-price { display: block; margin-top: var(--space-1); font-size: var(--text-note); font-weight: var(--weight-soft); letter-spacing: 0; color: var(--rank-gold); }
-.lc-fach-status { flex: none; font-size: var(--text-small); color: var(--washi-quiet); }
 
 @media (max-width: 900px) {
   .lc-main { padding-bottom: max(var(--space-8), env(safe-area-inset-bottom, 0px)); }
@@ -196,18 +141,27 @@
   .lc-sheet-title { font-size: var(--text-display-s); }
   .lc-standing { min-width: 0; }
   .lc-board-line { justify-content: space-between; }
-  /* The four compartments become open rows under each other (exhibit left, type right). */
-  .lc-vitrine { grid-template-columns: minmax(0, 1fr); }
-  .lc-fach { flex-direction: row; align-items: center; }
-  .lc-exhibit { flex: none; width: 132px; height: 116px; }
-  .lc-fach-text { flex: 1 1 auto; align-items: center; min-width: 0; padding: 0 0 0 var(--space-6); }
 }
 /* A phone held upright: a page ends above the destinations (lobbyNav.css), and its last line can be scrolled clear of
    the fade. */
 @media (max-width: 767px) and (orientation: portrait) {
-  .lc-main { padding-bottom: var(--tabs-h); }
-  .lc-shop,
-  .lc-account { padding-bottom: var(--space-12); }
+  .lc-main { --sheet-edge: var(--space-odd-18); padding-inline: 0; padding-bottom: var(--tabs-h); }
+  .lc-sheet { height: 100%; }
+  .lc-sheet-head { padding-inline: var(--lobby-edge); }
+  /* The sheet of the first page, docked to the sides and to the destinations, also while the page is on its way. The
+     line at the sides lies just outside the screen. */
+  .lc-read:empty { display: flex; }
+  .lc-read {
+    flex: 1 1 auto;
+    margin-inline: calc(-1 * var(--space-odd-1));
+    padding: var(--space-6) var(--sheet-edge) 0;
+    border: solid var(--hairline-subtle);
+    border-width: 1px 1px 0;
+    border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+    background: var(--surface-sheet);
+    box-shadow: var(--shadow-sheet);
+  }
+  .lc-label { font-size: var(--text-mini); font-weight: var(--weight-strong); line-height: 1.3; letter-spacing: var(--track-caps); text-transform: uppercase; color: var(--text-muted); }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   /* Low landscape: heading and standing share one line, so the rows get the height. */
@@ -219,6 +173,9 @@
   .lc-sheet-heading { gap: var(--space-2); }
   .lc-sheet-title { font-size: var(--text-headline); }
   .lc-standing { flex: 0 1 300px; }
+  /* On the bare room a hollow is a shade brighter, as in the menu. */
+  .lc-sheet-head,
+  .lc-read { --surface-track: var(--glass-chosen); --rail-track: var(--glass-chosen); }
   .lc-row { min-height: 44px; }
 }
 @media (max-width: 640px) {
@@ -226,10 +183,14 @@
   .lc-row .lc-col-bb, .lc-row .lc-col-hands { display: none; }
 }
 
+/* --- wide: the pane of the first page, as tall as what it holds --- */
+@media (min-height: 521px) and (min-width: 768px), (min-height: 521px) and (orientation: landscape) {
+  .lc-read { padding: var(--space-8) var(--space-10) 0; border-radius: var(--radius-float); background: var(--surface-sheet); box-shadow: var(--shadow-pane); }
+}
+
 /* --- tablet and computer: every page that is read has one width, one left edge and one height for its heading --- */
 @media (min-width: 768px) and (min-height: 521px) {
   .lc-main { --read-w: 960px; --row-out: var(--space-8); padding-top: calc(var(--lobby-top, 64px) + var(--space-10)); }
-  .lc-board .lc-board-line .lc-text-btn { margin-block: 0; }
   /* What stands at the right keeps its place from page to page, whatever the heading says below the title. */
   .lc-sheet-head { align-items: flex-start; }
   .lc-standing { margin-top: var(--space-5); }
@@ -238,9 +199,6 @@
   .lc-row .lc-move.is-down { color: color-mix(in srgb, var(--rank-down) 80%, var(--washi-bright)); }
   /* Some 170 lines: only those in view are drawn. A line is 46px. */
   .lc-board-scroll .lc-row { content-visibility: auto; contain-intrinsic-block-size: auto 46px; }
-}
-@media (min-width: 768px) and (max-width: 900px) and (min-height: 521px) {
-  .lc-vitrine { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 /* The name and the league share the room the numbers leave. */
 @media (min-width: 901px) and (min-height: 521px) {

@@ -87,8 +87,8 @@ function NameLine({ name, onCommitName, asksName }: Props) {
 }
 
 /**
- * "Konto" reading view, opened from the player's chip in the top line. Same editorial sheet as Rangliste and Shop: type
- * and hairlines in front of the dimmed room, no card.
+ * "Konto", opened from the player's chip in the top line. Built like the other pages that are read: the head in front of
+ * the stone, lines and hairlines on the ground of the menu.
  */
 export default function AccountSheet(props: Props) {
   const { status, account, providers, returned, busy } = useAccount();
@@ -118,14 +118,18 @@ export default function AccountSheet(props: Props) {
             </p>
           </div>
         </header>
-        <NameLine {...props} />
-        {status === 'unreachable' && (
-          <div className="lc-account-actions">
-            <button type="button" className="lc-ghost" data-qa="account-retry" onClick={() => void checkAccount()}>
-              Erneut versuchen
-            </button>
+        <div className="lc-read">
+          <div className="lc-read-list">
+            <NameLine {...props} />
+            {status === 'unreachable' && (
+              <div className="lc-account-actions">
+                <button type="button" className="lc-ghost" data-qa="account-retry" onClick={() => void checkAccount()}>
+                  Erneut versuchen
+                </button>
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </section>
     );
   }
@@ -152,49 +156,53 @@ export default function AccountSheet(props: Props) {
           <p className="lc-sheet-sub">Angemeldet mit {providerNames(account.logins)}. Name und Look gelten auf allen deinen Geräten.</p>
         </div>
       </header>
-      {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
-      <NameLine {...props} />
-      <PushSwitches />
-      <div className="lc-account-rows">
-        {missing.map((p) => (
-          <div className="lc-account-row" key={p}>
-            <span>{PROVIDER_NAME[p]}</span>
-            <button type="button" className="lc-ghost" onClick={() => signInWith(p, true)} data-qa={`link-${p}`}>
-              Verbinden
-            </button>
+      <div className="lc-read">
+        <div className="lc-read-list">
+          {line && <p className="lc-account-line" role="status" data-qa="account-line">{line}</p>}
+          <NameLine {...props} />
+          <PushSwitches />
+          <div className="lc-account-rows">
+            {missing.map((p) => (
+              <div className="lc-account-row" key={p}>
+                <span>{PROVIDER_NAME[p]}</span>
+                <button type="button" className="lc-ghost is-small" onClick={() => signInWith(p, true)} data-qa={`link-${p}`}>
+                  Verbinden
+                </button>
+              </div>
+            ))}
+            <div className="lc-account-row">
+              <span>Dieses Gerät</span>
+              <button type="button" className="lc-ghost is-small" disabled={busy} onClick={() => void signOut().then(outcome('Abgemeldet. Du spielst als Gast weiter.'))} data-qa="signout">
+                Abmelden
+              </button>
+            </div>
+            <div className="lc-account-row">
+              <span>{confirmDelete ? 'Konto und alle Anmeldungen endgültig löschen?' : 'Dein Konto'}</span>
+              {confirmDelete ? (
+                <span className="lc-account-confirm">
+                  <button type="button" className="lc-ghost is-small" onClick={() => setConfirmDelete(false)}>
+                    Behalten
+                  </button>
+                  <button
+                    type="button"
+                    className="lc-ghost is-small is-danger"
+                    disabled={busy}
+                    data-qa="delete-confirm"
+                    onClick={() => void deleteAccount().then(outcome('Konto gelöscht. Du spielst als Gast weiter.'))}
+                  >
+                    Löschen
+                  </button>
+                </span>
+              ) : (
+                <button type="button" className="lc-ghost is-small" onClick={() => setConfirmDelete(true)} data-qa="delete">
+                  Löschen
+                </button>
+              )}
+            </div>
           </div>
-        ))}
-        <div className="lc-account-row">
-          <span>Dieses Gerät</span>
-          <button type="button" className="lc-ghost" disabled={busy} onClick={() => void signOut().then(outcome('Abgemeldet. Du spielst als Gast weiter.'))} data-qa="signout">
-            Abmelden
-          </button>
-        </div>
-        <div className="lc-account-row">
-          <span>{confirmDelete ? 'Konto und alle Anmeldungen endgültig löschen?' : 'Dein Konto'}</span>
-          {confirmDelete ? (
-            <span className="lc-account-confirm">
-              <button type="button" className="lc-ghost" onClick={() => setConfirmDelete(false)}>
-                Behalten
-              </button>
-              <button
-                type="button"
-                className="lc-ghost is-danger"
-                disabled={busy}
-                data-qa="delete-confirm"
-                onClick={() => void deleteAccount().then(outcome('Konto gelöscht. Du spielst als Gast weiter.'))}
-              >
-                Löschen
-              </button>
-            </span>
-          ) : (
-            <button type="button" className="lc-ghost" onClick={() => setConfirmDelete(true)} data-qa="delete">
-              Löschen
-            </button>
-          )}
+          <p className="lc-account-fine is-plain"><PrivacyLink /></p>
         </div>
       </div>
-      <p className="lc-account-fine is-plain"><PrivacyLink /></p>
     </section>
   );
 }

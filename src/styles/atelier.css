@@ -1,0 +1,165 @@
+/* Atelier: the rail of its groups, shelves of pieces, the sticker tray, sets and the season. The try-on: cosmetics.css. */
+
+/* Five words of unequal length: each cell gets the same air, not the same width. */
+.lc-shop-groups { flex: none; }
+.lc-shop-groups.rail > button { flex: 1 1 auto; font-size: var(--text-note); letter-spacing: var(--track-title); }
+.lc-shop-shelves { margin: var(--space-4) calc(-1 * var(--row-out)) 0; padding: var(--space-6) var(--row-out) var(--space-11); }
+.lc-shop-shelves > div { display: flow-root; }
+.lc-shop-shelves > div + div { margin-top: var(--space-11); }
+
+.lc-shelf-head { margin-bottom: var(--space-5); }
+* + .lc-shelf-head { margin-top: var(--space-11); }
+.lc-shelf-note { margin: var(--space-2) 0 0; font-size: var(--text-note); line-height: 1.45; color: var(--text-secondary); text-wrap: pretty; }
+
+/* A shelf is built like the stakes of Competitive: one hollow, in it the pieces, picture over name, and the worn one on
+   the plate of indigo. */
+.lc-vitrine {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: var(--rail-pad);
+  border-radius: calc(var(--radius-key) + var(--rail-pad));
+  background: var(--surface-track);
+  box-shadow: var(--shadow-hair);
+}
+.lc-fach {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: var(--space-5) var(--space-3) var(--space-6);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-key);
+  color: var(--text-secondary);
+  text-align: center;
+  cursor: pointer;
+  transition: color var(--dur-base) var(--ease-glide), background-color var(--dur-press) var(--ease-glide), transform var(--dur-press) var(--ease-glide);
+}
+.lc-fach.is-worn { background: var(--surface-active-indigo); box-shadow: var(--shadow-indigo); color: var(--text-primary); }
+@media (hover: hover) {
+  .lc-fach:hover { color: var(--text-primary); }
+  .lc-fach:hover .lc-exhibit > * { transform: translateY(-3px); }
+}
+.lc-fach:active { color: var(--text-primary); transform: scale(0.97); }
+.lc-lobby .lc-fach:focus-visible { outline-offset: -2px; }
+.lc-fach-name { max-width: 100%; margin-top: var(--space-4); font-size: var(--text-note); font-weight: var(--weight-strong); line-height: 1.25; letter-spacing: var(--track-title); overflow-wrap: break-word; text-wrap: balance; }
+.lc-fach-price { margin-top: var(--space-1); font-size: var(--text-small); color: var(--rank-gold); }
+.lc-fach-status { display: inline-flex; align-items: center; gap: var(--space-2); margin-top: var(--space-1); font-size: var(--text-small); line-height: 1.3; color: var(--text-secondary); }
+.lc-fach-status.is-worn { color: var(--text-primary); }
+
+/* The exhibit: the real piece, free in the middle of its cell. */
+.lc-exhibit { position: relative; display: block; width: 100%; height: 92px; }
+.lc-exhibit > * { transition: transform var(--dur-card) var(--lc-ease); }
+.lc-fach.is-locked .lc-exhibit { opacity: 0.6; }
+.lc-exhibit-card,
+.lc-exhibit-stool,
+.lc-exhibit-object,
+.lc-exhibit-table { position: absolute; left: 50%; top: 50%; translate: -50% -50%; }
+.lc-exhibit-card { height: 90%; aspect-ratio: 420 / 588; border-radius: var(--radius-tag); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.6), 0 6px 14px rgba(0, 0, 0, 0.45); }
+.lc-exhibit-card img { display: block; width: 100%; height: 100%; border-radius: inherit; }
+.lc-exhibit-stool { height: 88%; aspect-ratio: 1; }
+.lc-exhibit-stool img { display: block; width: 100%; height: 100%; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.lc-exhibit-stool .lc-win-rest { position: absolute; inset: 0; filter: none; pointer-events: none; }
+.lc-stool-ring { position: absolute; inset: 9%; border-radius: 50%; border: 2px solid color-mix(in srgb, var(--frame-clay) 75%, transparent); }
+.lc-stool-ring[data-finish="frame_indigo_ink"] { border-color: color-mix(in srgb, var(--frame-ink) 85%, transparent); }
+.lc-stool-ring[data-finish="frame_weekpass_gold"] { border-color: color-mix(in srgb, var(--frame-gold) 90%, transparent); }
+.lc-exhibit-object { height: 76%; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.lc-exhibit-table { width: 96%; height: auto; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.lc-exhibit-floor { position: absolute; inset: 8% 4%; width: 92%; height: 84%; object-fit: cover; border-radius: var(--radius-ui); filter: brightness(1.15); }
+/* The real ChipStack, three staggered columns. */
+.lc-exhibit-chips { --s: 1.3px; position: absolute; left: 50%; top: 70%; width: 0; height: 0; }
+.lc-exhibit-word { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--text-lead); font-weight: var(--weight-strong); color: var(--wood-hinoki); }
+.lc-exhibit-title { align-content: center; gap: var(--space-1); }
+.lc-exhibit-title-line { font-size: var(--text-mini); font-weight: var(--weight-text); color: color-mix(in srgb, var(--wood-hinoki) 78%, transparent); }
+.lc-exhibit-title-name { font-size: var(--text-lead); font-weight: var(--weight-title); color: var(--text-primary); }
+
+/* Card colours: two tall cells of the same hollow. */
+.lc-suit-colors { max-width: 420px; }
+.lc-suit-colors .suit-choice { --suit-well: var(--surface-track); --suit-drop: var(--surface-active-indigo); padding: var(--rail-pad); border-radius: calc(var(--radius-key) + var(--rail-pad)); box-shadow: var(--shadow-hair); }
+.lc-suit-colors .suit-choice :is(.rail-mark, .suit-choice-option) { border-radius: var(--radius-key); }
+.lc-suit-colors .suit-choice .rail-mark { box-shadow: var(--shadow-indigo); }
+
+.lc-switch-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); min-height: 48px; margin-top: var(--space-4); font-size: var(--text-body); color: var(--text-secondary); }
+
+/* --- sticker tray: a hollow with its eight places, the chosen one on the plate that glides there --- */
+.lc-emote-bar { --cols: 4; --rows: 2; position: relative; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); grid-auto-rows: 72px; padding: var(--rail-pad); border-radius: calc(var(--radius-key) + var(--rail-pad)); background: var(--surface-track); box-shadow: var(--shadow-hair); }
+.lc-emote-mark { position: absolute; top: var(--rail-pad); left: var(--rail-pad); width: calc((100% - 2 * var(--rail-pad)) / var(--cols)); height: calc((100% - 2 * var(--rail-pad)) / var(--rows)); border-radius: var(--radius-key); background: var(--surface-active-indigo); box-shadow: var(--shadow-indigo); transform: translate(calc(var(--pick-col) * 100%), calc(var(--pick-row) * 100%)); transition: transform var(--dur-slow) var(--ease-glide); pointer-events: none; }
+.lc-emote-slot,
+.lc-emote {
+  position: relative;
+  min-width: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-key);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.lc-emote-slot { display: grid; place-items: center; padding: 0; }
+.lc-emote-slot img { width: 48px; height: 48px; }
+.lc-emote-key { position: absolute; left: var(--space-5); top: var(--space-3); font-size: var(--text-mini); }
+.lc-emote-slot.is-picked .lc-emote-key { color: var(--text-primary); }
+.lc-emote-pool { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--space-4); }
+.lc-emote { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-6) var(--space-2) var(--space-5); }
+.lc-emote img { width: 44px; height: 44px; margin-bottom: var(--space-1); }
+.lc-emote-slot img,
+.lc-emote img { transition: transform var(--dur-press) var(--ease-glide); }
+@media (hover: hover) {
+  .lc-emote-slot:hover img,
+  .lc-emote:hover:not(.is-locked) img { transform: translateY(-2px); }
+  .lc-emote:hover:not(.is-locked) { color: var(--text-primary); }
+}
+.lc-emote-slot:active img,
+.lc-emote:active:not(.is-locked) img { transform: scale(0.9); }
+.lc-lobby :is(.lc-emote-slot, .lc-emote):focus-visible { outline-offset: -2px; }
+.lc-emote.is-in img { opacity: 0.42; }
+.lc-emote.is-locked { cursor: default; }
+.lc-emote.is-locked img { opacity: 0.6; filter: grayscale(0.4); }
+.lc-emote-name { font-size: var(--text-small); font-weight: var(--weight-strong); text-align: center; }
+.lc-emote-price { font-size: var(--text-mini); white-space: nowrap; }
+
+/* --- sets: lines with a hairline between them, the worn one on the plate --- */
+.lc-sets { display: flex; flex-direction: column; margin: 0 calc(-1 * var(--row-out)); padding: 0; list-style: none; }
+.lc-set-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2) var(--space-6);
+  padding: var(--space-6) var(--row-out);
+  border-radius: var(--radius-key);
+  font-size: var(--text-body);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.lc-set-row + .lc-set-row::before { content: ''; position: absolute; top: 0; left: var(--row-out); right: var(--row-out); height: 1px; background: var(--hairline-subtle); }
+.lc-set-row.is-worn { background: var(--surface-active-indigo); box-shadow: var(--shadow-indigo); }
+/* The name is the button and answers on the whole row (AtelierTryOn.tsx); "Anlegen" lies above it. */
+.lc-row-open { justify-self: start; max-width: 100%; padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; text-align: left; cursor: pointer; }
+.lc-row-open::after { content: ''; position: absolute; inset: 0; }
+.lc-lobby .lc-row-open:focus-visible { outline: none; }
+.lc-lobby .lc-row-open:focus-visible::after { border-radius: var(--radius-key); outline: 2px solid var(--washi-bright); outline-offset: -2px; }
+.lc-bundle-name { font-size: var(--text-lead); font-weight: var(--weight-strong); letter-spacing: var(--track-title); color: var(--text-primary); }
+.lc-set-parts { grid-column: 1 / -1; grid-row: 2; font-size: var(--text-note); line-height: 1.45; }
+.lc-set-price { grid-column: 1; color: var(--rank-gold); white-space: nowrap; }
+.lc-set-wear { z-index: 1; grid-column: 2; grid-row: 1; justify-self: end; }
+.lc-set-wear:disabled { background: none; color: var(--text-secondary); }
+.lc-set-wear.is-worn:disabled { color: var(--text-primary); }
+.lc-season-note { display: grid; gap: var(--space-2); margin: var(--space-9) 0 0; font-size: var(--text-note); line-height: 1.5; color: var(--text-secondary); }
+.lc-season-name { font-weight: var(--weight-strong); color: var(--text-primary); }
+
+/* Room for more pieces side by side: a shelf is as wide as what it holds. */
+@media (min-width: 560px) {
+  .lc-vitrine { --cell: 150px; grid-template-columns: repeat(auto-fill, minmax(calc(var(--cell) - var(--space-8)), 1fr)); width: calc(var(--n) * var(--cell) + 2 * var(--rail-pad)); max-width: 100%; }
+  .lc-exhibit { height: 108px; }
+  .lc-exhibit-chips { --s: 1.6px; }
+  .lc-emote-bar { --cols: 8; --rows: 1; }
+  .lc-emote-mark { transform: translateX(calc(var(--pick) * 100%)); }
+  .lc-emote-pool { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+@media (min-width: 901px) {
+  .lc-vitrine { --cell: 180px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lc-emote-mark { transition: none; }
+}

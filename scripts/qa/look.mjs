@@ -93,6 +93,7 @@ async function lobby(w, h) {
   check(at, Math.abs(w - l['.lc-status'].right - l['.lc-brand'].left) <= 1, `left and right edge are equal (${l['.lc-brand'].left} and ${w - l['.lc-status'].right})`);
   const mark = l['.lc-nav .rail-mark'];
   const chosen = l['.lc-nav-item.is-active'];
+  const plate = mark.background;
   check(at, mark.ground && Math.abs(mark.left - chosen.left) <= 1 && Math.abs(mark.width - chosen.width) <= 1, `the plate of the rail lies under the open room (${mark.left}, ${mark.width} and ${chosen.left}, ${chosen.width})`);
   check(at, l['.lc-nav-item.is-active'].color !== l['.lc-nav-item:not(.is-active)'].color, 'the open room is brighter than the others');
 
@@ -116,16 +117,21 @@ async function lobby(w, h) {
 
   for (const [view, width] of [['rangliste', 960], ['shop', 960]]) {
     await open(view);
-    l = await looks(page, ['.lc-sheet', '.lc-sheet-head', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-exhibit']);
-    check(`${at} ${view}`, !l['.lc-sheet'].box, 'no sheet stands in front of the room');
+    const sheet = (await looks(page, ['.lc-dock-wrap']))['.lc-dock-wrap'];
+    l = await looks(page, ['.lc-read', '.lc-sheet-head', '.lc-room', '.lc-row:not(.is-you)', '.lc-row.is-you', '.lc-vitrine', '.lc-fach.is-worn', '.lc-exhibit']);
+    const ground = l['.lc-read'];
+    check(`${at} ${view}`, !l['.lc-sheet-head'].box, 'the head stands in front of the stone');
+    check(`${at} ${view}`, ['ground', 'background', 'radius', 'shadow'].every((k) => ground[k] === sheet[k]), `the page lies on the ground of the menu (${ground.background}, ${ground.radius}px and ${sheet.background}, ${sheet.radius}px)`);
+    if (upright) check(`${at} ${view}`, ground.left <= 0 && ground.right >= w, `the ground is docked to the sides (${ground.left}, ${ground.right})`);
     check(`${at} ${view}`, l['.lc-sheet-head'].width <= width, `its text is at most ${width}px wide`);
     const wall = await page.evaluate(() => ['.lc-melt', '.lc-hush', '.lc-plane'].map((s) => Number(getComputedStyle(document.querySelector(s)).opacity)).join(' '));
     check(`${at} ${view}`, l['.lc-room'].transform === 'none' && wall === '0 1 0', `the wall behind stands still, lit above and calm below, without the table (${l['.lc-room'].transform}, ${wall})`);
     if (view === 'rangliste') {
       check(at, l['.lc-row:not(.is-you)'].radius === 0 && l['.lc-row:not(.is-you)'].shadow === 'none', 'a place in the ranking is a line, not a card');
-      check(at, l['.lc-row.is-you'].ground && l['.lc-row.is-you'].shadow === 'none', 'the own place lies on a plate');
+      check(at, l['.lc-row.is-you'].background === plate, `the own place lies on the plate of indigo (${l['.lc-row.is-you'].background})`);
     } else {
       check(at, !l['.lc-exhibit'].box, 'an exhibit has no spot or box behind it');
+      check(at, l['.lc-vitrine'].ground && l['.lc-fach.is-worn'].background === plate, 'a shelf is a hollow like the stakes, what is worn lies on the plate of indigo');
       check(at, (await page.locator('.lc-shop .lc-exhibit svg').count()) === 0, 'exhibits are pictures, not drawn icons');
     }
   }

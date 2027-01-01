@@ -37,6 +37,20 @@ for (const [w, h] of sizes) {
       const sakura = page.locator('[data-qa="set-wear-set_sakura"]');
       check((await sakura.isDisabled()) && /Ab April/.test((await sakura.textContent()) ?? ''), `${id} Sakura set waits for season 2: "${await sakura.textContent()}"`);
     }
+    // The rail leads to a group and follows when the shelves scroll by themselves.
+    const open = () => page.locator('.lc-shop-groups [aria-pressed="true"]').innerText();
+    for (const [group, word, piece] of [['stool', 'Platz', 'equip-rim-default'], ['sets', 'Sets', 'shop-sets'], ['table', 'Tisch', 'equip-tableSkin-default']]) {
+      await page.locator(`[data-qa="shelf-${group}"]`).click();
+      const there = await page.waitForFunction(([qa, name]) => {
+        const r = document.querySelector(`[data-qa="${qa}"]`).getBoundingClientRect();
+        const b = document.querySelector('.lc-shop-shelves').getBoundingClientRect();
+        return r.top >= b.top && r.top < b.bottom - 60 && document.querySelector('.lc-shop-groups [aria-pressed="true"]').innerText === name;
+      }, [piece, word], { timeout: 5000 }).then(() => true, () => false);
+      check(there, `${id} "${word}" in the rail leads to its shelves (${await open()})`);
+    }
+    await page.locator('.lc-shop-shelves').evaluate((el) => el.scrollTo(0, 0));
+    await page.waitForFunction(() => document.querySelector('.lc-shop-groups [aria-pressed="true"]').innerText === 'Karten', null, { timeout: 5000 }).catch(() => {});
+    check((await open()) === 'Karten', `${id} the rail follows the shelves back to the top (${await open()})`);
     await page.locator('[data-qa="shop-sets"]').scrollIntoViewIfNeeded();
     await page.screenshot({ path: `${OUT}/atelier-${id}-sets-worn.png` });
     // A tap opens the try-on; "Tragen" there wears the piece and closes it.

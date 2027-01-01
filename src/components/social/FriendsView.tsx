@@ -191,54 +191,56 @@ export default function FriendsView({ navigate, onOpenPlayer, onRanking }: Props
           </div>
         </div>
       </header>
-      <div className="friends-body">
-        <div className="friends-list">
-          {!ready &&
-            (failed ? (
+      <div className="lc-read">
+        <div className="friends-body">
+          <div className="friends-list">
+            {!ready &&
+              (failed ? (
+                <div className="friends-empty">
+                  <p role="alert">Die Freundesliste lässt sich gerade nicht laden.</p>
+                  <button type="button" className="lc-ghost" data-qa="friends-retry" onClick={() => void social.retry()}>
+                    Erneut versuchen
+                  </button>
+                </div>
+              ) : (
+                <Waiting />
+              ))}
+            {alone && (
               <div className="friends-empty">
-                <p role="alert">Die Freundesliste lässt sich gerade nicht laden.</p>
-                <button type="button" className="lc-ghost" data-qa="friends-retry" onClick={() => void social.retry()}>
-                  Erneut versuchen
+                <p>Tippe am Tisch oder in der Rangliste auf einen Namen, um dich anzufreunden.</p>
+                <button type="button" className="lc-ghost" onClick={onRanking}>
+                  Zur Rangliste
                 </button>
               </div>
-            ) : (
-              <Waiting />
-            ))}
-          {alone && (
-            <div className="friends-empty">
-              <p>Tippe am Tisch oder in der Rangliste auf einen Namen, um dich anzufreunden.</p>
-              <button type="button" className="lc-ghost" onClick={onRanking}>
-                Zur Rangliste
-              </button>
-            </div>
-          )}
-          {(invites.length > 0 || requests.length > 0) && (
-            <ul className="friends-group" aria-label="Wartet auf dich">
-              {invites.map((i) => <InviteRow key={i.id} invite={i} navigate={navigate} />)}
-              {requests.map((r) => <RequestRow key={r.id} request={r} onOpen={open} />)}
-            </ul>
-          )}
-          {friends.length > 0 && (
-            <ul className="friends-group" aria-label="Freunde">
-              {sortFriends(friends).map((f) => <FriendRow key={f.id} friend={f} state={state} navigate={navigate} onOpen={open} />)}
-            </ul>
-          )}
-          {asked.length > 0 && (
-            <ul className="friends-group" aria-label="Gesendete Anfragen">
-              {asked.map((r) => (
-                <Row key={r.id || r.name} id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Anfrage gesendet" onOpen={r.id ? open : undefined}>
-                  {(ask, busy) => (
-                    // Without an id the request is still on its way to the server.
-                    <button type="button" className="friend-btn is-quiet" disabled={busy || !r.id} onClick={() => ask(() => social.removeFriend(r.id))}>
-                      Zurückziehen
-                    </button>
-                  )}
-                </Row>
-              ))}
-            </ul>
-          )}
+            )}
+            {(invites.length > 0 || requests.length > 0) && (
+              <ul className="friends-group" aria-label="Wartet auf dich">
+                {invites.map((i) => <InviteRow key={i.id} invite={i} navigate={navigate} />)}
+                {requests.map((r) => <RequestRow key={r.id} request={r} onOpen={open} />)}
+              </ul>
+            )}
+            {friends.length > 0 && (
+              <ul className="friends-group" aria-label="Freunde">
+                {sortFriends(friends).map((f) => <FriendRow key={f.id} friend={f} state={state} navigate={navigate} onOpen={open} />)}
+              </ul>
+            )}
+            {asked.length > 0 && (
+              <ul className="friends-group" aria-label="Gesendete Anfragen">
+                {asked.map((r) => (
+                  <Row key={r.id || r.name} id={r.id} name={r.name} rp={r.rp} league={r.league} sub="Anfrage gesendet" onOpen={r.id ? open : undefined}>
+                    {(ask, busy) => (
+                      // Without an id the request is still on its way to the server.
+                      <button type="button" className="friend-btn is-quiet" disabled={busy || !r.id} onClick={() => ask(() => social.removeFriend(r.id))}>
+                        Zurückziehen
+                      </button>
+                    )}
+                  </Row>
+                ))}
+              </ul>
+            )}
+          </div>
+          {(friends.length > 0 || party) && <PartyPanel party={party} navigate={navigate} />}
         </div>
-        {(friends.length > 0 || party) && <PartyPanel party={party} navigate={navigate} />}
       </div>
     </section>
   );

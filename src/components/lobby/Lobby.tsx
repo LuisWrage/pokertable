@@ -45,7 +45,7 @@ const SocialNotices = lazy<ComponentType<SocialNoticesProps>>(() => import('../s
 
 const viewName = (view: LobbyView) => LOBBY_VIEWS.find((v) => v.id === view)?.label ?? (view === 'freunde' ? 'Freunde' : 'Konto');
 
-/** A reading view whose file is still on its way: its name stands where it will stand. */
+/** A reading view whose file is still on its way: its name and its ground stand where they will stand. */
 function ViewOnItsWay({ view }: { view: LobbyView }) {
   return (
     <section className="lc-sheet" aria-label={viewName(view)} aria-busy="true">
@@ -55,6 +55,7 @@ function ViewOnItsWay({ view }: { view: LobbyView }) {
           <p className="lc-sheet-sub" role="status">Wird geladen</p>
         </div>
       </header>
+      <div className="lc-read" />
     </section>
   );
 }
@@ -69,10 +70,12 @@ function ViewFailed({ view }: { view: LobbyView }) {
           <p className="lc-sheet-sub" role="alert">Das hat nicht geladen.</p>
         </div>
       </header>
-      <div>
-        <button type="button" className="lc-ghost" onClick={() => window.location.reload()}>
-          Neu laden
-        </button>
+      <div className="lc-read">
+        <div className="lc-read-list">
+          <button type="button" className="lc-ghost" onClick={() => window.location.reload()}>
+            Neu laden
+          </button>
+        </div>
       </div>
     </section>
   );

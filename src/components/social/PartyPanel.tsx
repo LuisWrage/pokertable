@@ -36,7 +36,7 @@ export default function PartyPanel({ party, navigate }: { party: Party | null; n
 
   return (
     <section className="party" data-qa="party" aria-labelledby="party-title">
-      <h3 className="lc-pane-title" id="party-title">
+      <h3 className="lc-label" id="party-title">
         {party?.duel ? 'Herausforderung' : 'Party'}
       </h3>
       {!party && <p className="lc-pane-note">Lade Freunde ein, dann sitzt ihr zusammen an einem Tisch.</p>}

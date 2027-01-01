@@ -53,7 +53,7 @@ function Group({ title, note, className = '', children }: { title: string; note:
   return (
     <section className={`lc-goals ${className}`} aria-label={title}>
       <header className="lc-goals-head">
-        <h3 className="lc-goals-title">{title}</h3>
+        <h3 className="lc-label">{title}</h3>
         <p className="lc-goals-note">{note}</p>
       </header>
       {children}
@@ -129,7 +129,7 @@ function LineRow({ line, wins, index }: { line: Line; wins: number; index: numbe
 
 /**
  * Challenges reading view: today, this week and the milestones on the left, the season's Handbuch on the right (phone:
- * everything under each other, the Handbuch before the milestones). Type, real cards and hairlines in front of the dimmed room, no card and no box.
+ * everything under each other, the Handbuch before the milestones). Type, real cards and hairlines on the ground of the page.
  */
 export default function ChallengesView({ progress, rp, position, onSignIn }: Props) {
   const now = useNow(!!progress, 30_000);
@@ -175,53 +175,55 @@ export default function ChallengesView({ progress, rp, position, onSignIn }: Pro
           <SeasonStanding rp={rp} position={position} />
         )}
       </header>
-      {failed && (
-        <div className="lc-challenges-error" data-qa="challenges-error">
-          <p className="lc-sheet-sub" role="status">
-            Dein Fortschritt lässt sich gerade nicht laden. Schau gleich noch einmal vorbei.
-          </p>
-          <button type="button" className="lc-ghost" data-qa="challenges-retry" onClick={retry}>
-            Erneut versuchen
-          </button>
-        </div>
-      )}
-      <div className="lc-challenges-body" hidden={failed} aria-busy={loading || undefined}>
-        {loading && (
-          <>
-            <span className="lc-visually-hidden" role="status">
-              Wird geladen
-            </span>
-            <div className="lc-challenges-now">
-              <Group title="Heute" note={null}>
-                <Wait cards />
-              </Group>
-              <Group title="Diese Woche" note={null}>
-                {Array.from({ length: WEEK_TASKS }, (_, i) => (
-                  <Wait key={i} cards />
-                ))}
-              </Group>
-            </div>
-          </>
-        )}
-        {progress && day && (
-          <div className="lc-challenges-now">
-            <Group title="Heute" note={`Noch ${fmtTimeLeft(progress.dayEndsAt - now)}`}>
-              <TaskRow task={day} count={progress.day.count} index={0} />
-            </Group>
-            <Group title="Diese Woche" note={`Noch ${fmtTimeLeft(progress.weekEndsAt - now)}`}>
-              {progress.week.map((w, i) => {
-                const task = taskById(w.id);
-                return task && <TaskRow key={w.id} task={task} count={w.count} index={i + 1} />;
-              })}
-            </Group>
+      <div className="lc-read">
+        {failed && (
+          <div className="lc-challenges-error" data-qa="challenges-error">
+            <p className="lc-sheet-sub" role="status">
+              Dein Fortschritt lässt sich gerade nicht laden. Schau gleich noch einmal vorbei.
+            </p>
+            <button type="button" className="lc-ghost" data-qa="challenges-retry" onClick={retry}>
+              Erneut versuchen
+            </button>
           </div>
         )}
-        <Group className="lc-challenges-book" title="Handbuch" note={loading ? season : <>{season}, {sum(book)}</>}>
-          {HANDBOOK.map((l, i) => (loading ? <Wait key={l.id} cards={!!l.cards} /> : <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} index={first + i} />))}
-        </Group>
-        <Group className="lc-challenges-miles" title="Meilensteine" note={loading ? null : sum(miles)}>
-          {MILESTONES.map((l, i) => (loading ? <Wait key={l.id} cards={false} /> : <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} index={first + HANDBOOK.length + i} />))}
-        </Group>
+        <div className="lc-challenges-body" hidden={failed} aria-busy={loading || undefined}>
+          {loading && (
+            <>
+              <span className="lc-visually-hidden" role="status">
+                Wird geladen
+              </span>
+              <div className="lc-challenges-now">
+                <Group title="Heute" note={null}>
+                  <Wait cards />
+                </Group>
+                <Group title="Diese Woche" note={null}>
+                  {Array.from({ length: WEEK_TASKS }, (_, i) => (
+                    <Wait key={i} cards />
+                  ))}
+                </Group>
+              </div>
+            </>
+          )}
+          {progress && day && (
+            <div className="lc-challenges-now">
+              <Group title="Heute" note={`Noch ${fmtTimeLeft(progress.dayEndsAt - now)}`}>
+                <TaskRow task={day} count={progress.day.count} index={0} />
+              </Group>
+              <Group title="Diese Woche" note={`Noch ${fmtTimeLeft(progress.weekEndsAt - now)}`}>
+                {progress.week.map((w, i) => {
+                  const task = taskById(w.id);
+                  return task && <TaskRow key={w.id} task={task} count={w.count} index={i + 1} />;
+                })}
+              </Group>
+            </div>
+          )}
+          <Group className="lc-challenges-book" title="Handbuch" note={loading ? season : <>{season}, {sum(book)}</>}>
+            {HANDBOOK.map((l, i) => (loading ? <Wait key={l.id} cards={!!l.cards} /> : <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} index={first + i} />))}
+          </Group>
+          <Group className="lc-challenges-miles" title="Meilensteine" note={loading ? null : sum(miles)}>
+            {MILESTONES.map((l, i) => (loading ? <Wait key={l.id} cards={false} /> : <LineRow key={l.id} line={l} wins={wins[l.id] ?? 0} index={first + HANDBOOK.length + i} />))}
+          </Group>
+        </div>
       </div>
     </section>
   );
